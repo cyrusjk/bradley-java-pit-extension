@@ -23,8 +23,8 @@ invariant; "the output is sensible" is not.
 An obligation is a behaviour that must hold in a stated situation, written so that someone who has
 never seen the implementation can construct a case that observes it. This is where the contract carries
 knowledge without carrying the solution: the implementer reads the whole file, while the blind test
-author reads only `Surface`, `Invariants` and this table — and must be able to derive a situation for
-every row without knowing how the item is built.
+author reads only `Surface`, `Invariants` and this table — and must be able to derive a case for every
+row without knowing how the item is built.
 
 Obligations are not test names and not acceptance criteria. One row may need several tests (a boundary
 row usually does) and one test may cover several rows. What a row guarantees is that a *class of
@@ -34,32 +34,49 @@ situation* was thought about by someone who was not writing the code.
 |---|---|---|
 | **given** | the smallest world in which the behaviour is observable: input, context, preconditions | steps to get there, or any internal state |
 | **then** | an observable that follows — a value, a status, a report line, an exit code | an assertion about an internal component |
-| **why it can go wrong** | the *specific* wrong implementation that would still satisfy `then` | a restatement of `then`, or "because it should" |
+| **trap** | one kind tag, then the *specific* wrong implementation that would satisfy `then` anyway | advice, a consequence, a restatement of `then` |
+| **discriminator** | what the test must vary to tell the two apart — or `none: <why this survives by construction>` | "test it properly"; the discriminator is a variable, not an exhortation |
 
-The third column is what makes the table worth its cost. `then` tells the test author what to assert;
-the third column tells them **what to vary**. A row without it produces a test that passes against the
-first implementation anyone writes, including a broken one.
+### The four trap kinds
 
-Example, with the third column doing its job:
+The tag is not decoration. It tells the test author what sort of case to build, and the reviewer what
+sort of defect to look for.
 
-| given | then | why it can go wrong |
+| kind | means | what the test author must produce |
 |---|---|---|
-| a stream of three elements where the predicate rejects one | the count differs by one | a mutant that removes the stage but keeps evaluating the predicate satisfies `then` too; only a predicate with an observable side effect tells them apart |
+| `equivalent:` | the behaviour is indistinguishable from correct, by construction | no test; the row exists so the survivor is recorded as **ineffective**, never chased |
+| `passing-but-wrong:` | a plausible wrong implementation satisfies `then` anyway | a test that varies the one thing separating them |
+| `misreported:` | the outcome is right but the *record* of it is wrong — position, status, count | an assertion on the report, not on the behaviour |
+| `noise:` | it fires where it should not, inflating or hiding real findings | a fixture where the wrong behaviour would show, and a count that must not move |
 
-**How the table is used at S3.** Every row yields at least one test that fails against an empty
-implementation. A row that yields no test is a finding at S3: either it is unobservable (contract
-defect, back to S1) or the behaviour is out of scope (scope defect). A test that no row requires is a
-finding at S4: the contract does not describe the behaviour being asserted, so nobody can say whether
-the assertion is right.
+Example, with the trap and discriminator doing real work:
+
+| given | then | trap | discriminator |
+|---|---|---|---|
+| a stream of three elements where the predicate rejects one | the count differs by one | `passing-but-wrong: the stage is kept and the predicate replaced by one that returns true, so it suppresses nothing while the count still changes` | a predicate with an observable effect (it records what it saw): removal records nothing, substitution records all three |
+
+**Why four kinds and not prose.** Written freely, this column collapses into advice — the first version
+of this table had five of eight rows saying "must be visible" or "must not be silent", which tells a
+test author nothing about what to vary. Tagging forces the author to name the wrong implementation
+rather than gesture at it.
+
+**Enforcement.** `scripts/check_contract.py` validates the structure — sections present and ordered,
+four columns, no empty cell, trap tagged with one of the four kinds, discriminator present, no cell
+over 300 characters. It cannot judge whether a trap is *true*; that is what S2 approval and S7
+adversarial review are for. Structural validity is the floor, not the standard.
+
+**How the table is used at S3.** Every `passing-but-wrong`, `misreported` and `noise` row yields at
+least one test that fails against an empty implementation. A row that yields no test is a finding at
+S3: either it is unobservable (contract defect, back to S1) or the behaviour is out of scope (scope
+defect). A test that no row requires is a finding at S4: the contract does not describe the behaviour
+being asserted, so nobody can say whether the assertion is right.
 
 **Rows are behaviours, not examples.** "Rejects malformed input" is a row; `""` and `"L;"` are the
-tests the author writes from it. Enumerating the examples would turn the contract into a test plan and
-hand the answers to the implementer.
+tests the author writes from it. Enumerating the examples turns the contract into a test plan and hands
+the answers to the implementer.
 
 **Invariants or obligations?** An invariant holds for everything the item produces, everywhere, and is
-checked continuously. An obligation holds in some stated situation and is checked once, by example. A
-claim that is true of every output belongs under `Invariants`; one that is true of some inputs and not
-others belongs here.
+checked continuously. An obligation holds in some stated situation and is checked once, by example.
 
 ## Failure behaviour
 

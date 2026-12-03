@@ -53,8 +53,18 @@ tasks.register('assertNoUnrelocatedAsm') {
     }
 }
 
+tasks.register('checkContracts', Exec) {
+    group = 'verification'
+    description = 'Contract files are structurally valid: sections, four columns, tagged traps.'
+    def contracts = fileTree('docs/contracts') { include '*.md' }
+    inputs.files(contracts).withPropertyName('contracts')
+    inputs.file('scripts/check_contract.py').withPropertyName('checker')
+    outputs.upToDateWhen { false }
+    commandLine(['python3', 'scripts/check_contract.py'] + contracts.files.collect { it.path }.sort())
+}
+
 tasks.register('verify') {
     description = 'Architectural and guard checks that do not need a running PIT.'
     group = 'verification'
-    dependsOn 'assertNoUnrelocatedAsm', ':core:assertNoPitDependency'
+    dependsOn 'assertNoUnrelocatedAsm', ':core:assertNoPitDependency', 'checkContracts'
 }
