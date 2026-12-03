@@ -70,6 +70,18 @@ def package_of(fixture):
     raise SystemExit(f"corpus: {fixture.name}: no package declaration in main sources")
 
 
+def mutators(fixture):
+    """A fixture may pin the operator set in pitest.conf: mutators=<id>[,<id>]."""
+    conf = fixture / "pitest.conf"
+    if not conf.exists():
+        return None
+    for line in conf.read_text().splitlines():
+        line = line.strip()
+        if line.startswith("mutators=") and not line.startswith("#"):
+            return line[len("mutators="):].strip()
+    return None
+
+
 def run_pit(fixture, classes, tests, cp, work):
     jars = runtime_jars()
     report = work / "report"
@@ -80,6 +92,9 @@ def run_pit(fixture, classes, tests, cp, work):
            "--targetTests", f"{package_of(fixture)}.*Test",
            "--sourceDirs", str(fixture / "src/main/java"),
            "--outputFormats", "XML", "--timestampedReports", "false"]
+    chosen = mutators(fixture)
+    if chosen:
+        cmd += ["--mutators", chosen]
     for p in [classes, tests] + [pathlib.Path(x) for x in cp] + [pathlib.Path(j) for j in jars]:
         cmd += ["--classPath", str(p)]
     run(cmd)

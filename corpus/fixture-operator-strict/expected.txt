@@ -1,0 +1,2 @@
+KILLED	ops.Names.countLong	12	bradley.REMOVE_STREAM_FILTER_STRICT	removed the Stream.filter stage
+KILLED	ops.Names.longOnes	16	bradley.REMOVE_STREAM_FILTER_STRICT	removed the Stream.filter stage

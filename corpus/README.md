@@ -66,3 +66,16 @@ Where it is deliberately **not** used: this repository's own `build.gradle`. It 
 Gradle Plugin Portal, so a mirror-only or `--offline` build of the product would fail on a dependency
 that has nothing to do with the product. Our own build drives PIT directly; the fixtures use the plugin,
 because that is the path a user takes.
+
+## Our own operators in the corpus
+
+Two fixtures run our operators through PIT's command line, one id each:
+`fixture-operator` (`bradley.REMOVE_STREAM_FILTER`) and `fixture-operator-strict`
+(`bradley.REMOVE_STREAM_FILTER_STRICT`). The id is chosen in the fixture's `pitest.conf`
+(`mutators=`), and `preparePitestRuntime` copies the plugin jar into `build/pitest-runtime` so both
+the tool classpath and the minion `--classPath` can see it.
+
+**One id per run.** Selecting both fails with `RUN_ERROR`: PIT gives each mutator its own instruction
+counter, and the strict operator buffers a method and replays it into the next mutator, so the replay
+is counted twice and the mutation id no longer matches. The swap operator streams, so it was never
+the source; the strict operator must buffer to delete the argument expression.

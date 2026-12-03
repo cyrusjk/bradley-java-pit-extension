@@ -85,7 +85,10 @@ dependencies {
 tasks.register('preparePitestRuntime', Sync) {
     description = 'Copies the PIT command-line runtime into build/pitest-runtime for corpus runs.'
     group = 'verification'
+    // Our own plugin goes in the same directory: the corpus must be able to mutate with it, and
+    // ServiceLoader finds it on the tool classpath like any other plugin.
     from configurations.pitestRuntime
+    from project(':pit-adapter').tasks.named('jar')
     into layout.buildDirectory.dir('pitest-runtime')
 }
 
@@ -102,7 +105,7 @@ tasks.register('checkCorpus', Exec) {
     description = 'The committed mutant baselines still match what PIT produces.'
     group = 'verification'
     dependsOn 'preparePitestRuntime'
-    def fixtures = ['fixture-modern', 'fixture-shaped']
+    def fixtures = ['fixture-modern', 'fixture-shaped', 'fixture-operator', 'fixture-operator-strict']
     inputs.files(fixtures.collect { f -> fileTree("corpus/$f") { include 'src/**', 'expected.txt' } })
     inputs.file('scripts/corpus.py')
     outputs.upToDateWhen { false }

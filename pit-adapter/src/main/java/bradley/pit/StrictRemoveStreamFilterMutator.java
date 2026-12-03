@@ -30,7 +30,9 @@ public final class StrictRemoveStreamFilterMutator implements MethodMutatorFacto
 
     @Override
     public String getGloballyUniqueId() {
-        return getClass().getName();
+        // PIT dedupes mutations by id, and the id is this string — not the class name. Two operators
+        // rewriting the same instruction must still have distinct ids, or the second is dropped.
+        return ID;
     }
 
     @Override

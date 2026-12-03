@@ -52,6 +52,7 @@ abstract class FilterMutatorBase extends MethodVisitor {
     private final List<Ev> events = new ArrayList<>();
     private final Map<Label, char[]> joins = new HashMap<>();
     private final java.util.Set<Label> handlers = new java.util.HashSet<>();
+    private final java.util.Set<Label> jumpTargets = new java.util.HashSet<>();
     private final List<Site> sites = new ArrayList<>();
     private final List<Character> stack = new ArrayList<>();
 
@@ -230,6 +231,15 @@ abstract class FilterMutatorBase extends MethodVisitor {
     // ---------------------------------------------------------------- recording
 
     private void record(final Consumer<MethodVisitor> replay, final int delta) {
+        if (mode == Mode.SWAP) {
+            // Streaming, not buffered. PIT wraps each mutator in its own instruction counter, so a
+            // buffering mutator replays instructions through the next mutator and inflates the
+            // counter. Two chained buffers then disagree about an instruction's index, and PIT
+            // reports RUN_ERROR for the mutants whose ids no longer match. The swap needs no
+            // lookbehind, so it never buffers at all.
+            replay.accept(delegate);
+            return;
+        }
         events.add(new Ev(replay, delta, depth()));
     }
 
@@ -240,6 +250,10 @@ abstract class FilterMutatorBase extends MethodVisitor {
 
     @Override
     public void visitMaxs(final int stackSize, final int localsSize) {
+        if (mode == Mode.SWAP) {
+            delegate.visitMaxs(stackSize, localsSize);
+            return;
+        }
         // Held back: the writer must not see a maximum before it has seen the instructions, and the
         // instructions only reach it once the whole method has been buffered.
         this.maxStack = stackSize;
@@ -248,6 +262,13 @@ abstract class FilterMutatorBase extends MethodVisitor {
 
     @Override
     public void visitEnd() {
+        if (mode == Mode.SWAP) {
+            if (!shapeKnown) {
+                warnSkipped();
+            }
+            delegate.visitEnd();
+            return;
+        }
         emit();
         delegate.visitMaxs(maxStack, maxLocals);
         delegate.visitEnd();
@@ -283,7 +304,9 @@ abstract class FilterMutatorBase extends MethodVisitor {
             at(label);
         }
         record(mv -> mv.visitLabel(label), 0);
-        events.get(events.size() - 1).markLabel(label);
+        if (!events.isEmpty()) {
+            events.get(events.size() - 1).markLabel(label);
+        }
     }
 
     @Override
@@ -359,10 +382,53 @@ abstract class FilterMutatorBase extends MethodVisitor {
             final String desc, final boolean itf) {
         last = "invoke " + owner + "." + name + desc;
         final boolean site = StreamFilterSites.isFilter(opcode, owner, name, desc, itf);
-        final int eventIndex = events.size();
+
+        if (site && mode == Mode.SWAP && shapeKnown && !unknown) {
+            final MutationIdentifier id = context.registerMutation(factory, describe());
+            if (context.shouldMutate(id)) {
+                delegate.visitMethodInsn(Opcodes.INVOKESTATIC, "bradley/pit/PassThrough",
+                        StreamFilterSites.FILTER, StreamFilterSites.PASS_THROUGH_DESC, false);
+                simulateInvoke(opcode, desc);
+                return;
+            }
+            record(mv -> mv.visitMethodInsn(opcode, owner, name, desc, itf),
+                    StreamFilterSites.delta(opcode, owner, name, desc, 0, null));
+            simulateInvoke(opcode, desc);
+            return;
+        }
+
         record(mv -> mv.visitMethodInsn(opcode, owner, name, desc, itf),
                 StreamFilterSites.delta(opcode, owner, name, desc, 0, null));
+        final int eventIndex = events.size() - 1;
+        simulateInvoke(opcode, desc);
 
+        if (site && shapeKnown && !unknown && mode == Mode.STRICT) {
+            // A label inside the range is only a problem if something jumps *to* it: deleting a range
+            // a jump can enter midway leaves the stack as the jump expects it to be nowhere. Labels
+            // that merely mark a position are replayed, not deleted.
+            final int from = argumentStart(eventIndex);
+            if (from < 0 || jumpsInto(from, eventIndex)) {
+                // Refused at registration, not at emission: a registered mutation that emits the
+                // original instruction is reported by PIT as a mutant that does nothing.
+                LOG.warning(String.format(
+                        "bradley.pit: %s.%s — the argument spans a jump target, so deleting it would"
+                                + " break the method; the site is left unmutated",
+                        context.getClassInfo().getName(), methodInfo.getName()));
+                return;
+            }
+            final MutationIdentifier id = context.registerMutation(factory, describe());
+            sites.add(new Site(eventIndex, context.shouldMutate(id)));
+        }
+    }
+
+    private void warnSkipped() {
+        LOG.warning(String.format(
+                "bradley.pit: skipping %s.%s — %s; no mutants from this method",
+                context.getClassInfo().getName(), methodInfo.getName(),
+                null == why ? "the stack shape could not be established" : why));
+    }
+
+    private void simulateInvoke(final int opcode, final String desc) {
         popArgs(argKinds(desc));
         if (opcode != Opcodes.INVOKESTATIC) {
             popN(1, 'R');
@@ -370,23 +436,6 @@ abstract class FilterMutatorBase extends MethodVisitor {
         final char ret = retKind(desc);
         if (ret != 'T') {
             push(ret);
-        }
-
-        if (site && shapeKnown && !unknown) {
-            if (mode == Mode.STRICT) {
-                final int from = argumentStart(eventIndex);
-                if (from < 0 || hasLabel(from, eventIndex)) {
-                    // Refused at registration, not at emission: a registered mutation that emits the
-                    // original instruction is reported as a mutant that does nothing.
-                    LOG.warning(String.format(
-                            "bradley.pit: %s.%s — the argument spans a jump target, so deleting it"
-                                    + " would break the method; the site is left unmutated",
-                            context.getClassInfo().getName(), methodInfo.getName()));
-                    return;
-                }
-            }
-            final MutationIdentifier id = context.registerMutation(factory, describe());
-            sites.add(new Site(eventIndex, context.shouldMutate(id)));
         }
     }
 
@@ -428,6 +477,7 @@ abstract class FilterMutatorBase extends MethodVisitor {
             default:
                 break;
         }
+        jumpTargets.add(label);
         joins.put(label, toChars(stack));
         if (opcode == Opcodes.GOTO) {
             reachable = false;
@@ -690,6 +740,9 @@ abstract class FilterMutatorBase extends MethodVisitor {
 
         for (int i = 0; i < events.size(); i++) {
             if (deleted.contains(i)) {
+                if (null != events.get(i).label) {
+                    events.get(i).replay.accept(delegate);
+                }
                 continue;
             }
             if (swapped.contains(i)) {
@@ -720,6 +773,16 @@ abstract class FilterMutatorBase extends MethodVisitor {
             }
         }
         return -1;
+    }
+
+    private boolean jumpsInto(final int from, final int to) {
+        for (int j = from + 1; j < to; j++) {
+            final Label label = events.get(j).label;
+            if (null != label && (jumpTargets.contains(label) || handlers.contains(label))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean hasLabel(final int from, final int to) {
