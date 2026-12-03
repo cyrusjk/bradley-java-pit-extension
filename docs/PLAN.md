@@ -400,6 +400,15 @@ not an asset to keep. They are removed: the operators keep their `FilterMutatorB
 will be extracted only when a second operator family shows the common shape. No PIT-free layering is
 required — this is an enhancement to PIT and is coupled to its SPI by design.
 
+**S7 — adversarial review (2026-12-03), verdict: could not break it.** A fresh-eyes review drove both
+operators through real fixtures and attacked every Obligations-table invariant plus Amendment 2:
+chained and nested stages, method-reference vs lambda vs field-read vs constructor predicates,
+duplicate `aload` instructions, `Optional<Stream>` receivers, `try/finally`, `try`-with-resources,
+`synchronized`, loops, switches, ternaries and lambdas with captures. Every invariant held — no
+valid-but-wrong mutant, no false refusal, correct line/ordinal positions, and a clean refusal
+(named, reason "jump target") where the argument spans a jump. Findings recorded as
+`docs/contracts/P1.5.md`-adjacent evidence in the review transcript; no contract changes were forced.
+
 **Why this phase is the real risk:** it is the first place where wrong code compiles, produces no
 mutants, and reports success.
 
