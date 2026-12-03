@@ -1,0 +1,9 @@
+KILLED	shop.Basket.heaviest	28	org.pitest.mutationtest.engine.gregor.mutators.returns.EmptyObjectReturnValsMutator	replaced return value with Optional.empty for shop/Basket::heaviest
+KILLED	shop.Basket.lambda$skusOver$0	24	org.pitest.mutationtest.engine.gregor.mutators.ConditionalsBoundaryMutator	changed conditional boundary
+KILLED	shop.Basket.lambda$skusOver$0	24	org.pitest.mutationtest.engine.gregor.mutators.NegateConditionalsMutator	negated conditional
+KILLED	shop.Basket.lambda$skusOver$0	24	org.pitest.mutationtest.engine.gregor.mutators.returns.BooleanTrueReturnValsMutator	replaced boolean return with true for shop/Basket::lambda$skusOver$0
+KILLED	shop.Basket.lambda$total$0	20	org.pitest.mutationtest.engine.gregor.mutators.MathMutator	Replaced long multiplication with division
+KILLED	shop.Basket.lambda$total$0	20	org.pitest.mutationtest.engine.gregor.mutators.returns.PrimitiveReturnsMutator	replaced long return with 0 for shop/Basket::lambda$total$0
+KILLED	shop.Basket.size	32	org.pitest.mutationtest.engine.gregor.mutators.returns.PrimitiveReturnsMutator	replaced int return with 0 for shop/Basket::size
+KILLED	shop.Basket.skusOver	24	org.pitest.mutationtest.engine.gregor.mutators.returns.EmptyObjectReturnValsMutator	replaced return value with Collections.emptyList for shop/Basket::skusOver
+KILLED	shop.Basket.total	20	org.pitest.mutationtest.engine.gregor.mutators.returns.PrimitiveReturnsMutator	replaced long return with 0 for shop/Basket::total

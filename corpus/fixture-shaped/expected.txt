@@ -1,0 +1,8 @@
+KILLED	pricing.Pricing$Flat.apply	28	org.pitest.mutationtest.engine.gregor.mutators.MathMutator	Replaced long subtraction with addition
+KILLED	pricing.Pricing$Flat.apply	28	org.pitest.mutationtest.engine.gregor.mutators.returns.PrimitiveReturnsMutator	replaced long return with 0 for pricing/Pricing$Flat::apply
+KILLED	pricing.Pricing$Percent.apply	41	org.pitest.mutationtest.engine.gregor.mutators.MathMutator	Replaced long division with multiplication
+KILLED	pricing.Pricing$Percent.apply	41	org.pitest.mutationtest.engine.gregor.mutators.MathMutator	Replaced long multiplication with division
+KILLED	pricing.Pricing$Percent.apply	41	org.pitest.mutationtest.engine.gregor.mutators.MathMutator	Replaced long subtraction with addition
+KILLED	pricing.Pricing$Percent.apply	41	org.pitest.mutationtest.engine.gregor.mutators.returns.PrimitiveReturnsMutator	replaced long return with 0 for pricing/Pricing$Percent::apply
+KILLED	pricing.Pricing.best	47	org.pitest.mutationtest.engine.gregor.mutators.NegateConditionalsMutator	negated conditional
+KILLED	pricing.Pricing.best	48	org.pitest.mutationtest.engine.gregor.mutators.returns.PrimitiveReturnsMutator	replaced long return with 0 for pricing/Pricing::best

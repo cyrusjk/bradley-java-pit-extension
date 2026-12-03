@@ -63,8 +63,45 @@ tasks.register('checkContracts', Exec) {
     commandLine(['python3', 'scripts/check_contract.py'] + contracts.files.collect { it.path }.sort())
 }
 
+// The corpus drives PIT through its command line, with a classpath Gradle resolved. Keeping this out
+// of the subprojects means no product artifact depends on it, and no nested build has to resolve
+// a plugin from the Gradle Plugin Portal.
+repositories { mavenCentral() }   // root: only the corpus runtime resolves here
+configurations { pitestRuntime { transitive = true } }
+
+dependencies {
+    pitestRuntime 'org.pitest:pitest-command-line:1.30.2'
+    pitestRuntime 'org.pitest:pitest-junit5-plugin:1.2.3'
+    pitestRuntime 'org.junit.platform:junit-platform-launcher:1.11.4'
+    // javac needs the Jupiter API to compile fixture tests; PIT needs the engine to run them.
+    // Explicit versions: `platform()` on a custom configuration does not constrain its own deps.
+    pitestRuntime 'org.junit.jupiter:junit-jupiter-api:5.11.4'
+    pitestRuntime 'org.junit.jupiter:junit-jupiter-engine:5.11.4'
+    pitestRuntime 'org.junit.platform:junit-platform-engine:1.11.4'
+    pitestRuntime 'org.apache.commons:commons-text:1.12.0'
+    pitestRuntime 'org.apache.commons:commons-lang3:3.14.0'
+}
+
+tasks.register('preparePitestRuntime', Sync) {
+    description = 'Copies the PIT command-line runtime into build/pitest-runtime for corpus runs.'
+    group = 'verification'
+    from configurations.pitestRuntime
+    into layout.buildDirectory.dir('pitest-runtime')
+}
+
+tasks.register('checkCorpus', Exec) {
+    description = 'The committed mutant baselines still match what PIT produces.'
+    group = 'verification'
+    dependsOn 'preparePitestRuntime'
+    def fixtures = ['fixture-modern', 'fixture-shaped']
+    inputs.files(fixtures.collect { f -> fileTree("corpus/$f") { include 'src/**', 'expected.txt' } })
+    inputs.file('scripts/corpus.py')
+    outputs.upToDateWhen { false }
+    commandLine(['python3', 'scripts/corpus.py', 'check'] + fixtures)
+}
+
 tasks.register('verify') {
     description = 'Architectural and guard checks that do not need a running PIT.'
     group = 'verification'
-    dependsOn 'assertNoUnrelocatedAsm', ':core:assertNoPitDependency', 'checkContracts'
+    dependsOn 'assertNoUnrelocatedAsm', ':core:assertNoPitDependency', 'checkContracts', 'checkCorpus'
 }
