@@ -343,6 +343,57 @@ intended reason — with the red run pasted into the evidence block.
 **Review:** adversarial pass on the operator and on `FrameModel`. The question it must answer: *what
 fixture makes this produce a mutant that is valid bytecode but not the mutation it claims to be?*
 
+**Diagram:** [`docs/diagrams/modules.svg`](diagrams/modules.svg) — module map at this checkpoint.
+
+### Phase 1 — checkpoint (2026-12-03)
+
+Where the phase landed against this table. The table above is the plan; this block is the outcome,
+and the divergences are decisions, not omissions.
+
+**P1.1 — shipped as planned.** Five modules, Gradle wiring, Apache headers, CI skeleton, JDK 25
+toolchain, `--release 11` floor enforced (unexercised on a real JDK 11).
+
+**P1.2 — partially shipped, deliberately smaller.** `Site` and `TypeRef` value types exist in `api`.
+`Rewrite` and `Operator` were **not** built: the two operators are direct `MethodMutatorFactory`
+implementations. Reason: one operator family does not yet justify an abstraction layer; the adapter
+pattern would be speculative code with one caller.
+
+**P1.3 — shipped, then superseded.** `core` carries `FrameModel` and `TypeHierarchy`, but the operator
+does not use them. `FrameModel` models straight-line code only and explicitly defers control-flow
+joins to "the adapter's problem" — then the adapter (`FilterMutatorBase` in `pit-adapter`) needed join
+handling and built its own char-based depth+shape simulation. Net result today: **two frame models,
+and the `core` one is orphaned** (referenced only by its own tests). ASM's `Analyzer` and
+`CheckClassAdapter` are **not shipped** in PIT's relocated jar (`org.pitest.reloc.asm.tree.analysis`
+is absent), so there is no in-repo verifier; mutant legality is decided by the JVM, via a child class
+loader in the tests. That is the correct authority — a hand-rolled verifier would be a second,
+weaker JVM.
+
+**P1.4 — shipped as planned**, plus two extra fixtures (see P1.5).
+
+**P1.5 — shipped as two operators, not one.** Per the "do both" decision, the stage-removal operator
+is a pair: `bradley.REMOVE_STREAM_FILTER` (call-swap, streams, needs no lookbehind) and
+`bradley.REMOVE_STREAM_FILTER_STRICT` (deletes the argument expression, buffers the method). Both are
+verified end to end in the corpus (`fixture-operator`, `fixture-operator-strict`). The limit found
+along the way — exactly one buffering id per run — is recorded in `contracts/P1.5.md` Amendment 3.
+
+**P1.6 — reduced, not skipped.** The property test is a 49-line `@Test` (`FrameModelPropertyTest`),
+not the ≥10k-case rewrite property the plan named. Because there is no separate verifier to
+property-test (the JVM is the verifier), "a rewrite must either verify or be rejected" is expressed as
+the blind test `everyEmittedMutantPassesTheJvmVerifier` plus the strict operator's refusal tests. The
+10k random-rewrite property is deferred until a second operator family motivates a real in-repo
+verifier.
+
+**P1.7 — shipped in full.** All five scripted gates are real and each proven against a planted
+violation via `selftest_gates.sh` (13 cases). `check_dogfood` remains a stub by design: it needs
+mutatable code in `core`/`api`, which does not exist until Phase 2.
+
+**Open decision for G2.** The `core` substrate (`FrameModel`, `TypeHierarchy`) and `api`'s
+`TypeRef`/`Site` are dead code as of this checkpoint. Two directions, both honest: (a) **evolve
+`core`** so `FrameModel` handles joins and the operators delegate to it — preserves the PIT-free
+boundary that `assertNoPitDependency` guards and that Phase 2 operators will need; or (b) **delete
+`core`** and let `pit-adapter` own the simulation, re-extracting a substrate only when a second family
+proves it. Not decided here; it gates the start of Phase 2.
+
 **Why this phase is the real risk:** it is the first place where wrong code compiles, produces no
 mutants, and reports success.
 

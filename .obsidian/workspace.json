@@ -190,6 +190,9 @@
   },
   "active": "22575fa268b78f98",
   "lastOpenFiles": [
+    "docs/diagrams/README.md",
+    "docs/diagrams/modules.svg",
+    "docs/diagrams",
     "scripts/check_mutation.py",
     "corpus/fixture-operator-strict/expected.txt",
     "corpus/fixture-operator-strict/src/test/java/ops/NamesTest.java",
@@ -199,8 +202,6 @@
     "corpus/fixture-operator-strict/src/test/java",
     "corpus/fixture-operator-strict/src/main/java",
     "corpus/fixture-operator-strict/src/test",
-    "corpus/fixture-operator-strict/src/main",
-    "corpus/fixture-operator-strict/src",
     "scripts/fixtures/contracts-bad/Untagged.md"
   ]
 }

@@ -103,13 +103,17 @@ source-level type shadow of the operand stack, including generic signatures. Era
 insufficient for argument swapping (`List<A>, List<B>` erase to `List, List`) and for
 self-typed builders.
 
-Implementation: a `FrameModel` — a small abstract interpreter computing per bytecode index a
-stack of `TypeRef`, each carrying erased type plus `Signature` / `LocalVariableTypeTable`
-information. Two consumers: operator legality, and constant synthesis for C6.
+Implementation (as shipped in P1.5): the operative model is `FilterMutatorBase` in `pit-adapter` — a
+hand-rolled simulation over the buffered method that tracks operand-stack **depth and erased shape**
+(character kinds: `I`, `J`, `F`, `D`, `R`) per instruction, and records the stack at each jump target
+so a join whose predecessors disagree is refused rather than guessed. This is the model the operators
+actually use. `core.FrameModel` (straight-line, `TypeRef`-based, no joins) exists but is orphaned — see
+the Phase 1 checkpoint in `PLAN.md` for the consolidation decision.
 
 Testability rule: operators accept a `Site` value object and return `Optional[Rewrite]`; a
 thin adaptor maps `Site` from PIT's visitor callbacks. Operators are then unit-testable
-without PIT.
+without PIT. *(This abstraction was **not** built for the two Stream operators; they are direct
+`MethodMutatorFactory` implementations. It remains the intended shape for Phase 2.)*
 
 **What the pinned jar actually ships (verified 1.30.2, `pitest-1.30.2.jar`).** Available under
 `org.pitest.reloc.asm`: core (`ClassReader`, `ClassWriter`, `Frame`, `MethodWriter`, `Type`),
@@ -118,15 +122,14 @@ without PIT.
 original plan — "validate with `Analyzer`/`CheckClassAdapter`" — was not buildable against the
 artifact we consume, and `FrameModel` cannot be an ASM `Analyzer` subclass.
 
-Revised mechanism: track the stack with `commons.AnalyzerAdapter` (already shipped, and it is a
-`MethodVisitor`, so it composes with the visitor chain), and verify a generated mutant by loading it
-in a throwaway class loader — the JVM's own verifier is the authority, and it needs no ASM utility
-classes. Frame recomputation is already PIT's own path: `GregorMutater` writes through
-`ComputeClassWriter` with `COMPUTE_FRAMES` (`bytecode/FrameOptions.java`), so a frame-neutral rewrite
-needs no frame work at all.
-
-> `shortcut: straight-line local frame model only; upgrade to control-flow merge when
-> mutating branches inside lambdas.`
+Revised mechanism (as shipped): simulate the stack by hand over the buffered method, and verify a
+generated mutant by loading it in a throwaway class loader — the JVM's own verifier is the authority,
+and it needs no ASM utility classes. `AnalyzerAdapter` is available but was not used: it reports
+depth, not shape, and the operators needed shape to refuse a join whose branches disagree. Frame
+recomputation is already PIT's own path: `GregorMutater` writes through `ComputeClassWriter` with
+`COMPUTE_FRAMES` (`bytecode/FrameOptions.java`), so a frame-neutral rewrite (the call-swap operator)
+needs no frame work at all, and the strict operator deletes whole instructions before the writer
+recomputes.
 
 ### C3 — Location and identity
 
