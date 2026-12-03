@@ -45,7 +45,7 @@ expect "check_corpus: a drifted line" 1 \
 
 # A path with no uncommitted change: the gate must refuse, not silently pass.
 expect "check_revert: nothing to revert" 2 \
-  bash scripts/check_revert.sh 'api/src/test/java'
+  bash scripts/check_revert.sh 'scripts/fixtures/corpus/expected.txt'
 expect "check_contract: untagged trap" 1 \
   python3 scripts/check_contract.py "$oracle/../contracts-bad/Untagged.md" 2>/dev/null
 

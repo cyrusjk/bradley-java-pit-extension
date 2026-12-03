@@ -7,14 +7,15 @@ whether to redraw or just relink.
 
 | Diagram | Depicts | Invalidated by |
 |---|---|---|
-| [`modules.svg`](modules.svg) | module map at end of Phase 1: `api`/`core` orphaned, `pit-adapter` carries the operators, `corpus` is the regression net, `cli` a placeholder, and the PIT boundary. Claims: `pit-adapter` is the only module PIT runs; there are two frame models and `core`'s is unused; exactly one buffering id per run. | deciding evolve-vs-delete for `core`/`api`; a second operator family; a `cli` module existing |
+| [`modules.svg`](modules.svg) | module map after deleting `api`/`core`: `pit-adapter` carries the operators and the single frame model, `corpus` is the regression net, `cli` a placeholder, and the PIT boundary. Claims: `pit-adapter` is the only module PIT runs; there is exactly one frame model (`FilterMutatorBase`); exactly one buffering id per run. | a second operator family; a `cli` module existing; re-extracting a shared substrate |
 
 Claims, restated in prose so they survive the picture:
 
-- `api` (`Site`, `TypeRef`) and `core` (`FrameModel`, `TypeHierarchy`) exist but are referenced only
-  by each other and their own tests — no operator uses them.
 - `pit-adapter` implements `MethodMutatorFactory` and is discovered by PIT through a services file;
-  it carries its own depth+shape stack simulation that handles control-flow joins.
+  it carries the one frame model (`FilterMutatorBase`), a hand-rolled depth+shape stack simulation
+  that handles control-flow joins.
+- `api` (`Site`, `TypeRef`) and `core` (`FrameModel`, `TypeHierarchy`) were deleted as speculative
+  substrate under the YAGNI directive — nothing depended on them.
 - `corpus` drives PIT from the command line and commits sorted-text mutant baselines for four
   fixtures, two of which run our own operator ids.
 - PIT's relocated ASM omits `tree.analysis`, so there is no in-repo verifier; mutant legality is the

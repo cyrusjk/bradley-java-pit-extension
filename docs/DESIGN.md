@@ -107,13 +107,15 @@ Implementation (as shipped in P1.5): the operative model is `FilterMutatorBase` 
 hand-rolled simulation over the buffered method that tracks operand-stack **depth and erased shape**
 (character kinds: `I`, `J`, `F`, `D`, `R`) per instruction, and records the stack at each jump target
 so a join whose predecessors disagree is refused rather than guessed. This is the model the operators
-actually use. `core.FrameModel` (straight-line, `TypeRef`-based, no joins) exists but is orphaned — see
-the Phase 1 checkpoint in `PLAN.md` for the consolidation decision.
+actually use. An earlier `core.FrameModel` (straight-line, `TypeRef`-based, no joins) was built
+speculatively and deleted under the YAGNI directive once it proved unused — see the Phase 1 checkpoint
+in `PLAN.md`. There is exactly one frame model now: this one.
 
-Testability rule: operators accept a `Site` value object and return `Optional[Rewrite]`; a
-thin adaptor maps `Site` from PIT's visitor callbacks. Operators are then unit-testable
-without PIT. *(This abstraction was **not** built for the two Stream operators; they are direct
-`MethodMutatorFactory` implementations. It remains the intended shape for Phase 2.)*
+Testability rule: operators are unit-testable by driving them through PIT's own `GregorMutationEngine`
+over fixture classes and loading each generated mutant in a throwaway class loader so the JVM's
+verifier — not a hand-rolled check — decides legality. The `Site`/`Rewrite`/`Operator` abstraction was
+**not** built: the two Stream operators are direct `MethodMutatorFactory` implementations, and a shared
+substrate will be extracted only when a second operator family shows the common shape.
 
 **What the pinned jar actually ships (verified 1.30.2, `pitest-1.30.2.jar`).** Available under
 `org.pitest.reloc.asm`: core (`ClassReader`, `ClassWriter`, `Frame`, `MethodWriter`, `Type`),

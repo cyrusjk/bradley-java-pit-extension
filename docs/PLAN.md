@@ -77,6 +77,11 @@ Rules that follow:
 
 ### 2.3 Rules for the agent
 
+- **YAGNI is a directive, not a suggestion.** Build only what a demonstrated need requires. Code no
+  current use depends on — a class, module, abstraction or option — is debt to delete, not an asset
+  to keep: a future need will have a different shape, and the stale guess taints the real extraction.
+  Substrate is extracted from a second concrete use, never built from a predicted one. (This is the
+  rule `FrameModel` was built against and the reason it was later deleted.)
 - **Read the interface before coding against it.** No call to a PIT SPI, ASM API or JDK API that
   was not read from source or from the jar's signatures in this session.
 - **One capability per change.** A change that adds two things cannot be bisected when one of
@@ -384,15 +389,16 @@ the blind test `everyEmittedMutantPassesTheJvmVerifier` plus the strict operator
 verifier.
 
 **P1.7 — shipped in full.** All five scripted gates are real and each proven against a planted
-violation via `selftest_gates.sh` (13 cases). `check_dogfood` remains a stub by design: it needs
-mutatable code in `core`/`api`, which does not exist until Phase 2.
+violation via `selftest_gates.sh` (13 cases). `check_dogfood` remains a stub by design: it runs mutation testing on our own
+operators, which needs a second operator family to make the dogfooding meaningful rather than
+self-referential.
 
-**Open decision for G2.** The `core` substrate (`FrameModel`, `TypeHierarchy`) and `api`'s
-`TypeRef`/`Site` are dead code as of this checkpoint. Two directions, both honest: (a) **evolve
-`core`** so `FrameModel` handles joins and the operators delegate to it — preserves the PIT-free
-boundary that `assertNoPitDependency` guards and that Phase 2 operators will need; or (b) **delete
-`core`** and let `pit-adapter` own the simulation, re-extracting a substrate only when a second family
-proves it. Not decided here; it gates the start of Phase 2.
+**Resolved for G2 — delete.** The `core` substrate (`FrameModel`, `TypeHierarchy`) and `api`'s
+`TypeRef`/`Site` were dead code, and under the YAGNI directive (now §2.3) dead code is debt to delete,
+not an asset to keep. They are removed: the operators keep their `FilterMutatorBase` simulation in
+`pit-adapter`, the `assertNoPitDependency` guard goes with the module it guarded, and a shared substrate
+will be extracted only when a second operator family shows the common shape. No PIT-free layering is
+required — this is an enhancement to PIT and is coupled to its SPI by design.
 
 **Why this phase is the real risk:** it is the first place where wrong code compiles, produces no
 mutants, and reports success.
