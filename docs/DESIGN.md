@@ -640,6 +640,12 @@ answers which question" below.
 | C13 reporting | `MutationResultListenerFactory` → SARIF |
 | configuration surface | `Feature`, `ProvidesFeature`, `ToolClasspathPlugin`, `ClientClasspathPlugin` |
 
+**Mutator discovery** (verified in 1.30.2 sources, `Mutator.java:55`): `Mutator`'s static initialiser
+does `ServiceLoader.load(MethodMutatorFactory.class)` and groups results by `getName()`. A services
+file — `META-INF/services/org.pitest.mutationtest.engine.gregor.MethodMutatorFactory` — is therefore
+sufficient to make an id selectable from `mutators=`; no `MutationEngineFactory` is needed for plain
+operators. `getName()` is the user-facing id, `getGloballyUniqueId()` the internal key.
+
 Two constraints that cost a week each if unknown:
 
 1. **PIT relocates ASM to `org.pitest.reloc.asm`.** Plugins must compile against that package,
