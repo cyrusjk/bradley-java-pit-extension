@@ -31,6 +31,47 @@ import org.pitest.mutationtest.engine.gregor.MutationEngineConfiguration;
 class StrictRemoveStreamFilterMutatorTest {
 
     @Test
+    void aSiteWhoseArgumentSpansAJumpTargetIsRefusedAndNamed() {
+        // oracle: docs/contracts/P1.5.md Amendment 2 — the strict operator may refuse, and must say so.
+        // The swap operator is the precondition: the site is matched, it is the deletion that cannot be
+        // expressed, so a zero here cannot mean "no filter call was found".
+        assertEquals(1, mutants(RemoveStreamFilterMutator.ID, SpanFixture.class).size(),
+                "precondition: the site is matched by the swap operator");
+
+        final java.util.List<String> logged = new java.util.ArrayList<>();
+        final java.util.logging.Logger log = java.util.logging.Logger.getLogger("bradley.pit");
+        final java.util.logging.Handler handler = new java.util.logging.Handler() {
+            @Override
+            public void publish(final java.util.logging.LogRecord record) {
+                logged.add(record.getMessage());
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        };
+        log.addHandler(handler);
+        final List<MutationDetails> found;
+        try {
+            found = mutants(StrictRemoveStreamFilterMutator.ID, SpanFixture.class);
+        } finally {
+            log.removeHandler(handler);
+        }
+
+        assertEquals(0, found.size(),
+                "a site whose argument spans a jump target must not be mutated, got: " + found);
+        assertEquals(1, logged.size(), "exactly one diagnostic, got: " + logged);
+        assertEquals(true, logged.get(0).contains("jump target"),
+                "the diagnostic must name the reason, got: " + logged);
+        assertEquals(true, logged.get(0).contains("SpanFixture.count"),
+                "the diagnostic must name the site, got: " + logged);
+    }
+
+    @Test
     void swapKeepsTheArgumentExpressionSoTheFactoryStillRuns() throws Exception {
         // oracle: docs/contracts/P1.5.md Amendment 2 — the swap mutant is frame-neutral and therefore
         // leaves the argument's evaluation in place; CALLS proves the difference is real, not assumed.
@@ -87,9 +128,13 @@ class StrictRemoveStreamFilterMutatorTest {
     }
 
     private static List<MutationDetails> mutants(final String id) {
+        return mutants(id, StrictFixture.class);
+    }
+
+    private static List<MutationDetails> mutants(final String id, final Class<?> fixture) {
         return new GregorMutationEngine(configuration(id))
                 .createMutator(StrictRemoveStreamFilterMutatorTest::bytes)
-                .findMutations(ClassName.fromString(StrictFixture.class.getName()));
+                .findMutations(ClassName.fromString(fixture.getName()));
     }
 
     private static Object mutantClass(final String id) throws Exception {
@@ -127,4 +172,14 @@ class StrictRemoveStreamFilterMutatorTest {
         }
     }
 
+}
+
+/** Argument built on two paths that merge before the call: the strict operator must refuse this site. */
+final class SpanFixture {
+
+    static long count(final boolean shortOnly) {
+        return java.util.stream.Stream.of("a", "b")
+                .filter(shortOnly ? Recorder.rejecting("b") : Recorder.acceptAll())
+                .count();
+    }
 }

@@ -56,6 +56,9 @@ abstract class FilterMutatorBase extends MethodVisitor {
     private final List<Character> stack = new ArrayList<>();
 
     private boolean shapeKnown = true;
+    private boolean reachable = true;
+    private boolean awaitingFrame;
+    private Label pendingLabel;
     private boolean unknown;
     private String why;
     private int maxStack;
@@ -176,10 +179,29 @@ abstract class FilterMutatorBase extends MethodVisitor {
             return;
         }
         final char[] expected = joins.get(label);
+        if (!reachable) {
+            // Entered by a jump, so the linear stack says nothing about here: adopt what the jump
+            // carried, or wait for the stack map frame javac emits at the same position.
+            reachable = true;
+            if (null != expected) {
+                adopt(expected);
+            } else {
+                stack.clear();
+                awaitingFrame = true;
+            }
+            return;
+        }
         if (null == expected) {
             joins.put(label, toChars(stack));
         } else if (!sameShape(expected, stack)) {
             skip("two predecessors disagree about the stack at a join");
+        }
+    }
+
+    private void adopt(final char[] shape) {
+        stack.clear();
+        for (final char kind : shape) {
+            stack.add(kind);
         }
     }
 
@@ -235,6 +257,14 @@ abstract class FilterMutatorBase extends MethodVisitor {
     public void visitFrame(final int type, final int numLocal, final Object[] local,
             final int numStack, final Object[] stackTypes) {
         record(mv -> mv.visitFrame(type, numLocal, local, numStack, stackTypes), 0);
+        if (awaitingFrame && null != pendingLabel) {
+            stack.clear();
+            for (int i = 0; i < numStack; i++) {
+                stack.add('T');
+            }
+            joins.put(pendingLabel, toChars(stack));
+            awaitingFrame = false;
+        }
     }
 
     @Override
@@ -244,6 +274,7 @@ abstract class FilterMutatorBase extends MethodVisitor {
 
     @Override
     public void visitLabel(final Label label) {
+        pendingLabel = label;
         if (handlers.contains(label)) {
             stack.clear();
             stack.add('R');
@@ -259,6 +290,10 @@ abstract class FilterMutatorBase extends MethodVisitor {
     public void visitInsn(final int opcode) {
         record(mv -> mv.visitInsn(opcode), StreamFilterSites.delta(opcode, null, null, null, 0, null));
         simulate(opcode);
+        if (opcode == Opcodes.ATHROW || (opcode >= Opcodes.IRETURN && opcode <= Opcodes.RETURN)) {
+            reachable = false;
+            stack.clear();
+        }
     }
 
     @Override
@@ -338,6 +373,18 @@ abstract class FilterMutatorBase extends MethodVisitor {
         }
 
         if (site && shapeKnown && !unknown) {
+            if (mode == Mode.STRICT) {
+                final int from = argumentStart(eventIndex);
+                if (from < 0 || hasLabel(from, eventIndex)) {
+                    // Refused at registration, not at emission: a registered mutation that emits the
+                    // original instruction is reported as a mutant that does nothing.
+                    LOG.warning(String.format(
+                            "bradley.pit: %s.%s — the argument spans a jump target, so deleting it"
+                                    + " would break the method; the site is left unmutated",
+                            context.getClassInfo().getName(), methodInfo.getName()));
+                    return;
+                }
+            }
             final MutationIdentifier id = context.registerMutation(factory, describe());
             sites.add(new Site(eventIndex, context.shouldMutate(id)));
         }
@@ -383,6 +430,7 @@ abstract class FilterMutatorBase extends MethodVisitor {
         }
         joins.put(label, toChars(stack));
         if (opcode == Opcodes.GOTO) {
+            reachable = false;
             stack.clear();
         }
     }
@@ -632,11 +680,7 @@ abstract class FilterMutatorBase extends MethodVisitor {
                 continue;
             }
             final int from = argumentStart(index);
-            if (from < 0 || hasLabel(from, index)) {
-                LOG.warning(String.format(
-                        "bradley.pit: %s.%s — the argument cannot be deleted cleanly, so the site"
-                                + " is left unmutated",
-                        context.getClassInfo().getName(), methodInfo.getName()));
+            if (from < 0) {
                 continue;
             }
             for (int j = from; j <= index; j++) {
