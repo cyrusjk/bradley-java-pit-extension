@@ -45,6 +45,7 @@ import org.pitest.mutationtest.engine.gregor.MutationEngineConfiguration;
 import org.pitest.reloc.asm.ClassReader;
 import org.pitest.reloc.asm.ClassVisitor;
 import org.pitest.reloc.asm.ClassWriter;
+import org.pitest.reloc.asm.Handle;
 import org.pitest.reloc.asm.Label;
 import org.pitest.reloc.asm.MethodVisitor;
 import org.pitest.reloc.asm.Opcodes;
@@ -240,6 +241,34 @@ class RemoveStreamFilterMutatorTest {
                 "same line, so the identifiers must differ by ordinal");
     }
 
+    @Test
+    void theMutantDiffersFromTheOriginalByExactlyOneInstruction() throws Exception {
+        // oracle: PLAN.md §2.2 and the Phase 1 DoD — the artefact is the mutant, so the assertion is
+        // about the bytecode: one intended difference at the intended offset, not "a mutant was
+        // produced". The call-swap replaces the filter invocation with the pass-through, nothing else.
+        final MutationDetails details = only(mutantsOf(Row1Fixture.class));
+        final byte[] original = classBytes(Row1Fixture.class.getName())
+                .orElseThrow(() -> new IllegalStateException("fixture class is missing from the test classpath"));
+        final byte[] mutated = mutater(RemoveStreamFilterMutatorTest::classBytes)
+                .getMutation(details.getId()).getBytes();
+
+        final List<String> before = instructionStream(original, "count");
+        final List<String> after = instructionStream(mutated, "count");
+        assertEquals(before.size(), after.size(), "a call-swap must neither add nor remove instructions");
+
+        final List<String> diffs = new ArrayList<>();
+        for (int i = 0; i < before.size(); i++) {
+            if (!before.get(i).equals(after.get(i))) {
+                diffs.add(before.get(i) + "  ->  " + after.get(i));
+            }
+        }
+        assertEquals(1, diffs.size(), "exactly one instruction must differ, got: " + diffs);
+        assertTrue(diffs.get(0).contains("java/util/stream/Stream.filter"),
+                "the differing instruction must be the filter call, got: " + diffs.get(0));
+        assertTrue(diffs.get(0).contains("bradley/pit/PassThrough.filter"),
+                "the filter call must become the pass-through, got: " + diffs.get(0));
+    }
+
     // ---------------------------------------------------------------- harness
 
     private static Mutater mutater(final ClassByteArraySource source) {
@@ -288,6 +317,36 @@ class RemoveStreamFilterMutatorTest {
             }
         }, ClassReader.SKIP_DEBUG);
         return sites;
+    }
+
+    /**
+     * Serialises a method's instruction stream (opcode + operands) as strings, so two versions of a
+     * method can be diffed instruction-for-instruction. Debug info, labels and frames are excluded:
+     * they do not change the code, and PIT recomputes frames with COMPUTE_FRAMES regardless.
+     */
+    private static List<String> instructionStream(final byte[] bytes, final String methodName) {
+        final List<String> stream = new ArrayList<>();
+        new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override
+            public MethodVisitor visitMethod(final int access, final String name,
+                    final String descriptor, final String signature, final String[] exceptions) {
+                if (!name.equals(methodName)) {
+                    return null;
+                }
+                return new MethodVisitor(Opcodes.ASM9) {
+                    @Override public void visitInsn(final int opcode) { stream.add(String.valueOf(opcode)); }
+                    @Override public void visitIntInsn(final int opcode, final int operand) { stream.add(opcode + " " + operand); }
+                    @Override public void visitVarInsn(final int opcode, final int var) { stream.add(opcode + " v" + var); }
+                    @Override public void visitTypeInsn(final int opcode, final String type) { stream.add(opcode + " " + type); }
+                    @Override public void visitFieldInsn(final int opcode, final String owner, final String name, final String desc) { stream.add(opcode + " " + owner + "." + name + ":" + desc); }
+                    @Override public void visitMethodInsn(final int opcode, final String owner, final String name, final String desc, final boolean itf) { stream.add(opcode + " " + owner + "." + name + ":" + desc); }
+                    @Override public void visitInvokeDynamicInsn(final String name, final String desc, final Handle bsm, final Object... args) { stream.add("invokedynamic " + name + ":" + desc); }
+                    @Override public void visitLdcInsn(final Object cst) { stream.add("ldc " + cst); }
+                    @Override public void visitJumpInsn(final int opcode, final Label label) { stream.add(String.valueOf(opcode)); }
+                };
+            }
+        }, ClassReader.SKIP_DEBUG);
+        return stream;
     }
 
     /**

@@ -59,7 +59,7 @@ from. Ordered by trust:
    written before the code existed.
 2. **Behavioural tests derived from that spec table**, not from observing the implementation.
 3. **Unit tests on the mechanism's contract**, stated independently of the implementation
-   ("`FrameModel.pop` on an empty stack returns empty, not throws").
+   ("`FilterMutatorBase.push` then `pop` on an empty stack returns empty, not throws").
 4. **Property tests** wherever the artefact is structural: a rewrite must either verify or be
    rejected — never pass and produce a broken class.
 5. **Dogfood.** The tool runs on its own suite; its surviving mutants are the test gaps.
@@ -516,13 +516,15 @@ repo.
 The phases are ordered by dependency, not by appeal. Stated as edges, because a roadmap bar chart
 hides an inversion:
 
-- **Substrate gates everything.** P1.2 (`Site`/`Rewrite`/`Operator`) and P1.3 (`FrameModel`,
-  verifier) have no dependencies and every operator does. Nothing in P2 starts before both merge.
+- **The single frame model gates the operators.** `FilterMutatorBase` (C2's stack simulation, living
+  in `pit-adapter`) has no dependencies and every operator uses it. It already exists, so P2's
+  operator families build on it rather than waiting for it.
 - **Checks gate the first feature.** P1.5 (the first operator) is graded by the scripts from P1.7,
   so **P1.7 comes before P1.5** — corrected here; the table order was wrong.
 - **Spikes gate the expensive families.** P2.6 (annotation mutants, relocation) depends on P0.3 and
-  P0.4; P2.2 (generic-aware swaps) depends on P1.3. A spike that fails deletes a work item rather
-  than delaying it — that is its purpose.
+  P0.4; P2.8 (resilience) depends on P0.6. A spike that fails deletes a work item rather
+  than delaying it — that is its purpose. Phase 0's six spike answers are not yet recorded
+  (`DESIGN.md §11` still lists them as unknowns), so these families are blocked until the spikes run.
 - **Identity gates the lie-detection.** P3.1 (C3 identity) gates P4 (history keys), P5.1 (change
   scope) and P6 (reuse). It is why it comes before any reporting: a report keyed on an unstable
   identity is worse than no report.

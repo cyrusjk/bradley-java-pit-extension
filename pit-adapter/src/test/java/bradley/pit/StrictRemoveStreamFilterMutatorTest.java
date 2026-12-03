@@ -7,6 +7,7 @@ package bradley.pit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
@@ -20,6 +21,10 @@ import org.pitest.mutationtest.engine.gregor.GregorMutationEngine;
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
 import org.pitest.mutationtest.engine.gregor.MutationEngineConfiguration;
+import org.pitest.reloc.asm.ClassReader;
+import org.pitest.reloc.asm.ClassVisitor;
+import org.pitest.reloc.asm.MethodVisitor;
+import org.pitest.reloc.asm.Opcodes;
 
 /**
  * The difference between the two removal operators, and nothing else.
@@ -103,6 +108,34 @@ class StrictRemoveStreamFilterMutatorTest {
         assertNotEquals(swap.get(0).getId().getMutator(), strict.get(0).getId().getMutator());
     }
 
+    @Test
+    void theStrictMutantDeletesTheArgumentAndTheStageAndNothingElse() throws Exception {
+        // oracle: PLAN.md §2.2 / Phase 1 DoD, and Amendment 2 — strict removal deletes the argument
+        // expression (the make() call) and the filter invocation, and changes nothing else.
+        final MutationDetails details = mutants(StrictRemoveStreamFilterMutator.ID).get(0);
+        final byte[] original = bytes(StrictFixture.class.getName()).orElseThrow();
+        final byte[] mutated = new GregorMutationEngine(configuration(StrictRemoveStreamFilterMutator.ID))
+                .createMutator(StrictRemoveStreamFilterMutatorTest::bytes)
+                .getMutation(details.getId()).getBytes();
+
+        final List<String> before = instructionStream(original, "count");
+        final List<String> after = instructionStream(mutated, "count");
+
+        final List<String> argumentAndStage = new ArrayList<>();
+        for (final String s : before) {
+            if (s.contains("StrictFixture.make") || s.contains("java/util/stream/Stream.filter")) {
+                argumentAndStage.add(s);
+            }
+        }
+        assertEquals(2, argumentAndStage.size(),
+                "the argument call and the filter call must both be present before the mutant, got: " + argumentAndStage);
+
+        final List<String> remainder = new ArrayList<>(before);
+        remainder.removeAll(argumentAndStage);
+        assertEquals(remainder, after,
+                "strict removal must change nothing but the argument and the stage");
+    }
+
     // ---------------------------------------------------------------- harness
 
     private static MutationEngineConfiguration configuration(final String id) {
@@ -170,6 +203,30 @@ class StrictRemoveStreamFilterMutatorTest {
         } catch (java.io.IOException e) {
             return Optional.empty();
         }
+    }
+
+    /** Serialises a method's instruction stream so two versions can be diffed instruction-for-instruction. */
+    private static List<String> instructionStream(final byte[] bytes, final String methodName) {
+        final List<String> stream = new ArrayList<>();
+        new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override
+            public MethodVisitor visitMethod(final int access, final String name,
+                    final String descriptor, final String signature, final String[] exceptions) {
+                if (!name.equals(methodName)) {
+                    return null;
+                }
+                return new MethodVisitor(Opcodes.ASM9) {
+                    @Override public void visitInsn(final int opcode) { stream.add(String.valueOf(opcode)); }
+                    @Override public void visitIntInsn(final int opcode, final int operand) { stream.add(opcode + " " + operand); }
+                    @Override public void visitVarInsn(final int opcode, final int var) { stream.add(opcode + " v" + var); }
+                    @Override public void visitTypeInsn(final int opcode, final String type) { stream.add(opcode + " " + type); }
+                    @Override public void visitFieldInsn(final int opcode, final String owner, final String name, final String desc) { stream.add(opcode + " " + owner + "." + name + ":" + desc); }
+                    @Override public void visitMethodInsn(final int opcode, final String owner, final String name, final String desc, final boolean itf) { stream.add(opcode + " " + owner + "." + name + ":" + desc); }
+                    @Override public void visitLdcInsn(final Object cst) { stream.add("ldc " + cst); }
+                };
+            }
+        }, ClassReader.SKIP_DEBUG);
+        return stream;
     }
 
 }
