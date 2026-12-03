@@ -88,6 +88,26 @@ case and say which. Silence is only acceptable when it is chosen.
 Adjacent things a reader will reasonably expect and will not get. Without this, "did you consider…"
 becomes a scope argument at S6.
 
+Each entry carries a tag, because "not in this item" is three different statements:
+
+| tag | means | must name |
+|---|---|---|
+| `deferred:` | buildable now, deliberately sequenced later | the work item that owns it (`P2.1`, `Phase 4`) |
+| `impossible:` | the extension point or the artefact forbids it | the mechanism that forbids it |
+| `rejected:` | buildable, deliberately never | why, in one clause |
+
+The distinction is not bookkeeping. `deferred` invites a follow-up; `impossible` closes the thread for
+good, and must point at the *mechanism* — "the JVM verifier rejects it", "javac inlines it before
+bytecode exists" — not at effort. `rejected` is the one that needs an argument, because it is the only
+category a later reader can reopen.
+
+If an entry is cheap and on the way, it is `deferred` with a home, not a non-goal. Calling ordinary
+next-step work a non-goal is how a scope list turns into an excuse.
+
+A real `impossible:` reads like this: *"mutating a `static final String` constant that javac has
+inlined — the value exists in the callee's constant pool and there is no site to mutate."* The
+mechanism forbids it. "It would be a lot of work" does not belong in this section at all.
+
 ## Acceptance
 
 The commands, and what each must print. Any gate from `docs/PIPELINE.md` §2 that this item activates

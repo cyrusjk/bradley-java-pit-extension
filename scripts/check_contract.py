@@ -19,6 +19,9 @@ SECTIONS = ["## Surface", "## Invariants", "## Obligations",
 COLUMNS = ["given", "then", "trap", "discriminator"]
 KINDS = ("equivalent", "passing-but-wrong", "misreported", "noise")
 KIND_RE = re.compile(r"^(%s):\s+\S" % "|".join(re.escape(k) for k in KINDS))
+NG_KINDS = ("deferred", "impossible", "rejected")
+NG_RE = re.compile(r"^- `?(%s):" % "|".join(NG_KINDS))
+NG_HOME = re.compile(r"P\d+\.\d+|Phase\s+\d+")
 MAX_CELL = 300
 
 
@@ -51,6 +54,19 @@ def check(path):
     if header != COLUMNS:
         bad.append(f"obligations: header is {header}, expected {COLUMNS}")
         return bad
+
+    # non-goals: every bullet says which kind of "no" it is, and deferred names a home
+    ng = text.split("## Non-goals", 1)
+    if len(ng) > 1:
+        items = [l for l in ng[1].split("\n## ", 1)[0].splitlines() if l.startswith("- ")]
+        if not items:
+            bad.append("non-goals: no entries")
+        for l in items:
+            if not NG_RE.match(l):
+                bad.append(f"non-goals: untagged entry: {l[:60]!r}")
+            elif l.startswith("- `deferred") or l.startswith("- deferred") or l.startswith("- `deferred:"):
+                if not NG_HOME.search(l):
+                    bad.append(f"non-goals: deferred entry names no home: {l[:60]!r}")
 
     for i, line in enumerate(table[2:], start=1):
         c = cells(line)
