@@ -89,6 +89,15 @@ tasks.register('preparePitestRuntime', Sync) {
     into layout.buildDirectory.dir('pitest-runtime')
 }
 
+tasks.register('checkGates', Exec) {
+    description = 'Every guard, run against a planted violation: the guards are themselves tested.'
+    group = 'verification'
+    inputs.file('scripts/selftest_gates.sh')
+    inputs.dir('scripts/fixtures')
+    outputs.upToDateWhen { false }
+    commandLine(['bash', 'scripts/selftest_gates.sh'])
+}
+
 tasks.register('checkCorpus', Exec) {
     description = 'The committed mutant baselines still match what PIT produces.'
     group = 'verification'
@@ -103,5 +112,5 @@ tasks.register('checkCorpus', Exec) {
 tasks.register('verify') {
     description = 'Architectural and guard checks that do not need a running PIT.'
     group = 'verification'
-    dependsOn 'assertNoUnrelocatedAsm', ':core:assertNoPitDependency', 'checkContracts', 'checkCorpus'
+    dependsOn 'assertNoUnrelocatedAsm', ':core:assertNoPitDependency', 'checkContracts', 'checkCorpus', 'checkGates'
 }
