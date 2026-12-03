@@ -23,3 +23,22 @@ returns `None` for every mutant, which serialises as an empty-status baseline th
 
 Capture rules, therefore: fail the capture if any status is `NO_COVERAGE` unless the fixture declares
 that it has uncovered code, and fail if a status is empty.
+
+## Why the Gradle plugin is used as-is, and never forked
+
+The plugin is build-time plumbing, not product surface: nothing we ship depends on it, and it is one of
+several ways a user invokes PIT. Forking it would mean owning Gradle-internals compatibility for ever
+in exchange for no product benefit — and the compatibility treadmill is real (it took until 1.19.0-rc.2
+to get configuration-cache support).
+
+What it can do is enough for our matrix, verified in its README:
+
+- any PIT plugin joins PIT's classpath with `dependencies { pitest 'group:artifact:version' }` — so a
+  fixture can load *our* jar and prove our mutator id appears;
+- `pitestVersion` overrides the PIT version the plugin defaults to;
+- `features`, `outputFormats`, `timestampedReports = false` give a deterministic report path.
+
+Where it is deliberately **not** used: this repository's own `build.gradle`. It resolves only from the
+Gradle Plugin Portal, so a mirror-only or `--offline` build of the product would fail on a dependency
+that has nothing to do with the product. Our own build drives PIT directly; the fixtures use the plugin,
+because that is the path a user takes.
