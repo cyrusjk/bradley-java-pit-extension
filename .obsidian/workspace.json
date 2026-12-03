@@ -190,16 +190,17 @@
   },
   "active": "22575fa268b78f98",
   "lastOpenFiles": [
-    "corpus/fixture-shaped/expected.txt",
-    "scripts/__pycache__/corpus.cpython-314.pyc",
-    "scripts/__pycache__",
-    "corpus/fixture-modern/expected.txt",
-    "build/pitest-runtime/junit-jupiter-api-5.11.4.jar",
-    "build/pitest-runtime/junit-jupiter-engine-5.11.4.jar",
-    "build/reports/configuration-cache/er8fs1nf2avxh858na185p8x5/74vyxavzlot6l1s5kusrfj9ue/configuration-cache-report.html",
-    "build/reports/configuration-cache/er8fs1nf2avxh858na185p8x5/74vyxavzlot6l1s5kusrfj9ue",
-    "build/reports/configuration-cache/er8fs1nf2avxh858na185p8x5/efsg2lf6e2niay7eheej8s2v1/configuration-cache-report.html",
-    "build/reports/configuration-cache/er8fs1nf2avxh858na185p8x5/efsg2lf6e2niay7eheej8s2v1",
-    "build/reports/configuration-cache/26q0jt20599amo4aniloihk0s/1jl2m13stt0w6v9iigbo3vlmg/configuration-cache-report.html"
+    "pit-adapter/build/test-results/test/TEST-bradley.pit.MutatorSurfaceTest.xml",
+    "pit-adapter/build/reports/tests/test/bradley.pit.MutatorSurfaceTest/index.html",
+    "pit-adapter/build/reports/tests/test/bradley.pit.MutatorSurfaceTest",
+    "pit-adapter/build/classes/java/test/bradley/pit/MutatorSurfaceTest.class",
+    "pit-adapter/build/tmp/compileTestJava/compileTransaction/backup-dir",
+    "pit-adapter/build/tmp/compileTestJava/compileTransaction/stash-dir",
+    "pit-adapter/build/tmp/compileTestJava/compileTransaction",
+    "pit-adapter/build/classes/java/main/bradley/pit/RemoveStreamFilterMutator.class",
+    "pit-adapter/build/classes/java/main/bradley/pit",
+    "pit-adapter/build/classes/java/main/bradley",
+    "pit-adapter/build/tmp/compileJava/compileTransaction/stash-dir",
+    "scripts/fixtures/contracts-bad/Untagged.md"
   ]
 }
