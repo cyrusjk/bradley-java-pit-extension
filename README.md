@@ -10,23 +10,24 @@ and how one work item is executed in [`docs/PIPELINE.md`](docs/PIPELINE.md).
 
 ## Status
 
-Scaffolding only. Nothing mutates anything yet.
+Substrate only. Nothing mutates anything yet.
 
 | Module | Contents | Real? |
 |---|---|---|
-| `api` | PIT-free value types (`Site`) | yes, 3 tests |
-| `core` | `FrameModel`, verifier, operator algebra | empty — lands in P1.2/P1.3 |
-| `pit-adapter` | the only package that sees PIT types | classpath pins only, 4 tests |
+| `api` | `Site`, `TypeRef` — PIT-free value types | yes |
+| `core` | `FrameModel`, `TypeHierarchy` | yes; `Operator`/`Rewrite` pending P1.5 |
+| `pit-adapter` | the only package that sees PIT types | classpath pins only |
 | `corpus` | fixture projects + captured mutant lists | empty — P1.4 |
 | `cli` | entry point | prints a version string |
 
+15 tests, ~0.2s. Everything below is graded by a gate that is proven to fail when it should.
+
 ## Build
 
-Needs a JDK 11+ (built and tested here on Temurin 25, targeting release 11) and no network beyond
-Maven Central.
+Needs a JDK 11+ (built and tested here on Temurin 25, targeting release 11).
 
 ```bash
-./gradlew build verify      # compile, test, architectural guards
+./gradlew build verify       # compile, test, architectural guards
 ./gradlew test --rerun-tasks # force execution rather than a cached result
 ```
 
@@ -38,7 +39,7 @@ Maven Central.
 | `:core:assertNoPitDependency` | `core` picks up a PIT jar — it must stay testable without the engine |
 | `scripts/check_oracle.py` | a `@Test` carries no `oracle:` line stating where its expectation came from |
 | `scripts/check_red_first.sh --expect ...` | the suite is green before an implementation exists, or red for the wrong reason |
-| `scripts/check_revert.sh <main-paths>` | tests still pass with the implementation stashed — they assert nothing |
+| `scripts/check_revert.sh <main-paths>` | tests still pass with the implementation stashed; reports **inconclusive** rather than ok when removal breaks compilation |
 | `scripts/check_corpus.sh <a> <b>` | the captured mutant list changed without being explained |
 | `scripts/check_mutation.sh` | refuses to run until P1.5; a gate that cannot fail must not report success |
 | `scripts/check_dogfood.sh` | ditto |
