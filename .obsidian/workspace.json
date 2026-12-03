@@ -190,17 +190,17 @@
   },
   "active": "22575fa268b78f98",
   "lastOpenFiles": [
-    "pit-adapter/build/test-results/test/TEST-bradley.pit.MutatorSurfaceTest.xml",
-    "pit-adapter/build/reports/tests/test/bradley.pit.MutatorSurfaceTest/index.html",
-    "pit-adapter/build/reports/tests/test/bradley.pit.MutatorSurfaceTest",
-    "pit-adapter/build/classes/java/test/bradley/pit/MutatorSurfaceTest.class",
-    "pit-adapter/build/tmp/compileTestJava/compileTransaction/backup-dir",
-    "pit-adapter/build/tmp/compileTestJava/compileTransaction/stash-dir",
-    "pit-adapter/build/tmp/compileTestJava/compileTransaction",
-    "pit-adapter/build/classes/java/main/bradley/pit/RemoveStreamFilterMutator.class",
-    "pit-adapter/build/classes/java/main/bradley/pit",
-    "pit-adapter/build/classes/java/main/bradley",
-    "pit-adapter/build/tmp/compileJava/compileTransaction/stash-dir",
+    "pit-adapter/build/reports/tests/test/bradley.pit.RemoveStreamFilterMutatorTest/aMethodWhoseStackShapeCannotBeEstablishedYieldsNoMutantsAndIsNamed().html",
+    "pit-adapter/build/tmp/compileTestJava/previous-compilation-data.bin",
+    "pit-adapter/build/test-results/test/TEST-bradley.pit.RemoveStreamFilterMutatorTest.xml",
+    "pit-adapter/build/reports/tests/test/bradley.pit.RemoveStreamFilterMutatorTest/anUnanalysableClassIsSkippedAsAUnitAndNamed().html",
+    "pit-adapter/build/reports/tests/test/bradley.pit.RemoveStreamFilterMutatorTest/mutantsOnOneLineAreDistinguishedByAStableOrdinal().html",
+    "pit-adapter/build/reports/tests/test/bradley.pit.RemoveStreamFilterMutatorTest/aReceiverMergedFromEitherBranchYieldsOneMutant().html",
+    "pit-adapter/build/reports/tests/test/bradley.pit.RemoveStreamFilterMutatorTest/aBridgeMethodYieldsNoMutant().html",
+    "pit-adapter/build/reports/tests/test/bradley.pit.RemoveStreamFilterMutatorTest/everyEmittedMutantPassesTheJvmVerifier().html",
+    "pit-adapter/build/reports/tests/test/bradley.pit.RemoveStreamFilterMutatorTest/optionalIntStreamAndSameNameDifferentOwnerProduceNoMutants().html",
+    "pit-adapter/build/reports/tests/test/bradley.pit.RemoveStreamFilterMutatorTest/anEmptyStreamLeavesTheMutantIndistinguishable().html",
+    "pit-adapter/build/reports/tests/test/bradley.pit.RemoveStreamFilterMutatorTest/theMutantLeavesAValueOfTheSameTypeOnTheStack().html",
     "scripts/fixtures/contracts-bad/Untagged.md"
   ]
 }
