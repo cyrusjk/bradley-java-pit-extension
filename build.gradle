@@ -1,0 +1,60 @@
+plugins { id 'base' }
+
+allprojects {
+    group = 'bradley'
+    version = '0.1.0-SNAPSHOT'
+}
+
+subprojects {
+    apply plugin: 'java-library'
+
+    base { archivesName = "bradley-${project.name}" }
+
+    repositories { mavenCentral() }
+
+    tasks.withType(JavaCompile).configureEach {
+        // Java 11: PIT's own floor. Plugin code executes inside PIT's JVM, so a higher target locks out users.
+        options.release = 11
+        options.encoding = 'UTF-8'
+        options.compilerArgs += ['-Xlint:all', '-Werror']
+    }
+
+    dependencies {
+        testImplementation platform('org.junit:junit-bom:5.11.4')
+        testImplementation 'org.junit.jupiter:junit-jupiter'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+
+    tasks.named('test') { useJUnitPlatform() }
+}
+
+// Guard 1: a plugin that references plain ASM compiles cleanly and then fails inside PIT at runtime,
+// because PIT relocates ASM to org.pitest.reloc.asm. The compiler cannot stop it, so this does.
+tasks.register('assertNoUnrelocatedAsm') {
+    description = 'Fails if any compiled class references org.objectweb.asm instead of org.pitest.reloc.asm.'
+    group = 'verification'
+    def dirs = subprojects.collect { it.layout.buildDirectory.dir('classes/java/main') }
+    doLast {
+        def offenders = []
+        dirs.each { d ->
+            def root = d.get().asFile
+            if (!root.exists()) return
+            root.eachFileRecurse { f ->
+                if (f.name.endsWith('.class') && f.getText('ISO-8859-1').contains('org/objectweb/asm')) {
+                    offenders << root.toPath().relativize(f.toPath()).toString()
+                }
+            }
+        }
+        if (!offenders.isEmpty()) {
+            throw new GradleException(
+                "unrelocated ASM referenced (use org.pitest.reloc.asm):\n  " + offenders.join("\n  "))
+        }
+        logger.lifecycle('assertNoUnrelocatedAsm: clean')
+    }
+}
+
+tasks.register('verify') {
+    description = 'Architectural and guard checks that do not need a running PIT.'
+    group = 'verification'
+    dependsOn 'assertNoUnrelocatedAsm', ':core:assertNoPitDependency'
+}

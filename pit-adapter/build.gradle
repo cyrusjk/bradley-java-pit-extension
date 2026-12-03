@@ -1,0 +1,8 @@
+dependencies {
+    implementation project(':api')
+
+    // The API/engine jar carries gregor and the relocated ASM that plugin code must compile against.
+    implementation 'org.pitest:pitest:1.30.2'
+    // Project-scoped hooks and the history SPI live in a separate artifact.
+    testImplementation 'org.pitest:pitest-entry:1.30.2'
+}
