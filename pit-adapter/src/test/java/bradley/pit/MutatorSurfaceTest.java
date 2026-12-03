@@ -28,14 +28,25 @@ class MutatorSurfaceTest {
     }
 
     @Test
-    void theSkeletonRefusesToMutate() {
-        // oracle: this class's own javadoc — behaviour is absent until P1.5 is implemented
-        RemoveStreamFilterMutator m = new RemoveStreamFilterMutator();
-        try {
-            m.create(null, null, null);
-            throw new AssertionError("expected UnsupportedOperationException");
-        } catch (UnsupportedOperationException expected) {
-            // the skeleton is a skeleton
-        }
+    void bothOperatorsAreSelectableById() throws Exception {
+        // oracle: docs/contracts/P1.5.md (Surface) and the decision to ship two ids — a baseline must
+        // record which removal semantics produced a mutant. Read from our own service file rather than
+        // iterating ServiceLoader, which instantiates every PIT provider on the classpath and one of
+        // PIT's own cannot be constructed that way.
+        java.util.List<String> listed = java.util.List.of(
+                java.nio.charset.StandardCharsets.UTF_8.decode(java.nio.ByteBuffer.wrap(
+                        getClass().getResourceAsStream("/META-INF/services/"
+                                + MethodMutatorFactory.class.getName()).readAllBytes()))
+                        .toString().trim().split("\\s+"));
+        assertEquals(java.util.List.of(
+                "bradley.pit.RemoveStreamFilterMutator",
+                "bradley.pit.StrictRemoveStreamFilterMutator"), listed);
+        assertEquals("bradley.REMOVE_STREAM_FILTER",
+                Class.forName(listed.get(0)).getMethod("getName")
+                        .invoke(Class.forName(listed.get(0)).getDeclaredConstructor().newInstance()));
+        assertEquals("bradley.REMOVE_STREAM_FILTER_STRICT",
+                Class.forName(listed.get(1)).getMethod("getName")
+                        .invoke(Class.forName(listed.get(1)).getDeclaredConstructor().newInstance()));
     }
+
 }

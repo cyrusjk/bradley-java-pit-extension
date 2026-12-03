@@ -1,41 +1,48 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ * Copyright 2026 the Bradley authors.
+ */
 package bradley.pit;
 
-import org.pitest.mutationtest.engine.MutationIdentifier;
+import org.pitest.reloc.asm.MethodVisitor;
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
 import org.pitest.mutationtest.engine.gregor.MutationContext;
-import org.pitest.reloc.asm.MethodVisitor;
 
 /**
- * Skeleton for P1.5. The identity below is the whole of the contract's Surface: PIT discovers this
- * class through {@code META-INF/services}, and the name is the string a user writes in
- * {@code mutators=}.
+ * Removes a {@code Stream.filter} stage by substituting a pass-through call.
  *
- * <p>Behaviour is deliberately absent. {@link #create} throws so that misuse is loud rather than
- * silent, and the S3 tests must be red before any of this is implemented.
+ * <p>Frame-neutral by construction: the substitution pops the same two values and pushes the same
+ * one, so no stack shape has to be modelled to make the mutant legal. The predicate is passed but
+ * never invoked; the expression that <em>builds</em> it still runs. That difference is deliberate and
+ * is why {@link StrictRemoveStreamFilterMutator} exists as a separate operator rather than a flag.
  */
 public final class RemoveStreamFilterMutator implements MethodMutatorFactory {
 
-    /** The identifier a user writes in {@code mutators=}; PIT indexes mutators by this name. */
+    /** The id a user writes in {@code mutators=}. */
     public static final String ID = "bradley.REMOVE_STREAM_FILTER";
+
+    @Override
+    public MethodVisitor create(final MutationContext context, final MethodInfo methodInfo,
+            final MethodVisitor methodVisitor) {
+        return new Swap(context, methodInfo, methodVisitor, this);
+    }
+
+    @Override
+    public String getGloballyUniqueId() {
+        return getClass().getName();
+    }
 
     @Override
     public String getName() {
         return ID;
     }
 
-    @Override
-    public String getGloballyUniqueId() {
-        return RemoveStreamFilterMutator.class.getName() + "_" + ID;
-    }
-
-    @Override
-    public String description() {
-        return "removed call to Stream.filter";
-    }
-
-    @Override
-    public MethodVisitor create(MutationContext context, MethodInfo methodInfo, MethodVisitor methodVisitor) {
-        throw new UnsupportedOperationException("P1.5: the operator is not implemented yet");
+    /** Named so the base class can be package-private and still be extended. */
+    private static final class Swap extends FilterMutatorBase {
+        private Swap(final MutationContext context, final MethodInfo methodInfo,
+                final MethodVisitor delegate, final MethodMutatorFactory factory) {
+            super(factory, context, methodInfo, delegate, Mode.SWAP);
+        }
     }
 }

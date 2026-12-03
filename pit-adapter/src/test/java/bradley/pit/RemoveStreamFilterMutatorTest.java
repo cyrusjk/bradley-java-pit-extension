@@ -442,31 +442,7 @@ class RemoveStreamFilterMutatorTest {
  * Records the elements a predicate was asked about, so a removal (records none) is distinguishable
  * from a substitution (records every element).
  */
-final class Recorder {
 
-    static final List<String> SEEN = new ArrayList<>();
-
-    private Recorder() {
-    }
-
-    static void reset() {
-        SEEN.clear();
-    }
-
-    static Predicate<String> rejecting(final String unwanted) {
-        return value -> {
-            SEEN.add(value);
-            return !unwanted.equals(value);
-        };
-    }
-
-    static Predicate<String> acceptAll() {
-        return value -> {
-            SEEN.add(value);
-            return true;
-        };
-    }
-}
 
 final class Row1Fixture {
 
