@@ -627,7 +627,9 @@ for "noisy".** Noise indicates the wrong mutation site, not a bad operator.
 
 ## 10. PIT extension points
 
-Verified against `hcoles/pitest` master at PIT 1.30.2 (released 2026-11-05).
+Verified against the published `pitest-1.30.2-sources.jar` **and** `pitest-1.30.2.jar` from Maven
+Central — the release, not `master`. Both are needed and neither is sufficient: see "Which artefact
+answers which question" below.
 
 | Concept | Hook |
 |---|---|
@@ -646,6 +648,30 @@ Two constraints that cost a week each if unknown:
 2. **Test plugins have a hard ABI break**: PIT's changelog requires external test plugins to be
    upgraded to the 1.0.0 test-plugin contract. Other SPIs tolerate drift better, but pin a
    tested range and CI against two PIT versions.
+
+### Which artefact answers which question
+
+`pitest-1.30.2-sources.jar` imports `org.objectweb.asm` throughout — 50+ files. The shipped jar
+contains `org.pitest.reloc.asm` and no plain ASM at all, because the release build shades and
+relocates the package. So the source and the binary disagree about the import you write, and each is
+right about a different question:
+
+| question | artefact |
+|---|---|
+| what does this SPI mean, what are the ids, how are groups registered, why was it built this way | sources jar |
+| what package do I import, what is accessible at runtime, what is actually inside the artifact we link against | the jar (`javap`, `unzip -l`) |
+| what is the current upstream behaviour | neither — that is `master`, and we do not build against it |
+
+The failure this prevents is already proven here: a class importing `org.objectweb.asm` compiles
+cleanly against PIT and then breaks inside PIT at runtime. `:assertNoUnrelocatedAsm` exists because the
+source you read will tell you to write exactly that import.
+
+Fetch, per pinned version, once:
+
+```bash
+curl -sfLO https://repo1.maven.org/maven2/org/pitest/pitest/1.30.2/pitest-1.30.2-sources.jar
+unzip -oq pitest-1.30.2-sources.jar -d ~/.cache/pit-src/1.30.2
+```
 
 ---
 
