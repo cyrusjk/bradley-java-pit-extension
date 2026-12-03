@@ -30,6 +30,8 @@ INLINE.
 ## 2. The contract
 
 One file per work item: `docs/contracts/<ID>.md`. It is the only artifact both producers may read.
+The template is [`contracts/TEMPLATE.md`](contracts/TEMPLATE.md); the first real one is
+[`contracts/P1.5.md`](contracts/P1.5.md).
 
 A contract is **not** a design document and **not** a test plan. It states what must be true, never
 how it is achieved and never the exact expected values (except where a value *is* the specification —
