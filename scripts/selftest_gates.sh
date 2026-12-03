@@ -49,7 +49,10 @@ expect "check_revert: nothing to revert" 2 \
 expect "check_contract: untagged trap" 1 \
   python3 scripts/check_contract.py "$oracle/../contracts-bad/Untagged.md" 2>/dev/null
 
-expect "check_mutation: unimplemented must not pass" 2 bash scripts/check_mutation.sh
+expect "check_mutation: a test that kills a mutant" 0 \
+  python3 scripts/check_mutation.py fixture-modern heaviestIsTheMostExpensiveLine
+expect "check_mutation: a test that kills nothing" 1 \
+  python3 scripts/check_mutation.py fixture-modern noSuchTestMethod
 expect "check_dogfood: unimplemented must not pass" 2 bash scripts/check_dogfood.sh
 
 echo "selftest_gates: $pass ok, $fail failed"
