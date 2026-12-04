@@ -1,0 +1,1 @@
+KILLED	ops.Order.allSmall	12	bradley.SWAP_ALL_MATCH	swapped Stream.allMatch for Stream.anyMatch

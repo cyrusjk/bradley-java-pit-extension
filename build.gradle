@@ -169,7 +169,8 @@ tasks.register('checkCorpus', Exec) {
     dependsOn 'preparePitestRuntime'
     def fixtures = ['fixture-modern', 'fixture-shaped', 'fixture-operator', 'fixture-operator-strict',
                     'fixture-removal-swap', 'fixture-removal-strict-sorted',
-                    'fixture-removal-strict-limit', 'fixture-removal-strict-skip']
+                    'fixture-removal-strict-limit', 'fixture-removal-strict-skip',
+                    'fixture-swap-params', 'fixture-swap-all-match']
     inputs.files(fixtures.collect { f -> fileTree("corpus/$f") { include 'src/**', 'expected.txt' } })
     inputs.file('scripts/corpus.py')
     outputs.upToDateWhen { false }

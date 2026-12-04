@@ -73,12 +73,17 @@ Two fixtures run our operators through PIT's command line, one id each:
 `fixture-operator` (`bradley.REMOVE_STREAM_FILTER`) and `fixture-operator-strict`
 (`bradley.REMOVE_STREAM_FILTER_STRICT`). The id is chosen in the fixture's `pitest.conf`
 (`mutators=`), and `preparePitestRuntime` copies the plugin jar into `build/pitest-runtime` so both
-the tool classpath and the minion `--classPath` can see it.
+the tool classpath and the minion `--classPath` can see it. The permutation operators follow the same
+pattern in `fixture-swap-params` (`bradley.SWAP_PARAMS`) and `fixture-swap-all-match`
+(`bradley.SWAP_ALL_MATCH`).
 
 **One id per run.** Selecting both fails with `RUN_ERROR`: PIT gives each mutator its own instruction
-counter, and the strict operator buffers a method and replays it into the next mutator, so the replay
-is counted twice and the mutation id no longer matches. The swap operator streams, so it was never
-the source; the strict operator must buffer to delete the argument expression.
+counter, and a buffering mutator replays a method into the next mutator, so the replay is counted
+twice and the mutation id no longer matches. The swap-removal and `SWAP_ALL_MATCH` operators stream,
+so they were never the source; the strict-removal and `SWAP_PARAMS` operators buffer — the strict one
+to delete the argument expression, `SWAP_PARAMS` to compare the two argument expressions for the
+`f(x, x)` no-op refusal.
 
 The family alias `bradley.REMOVE_STREAM_STAGE` therefore selects only the swap forms (which stream and
-chain); the `_STRICT` forms are individually selectable but cannot share a run.
+chain); the `_STRICT` forms are individually selectable but cannot share a run. `SWAP_PARAMS` is the
+same: selectable alone, not alongside another buffering operator.
