@@ -18,6 +18,6 @@ public final class RemoveStreamFilterMutator extends RemovalMutatorFactory {
     public static final String ID = "bradley.REMOVE_STREAM_FILTER";
 
     public RemoveStreamFilterMutator() {
-        super(ID, StreamStage.FILTER, RemoveStreamStageBase.Mode.SWAP);
+        super(ID, StreamStage.FILTER, RemoveCallBase.Mode.SWAP);
     }
 }

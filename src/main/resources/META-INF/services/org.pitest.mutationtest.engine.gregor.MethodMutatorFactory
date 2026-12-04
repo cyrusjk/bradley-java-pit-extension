@@ -9,3 +9,5 @@ bradley.pit.RemoveStreamSkipMutator
 bradley.pit.StrictRemoveStreamSkipMutator
 bradley.pit.SwapParamsMutator
 bradley.pit.SwapAllMatchMutator
+bradley.pit.RemoveChainedCallMutator
+bradley.pit.StrictRemoveChainedCallMutator

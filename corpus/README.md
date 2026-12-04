@@ -75,7 +75,10 @@ Two fixtures run our operators through PIT's command line, one id each:
 (`mutators=`), and `preparePitestRuntime` copies the plugin jar into `build/pitest-runtime` so both
 the tool classpath and the minion `--classPath` can see it. The permutation operators follow the same
 pattern in `fixture-swap-params` (`bradley.SWAP_PARAMS`) and `fixture-swap-all-match`
-(`bradley.SWAP_ALL_MATCH`).
+(`bradley.SWAP_ALL_MATCH`), and the chained-call operator in `fixture-chained-call`
+(`bradley.REMOVE_CHAINED_CALL`) whose `StringBuilder.append` is owner-typed. The chained operator
+shares the removal family's swap/strict split: the swap id streams, `REMOVE_CHAINED_CALL_STRICT`
+buffers to delete the argument expression.
 
 **One id per run.** Selecting both fails with `RUN_ERROR`: PIT gives each mutator its own instruction
 counter, and a buffering mutator replays a method into the next mutator, so the replay is counted

@@ -17,10 +17,10 @@ abstract class RemovalMutatorFactory implements MethodMutatorFactory {
 
     private final String id;
     private final StreamStage stage;
-    private final RemoveStreamStageBase.Mode mode;
+    private final RemoveCallBase.Mode mode;
 
     RemovalMutatorFactory(final String id, final StreamStage stage,
-            final RemoveStreamStageBase.Mode mode) {
+            final RemoveCallBase.Mode mode) {
         this.id = id;
         this.stage = stage;
         this.mode = mode;
@@ -29,7 +29,8 @@ abstract class RemovalMutatorFactory implements MethodMutatorFactory {
     @Override
     public MethodVisitor create(final MutationContext context, final MethodInfo methodInfo,
             final MethodVisitor methodVisitor) {
-        return new RemoveStreamStageBase(this, context, methodInfo, methodVisitor, mode, stage);
+        return new RemoveCallBase(this, context, methodInfo, methodVisitor, mode, stage,
+                "removed the Stream." + stage.name() + " stage");
     }
 
     @Override

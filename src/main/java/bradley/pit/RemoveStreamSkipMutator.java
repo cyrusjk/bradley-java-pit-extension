@@ -10,6 +10,6 @@ public final class RemoveStreamSkipMutator extends RemovalMutatorFactory {
     public static final String ID = "bradley.REMOVE_STREAM_SKIP";
 
     public RemoveStreamSkipMutator() {
-        super(ID, StreamStage.SKIP, RemoveStreamStageBase.Mode.SWAP);
+        super(ID, StreamStage.SKIP, RemoveCallBase.Mode.SWAP);
     }
 }

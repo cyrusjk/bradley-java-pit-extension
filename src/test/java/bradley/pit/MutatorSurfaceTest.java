@@ -44,6 +44,7 @@ class MutatorSurfaceTest {
                 RemoveStreamLimitMutator.ID, StrictRemoveStreamLimitMutator.ID,
                 RemoveStreamSkipMutator.ID, StrictRemoveStreamSkipMutator.ID,
                 SwapParamsMutator.ID, SwapAllMatchMutator.ID,
+                RemoveChainedCallMutator.ID, StrictRemoveChainedCallMutator.ID,
         };
         assertEquals(ids.length, listed.length, "the services file must list every removal id");
         for (int i = 0; i < listed.length; i++) {

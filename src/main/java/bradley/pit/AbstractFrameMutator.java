@@ -581,9 +581,13 @@ abstract class AbstractFrameMutator extends MethodVisitor {
 
     /**
      * The first event of the argument expression whose top value occupies {@code slots} stack slots:
-     * the nearest earlier instruction that started at the depth just below the argument.
+     * the nearest earlier instruction that started at the depth just below the argument. A zero-slot
+     * call has no argument, so deletion begins at the call itself — the receiver is left in place.
      */
     protected int argStart(final int callIndex, final int slots) {
+        if (slots == 0) {
+            return callIndex;
+        }
         final int floor = events.get(callIndex).depthBefore - slots;
         for (int j = callIndex - 1; j >= 0; j--) {
             final Ev ev = events.get(j);

@@ -10,6 +10,6 @@ public final class StrictRemoveStreamLimitMutator extends RemovalMutatorFactory 
     public static final String ID = "bradley.REMOVE_STREAM_LIMIT_STRICT";
 
     public StrictRemoveStreamLimitMutator() {
-        super(ID, StreamStage.LIMIT, RemoveStreamStageBase.Mode.STRICT);
+        super(ID, StreamStage.LIMIT, RemoveCallBase.Mode.STRICT);
     }
 }

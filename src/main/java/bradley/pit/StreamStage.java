@@ -9,7 +9,7 @@ import java.util.List;
 import org.pitest.reloc.asm.Opcodes;
 
 /** One {@code Stream} stage a removal operator targets: a method name plus the descriptors it matches. */
-final class StreamStage {
+final class StreamStage implements CallMatcher {
 
     static final String STREAM = "java/util/stream/Stream";
 
@@ -38,7 +38,8 @@ final class StreamStage {
     }
 
     /** True only for the exact owner, name, descriptor and interface flag of this stage's calls. */
-    boolean matches(final int opcode, final String owner, final String name, final String desc,
+    @Override
+    public boolean matches(final int opcode, final String owner, final String name, final String desc,
             final boolean itf) {
         return opcode == Opcodes.INVOKEINTERFACE
                 && itf

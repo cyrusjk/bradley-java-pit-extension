@@ -19,7 +19,7 @@ import org.pitest.reloc.asm.Opcodes;
 import org.pitest.reloc.asm.Type;
 
 /**
- * Shared body of the {@code Stream} removal operators: one mutant per matched call site.
+ * Shared body of the call-removal operators: one mutant per matched call site.
  *
  * <p>{@link Mode#SWAP} discards the stage's argument (if any) and leaves the receiver, so the stack
  * and every frame are unchanged in shape. {@link Mode#STRICT} also deletes the instructions that
@@ -29,7 +29,7 @@ import org.pitest.reloc.asm.Type;
  * index from the state at that moment. A defect discovered at a join therefore only suppresses the
  * sites that come after it; a site registered earlier keeps its identity but is emitted unmutated.
  */
-class RemoveStreamStageBase extends AbstractFrameMutator {
+class RemoveCallBase extends AbstractFrameMutator {
 
     /** How much of the original call is removed. */
     enum Mode { SWAP, STRICT }
@@ -37,15 +37,17 @@ class RemoveStreamStageBase extends AbstractFrameMutator {
     private static final Logger LOG = Logger.getLogger("bradley.pit");
 
     private final Mode mode;
-    private final StreamStage stage;
+    private final CallMatcher matcher;
+    private final String description;
     private final List<Site> sites = new java.util.ArrayList<>();
 
-    RemoveStreamStageBase(final MethodMutatorFactory factory, final MutationContext context,
+    RemoveCallBase(final MethodMutatorFactory factory, final MutationContext context,
             final MethodInfo methodInfo, final MethodVisitor delegate, final Mode mode,
-            final StreamStage stage) {
+            final CallMatcher matcher, final String description) {
         super(factory, context, methodInfo, delegate);
         this.mode = mode;
-        this.stage = stage;
+        this.matcher = matcher;
+        this.description = description;
     }
 
     @Override
@@ -96,7 +98,7 @@ class RemoveStreamStageBase extends AbstractFrameMutator {
     public void visitMethodInsn(final int opcode, final String owner, final String name,
             final String desc, final boolean itf) {
         last = "invoke " + owner + "." + name + desc;
-        final boolean site = stage.matches(opcode, owner, name, desc, itf);
+        final boolean site = matcher.matches(opcode, owner, name, desc, itf);
 
         if (site && mode == Mode.SWAP && shapeKnown && !unknown) {
             final MutationIdentifier id = context.registerMutation(factory, describe());
@@ -204,7 +206,7 @@ class RemoveStreamStageBase extends AbstractFrameMutator {
     }
 
     private String describe() {
-        return "removed the Stream." + stage.name() + " stage";
+        return description;
     }
 
     /** Swap emission: discard the argument(s) and leave the receiver; a zero-argument stage emits nothing. */

@@ -18,6 +18,6 @@ public final class StrictRemoveStreamFilterMutator extends RemovalMutatorFactory
     public static final String ID = "bradley.REMOVE_STREAM_FILTER_STRICT";
 
     public StrictRemoveStreamFilterMutator() {
-        super(ID, StreamStage.FILTER, RemoveStreamStageBase.Mode.STRICT);
+        super(ID, StreamStage.FILTER, RemoveCallBase.Mode.STRICT);
     }
 }

@@ -1,0 +1,1 @@
+KILLED	ops.Slogan.build	10	bradley.REMOVE_CHAINED_CALL	removed the chained call
