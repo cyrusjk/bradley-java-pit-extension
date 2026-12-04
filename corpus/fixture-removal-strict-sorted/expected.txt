@@ -1,0 +1,1 @@
+KILLED	removal.StrictSorted.sortedDesc	13	bradley.REMOVE_STREAM_SORTED_STRICT	removed the Stream.sorted stage

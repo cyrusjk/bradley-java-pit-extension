@@ -406,7 +406,7 @@ class RemoveStreamStageBase extends MethodVisitor {
             // A label inside the range is only a problem if something jumps *to* it: deleting a range
             // a jump can enter midway leaves the stack as the jump expects it to be nowhere. Labels
             // that merely mark a position are replayed, not deleted.
-            final int from = argumentStart(eventIndex);
+            final int from = argumentStart(eventIndex, argSlots(desc));
             if (from < 0 || jumpsInto(from, eventIndex)) {
                 // Refused at registration, not at emission: a registered mutation that emits the
                 // original instruction is reported by PIT as a mutant that does nothing.
@@ -417,7 +417,7 @@ class RemoveStreamStageBase extends MethodVisitor {
                 return;
             }
             final MutationIdentifier id = context.registerMutation(factory, describe());
-            sites.add(new Site(eventIndex, context.shouldMutate(id)));
+            sites.add(new Site(eventIndex, context.shouldMutate(id), argSlots(desc)));
         }
     }
 
@@ -683,10 +683,12 @@ class RemoveStreamStageBase extends MethodVisitor {
     private static final class Site {
         private final int event;
         private final boolean mutate;
+        private final int argSlots;
 
-        Site(final int event, final boolean mutate) {
+        Site(final int event, final boolean mutate, final int argSlots) {
             this.event = event;
             this.mutate = mutate;
+            this.argSlots = argSlots;
         }
 
         int event() {
@@ -695,6 +697,10 @@ class RemoveStreamStageBase extends MethodVisitor {
 
         boolean mutate() {
             return mutate;
+        }
+
+        int argSlots() {
+            return argSlots;
         }
     }
 
@@ -718,8 +724,9 @@ class RemoveStreamStageBase extends MethodVisitor {
         // Decided before emitting: a deletion range starts before the site, so it cannot be applied
         // once the earlier instructions have already been written.
         final java.util.Set<Integer> deleted = new java.util.HashSet<>();
-        for (final Integer index : byEvent.keySet()) {
-            final int from = argumentStart(index);
+        for (final Map.Entry<Integer, Site> entry : byEvent.entrySet()) {
+            final int index = entry.getKey();
+            final int from = argumentStart(index, entry.getValue().argSlots());
             if (from < 0) {
                 continue;
             }
@@ -749,8 +756,8 @@ class RemoveStreamStageBase extends MethodVisitor {
      * The first event of the argument expression: the nearest earlier instruction that started at the
      * depth below the single argument value.
      */
-    private int argumentStart(final int callIndex) {
-        final int floor = events.get(callIndex).depthBefore - 1;
+    private int argumentStart(final int callIndex, final int argSlots) {
+        final int floor = events.get(callIndex).depthBefore - argSlots;
         for (int j = callIndex - 1; j >= 0; j--) {
             final Ev ev = events.get(j);
             if (ev.depthBefore <= floor) {

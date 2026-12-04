@@ -1,0 +1,4 @@
+KILLED	removal.Stages.distinctCount	16	bradley.REMOVE_STREAM_DISTINCT	removed the Stream.distinct stage
+KILLED	removal.Stages.limitedCount	20	bradley.REMOVE_STREAM_LIMIT	removed the Stream.limit stage
+KILLED	removal.Stages.skippedCount	24	bradley.REMOVE_STREAM_SKIP	removed the Stream.skip stage
+KILLED	removal.Stages.sortedOnes	12	bradley.REMOVE_STREAM_SORTED	removed the Stream.sorted stage
