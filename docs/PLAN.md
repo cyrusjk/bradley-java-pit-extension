@@ -66,7 +66,7 @@ from. Ordered by trust:
 
 Rules that follow:
 
-- **Every behavioural test cites its oracle** — one line: "expected because <source>". If the source
+- **Every behavioural test cites its spec** — one line: "expected because <source>". If the source
   is "what the code just printed", it is a screenshot, not a test.
 - **Red first.** The evidence block contains the failing run before the fix. Without it, "the test
   passes" is indistinguishable from "the test asserts nothing" — the exact defect this project
@@ -163,7 +163,7 @@ So the levers, in order of effect:
 3. **Obligations, not adjectives.** "Write thorough tests" does not survive four prompting
    strategies. Each feature carries a checklist derived from its own semantics — null, empty,
    negative, boundary, error path, default branch — written into `DESIGN.md` beside the feature.
-4. **Cite the oracle** per test, as in §2.2. Reviewable, greppable, and it makes a weak oracle
+4. **Cite the spec** per test, as in §2.2. Reviewable, greppable, and it makes a weak oracle
    visible in the diff rather than in production.
 5. **A corpus of red-first pairs** in-repo (bug → failing test → fix), retrieved as context.
    Examples are imitated; prose is paraphrased.
@@ -215,7 +215,7 @@ DESIGN.md §spec table ──► brief (verbatim, archived) ──┬──► B
 contract: signatures + javap dump ──────────────────────┘
                                                         └──► A: implementation (may read the tests)
 
-            gate: build · red-first · revert-check · mutation-kill · oracle-citation
+            gate: build · red-first · revert-check · mutation-kill · spec-citation
                         │ pass                │ fail / ambiguous
                         ▼                     ▼
                     record              escalate to the spec — never re-brief to green
@@ -334,7 +334,7 @@ The riskiest phase, and the one that decides whether the rest is buildable.
 | P1.2 | `Site`, `Rewrite`, `Operator` abstractions; adaptor to PIT's visitor callbacks |
 | P1.3 | `FrameModel` (C2) and the bytecode verifier (ASM `Analyzer` + `CheckClassAdapter`) |
 | P1.4 | Golden corpus harness: two fixtures (modern-Java service; Spring-shaped app), mutant list captured as sorted text |
-| P1.7 | Test-quality gates (§2.7): oracle-citation check, revert-the-implementation check, mutation-acceptance script; each proven to fail on a planted bad test — **runs before P1.5** |
+| P1.7 | Test-quality gates (§2.7): spec-citation check, revert-the-implementation check, mutation-acceptance script; each proven to fail on a planted bad test — **runs before P1.5** |
 | P1.6 | Property test: random rewrites must either verify or be rejected — never pass and produce a broken class |
 | P1.5 | **One operator, end to end**: `SELECT` removal on `java.util.stream.Stream` (graded by P1.7) |
 

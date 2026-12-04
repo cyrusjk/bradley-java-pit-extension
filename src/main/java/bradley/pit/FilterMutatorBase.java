@@ -7,9 +7,11 @@ package bradley.pit;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.logging.Logger;
+import org.jspecify.annotations.Nullable;
 import org.pitest.reloc.asm.Handle;
 import org.pitest.reloc.asm.Label;
 import org.pitest.reloc.asm.MethodVisitor;
@@ -59,9 +61,9 @@ abstract class FilterMutatorBase extends MethodVisitor {
     private boolean shapeKnown = true;
     private boolean reachable = true;
     private boolean awaitingFrame;
-    private Label pendingLabel;
+    @Nullable private Label pendingLabel;
     private boolean unknown;
-    private String why;
+    @Nullable private String why;
     private int maxStack;
     private int maxLocals;
     private String last = "?";
@@ -230,7 +232,7 @@ abstract class FilterMutatorBase extends MethodVisitor {
 
     // ---------------------------------------------------------------- recording
 
-    private void record(final Consumer<MethodVisitor> replay, final int delta) {
+    private void record(final Consumer<MethodVisitor> replay) {
         if (mode == Mode.SWAP) {
             // Streaming, not buffered. PIT wraps each mutator in its own instruction counter, so a
             // buffering mutator replays instructions through the next mutator and inflates the
@@ -240,12 +242,12 @@ abstract class FilterMutatorBase extends MethodVisitor {
             replay.accept(delegate);
             return;
         }
-        events.add(new Ev(replay, delta, depth()));
+        events.add(new Ev(replay, depth()));
     }
 
     @Override
     public void visitCode() {
-        record(MethodVisitor::visitCode, 0);
+        record(MethodVisitor::visitCode);
     }
 
     @Override
@@ -277,7 +279,7 @@ abstract class FilterMutatorBase extends MethodVisitor {
     @Override
     public void visitFrame(final int type, final int numLocal, final Object[] local,
             final int numStack, final Object[] stackTypes) {
-        record(mv -> mv.visitFrame(type, numLocal, local, numStack, stackTypes), 0);
+        record(mv -> mv.visitFrame(type, numLocal, local, numStack, stackTypes));
         if (awaitingFrame && null != pendingLabel) {
             stack.clear();
             for (int i = 0; i < numStack; i++) {
@@ -290,7 +292,7 @@ abstract class FilterMutatorBase extends MethodVisitor {
 
     @Override
     public void visitLineNumber(final int lineNumber, final Label start) {
-        record(mv -> mv.visitLineNumber(lineNumber, start), 0);
+        record(mv -> mv.visitLineNumber(lineNumber, start));
     }
 
     @Override
@@ -303,7 +305,7 @@ abstract class FilterMutatorBase extends MethodVisitor {
         } else {
             at(label);
         }
-        record(mv -> mv.visitLabel(label), 0);
+        record(mv -> mv.visitLabel(label));
         if (!events.isEmpty()) {
             events.get(events.size() - 1).markLabel(label);
         }
@@ -311,7 +313,7 @@ abstract class FilterMutatorBase extends MethodVisitor {
 
     @Override
     public void visitInsn(final int opcode) {
-        record(mv -> mv.visitInsn(opcode), StreamFilterSites.delta(opcode, null, null, null, 0, null));
+        record(mv -> mv.visitInsn(opcode));
         simulate(opcode);
         if (opcode == Opcodes.ATHROW || (opcode >= Opcodes.IRETURN && opcode <= Opcodes.RETURN)) {
             reachable = false;
@@ -321,8 +323,7 @@ abstract class FilterMutatorBase extends MethodVisitor {
 
     @Override
     public void visitIntInsn(final int opcode, final int operand) {
-        final int delta = StreamFilterSites.delta(opcode, null, null, null, 0, null);
-        record(mv -> mv.visitIntInsn(opcode, operand), delta);
+        record(mv -> mv.visitIntInsn(opcode, operand));
         if (opcode == Opcodes.NEWARRAY) {
             popN(1, 'I');
             push('R');
@@ -333,7 +334,7 @@ abstract class FilterMutatorBase extends MethodVisitor {
 
     @Override
     public void visitVarInsn(final int opcode, final int var) {
-        record(mv -> mv.visitVarInsn(opcode, var), StreamFilterSites.delta(opcode, null, null, null, 0, null));
+        record(mv -> mv.visitVarInsn(opcode, var));
         switch (opcode) {
             case Opcodes.ILOAD: push('I'); break;
             case Opcodes.LLOAD: push('J'); break;
@@ -352,7 +353,7 @@ abstract class FilterMutatorBase extends MethodVisitor {
 
     @Override
     public void visitTypeInsn(final int opcode, final String type) {
-        record(mv -> mv.visitTypeInsn(opcode, type), StreamFilterSites.delta(opcode, null, null, null, 0, null));
+        record(mv -> mv.visitTypeInsn(opcode, type));
         switch (opcode) {
             case Opcodes.NEW: push('R'); break;
             case Opcodes.ANEWARRAY: popN(1, 'I'); push('R'); break;
@@ -365,8 +366,7 @@ abstract class FilterMutatorBase extends MethodVisitor {
     @Override
     public void visitFieldInsn(final int opcode, final String owner, final String name,
             final String desc) {
-        record(mv -> mv.visitFieldInsn(opcode, owner, name, desc),
-                StreamFilterSites.delta(opcode, owner, name, desc, 0, null));
+        record(mv -> mv.visitFieldInsn(opcode, owner, name, desc));
         final char kind = fieldKind(desc);
         switch (opcode) {
             case Opcodes.GETSTATIC: push(kind); break;
@@ -391,14 +391,12 @@ abstract class FilterMutatorBase extends MethodVisitor {
                 simulateInvoke(opcode, desc);
                 return;
             }
-            record(mv -> mv.visitMethodInsn(opcode, owner, name, desc, itf),
-                    StreamFilterSites.delta(opcode, owner, name, desc, 0, null));
+            record(mv -> mv.visitMethodInsn(opcode, owner, name, desc, itf));
             simulateInvoke(opcode, desc);
             return;
         }
 
-        record(mv -> mv.visitMethodInsn(opcode, owner, name, desc, itf),
-                StreamFilterSites.delta(opcode, owner, name, desc, 0, null));
+        record(mv -> mv.visitMethodInsn(opcode, owner, name, desc, itf));
         final int eventIndex = events.size() - 1;
         simulateInvoke(opcode, desc);
 
@@ -410,7 +408,7 @@ abstract class FilterMutatorBase extends MethodVisitor {
             if (from < 0 || jumpsInto(from, eventIndex)) {
                 // Refused at registration, not at emission: a registered mutation that emits the
                 // original instruction is reported by PIT as a mutant that does nothing.
-                LOG.warning(String.format(
+                LOG.warning(String.format(Locale.ROOT,
                         "bradley.pit: %s.%s — the argument spans a jump target, so deleting it would"
                                 + " break the method; the site is left unmutated",
                         context.getClassInfo().getName(), methodInfo.getName()));
@@ -422,7 +420,7 @@ abstract class FilterMutatorBase extends MethodVisitor {
     }
 
     private void warnSkipped() {
-        LOG.warning(String.format(
+        LOG.warning(String.format(Locale.ROOT,
                 "bradley.pit: skipping %s.%s — %s; no mutants from this method",
                 context.getClassInfo().getName(), methodInfo.getName(),
                 null == why ? "the stack shape could not be established" : why));
@@ -442,8 +440,7 @@ abstract class FilterMutatorBase extends MethodVisitor {
     @Override
     public void visitInvokeDynamicInsn(final String name, final String descriptor,
             final Handle bootstrap, final Object... bootstrapArgs) {
-        record(mv -> mv.visitInvokeDynamicInsn(name, descriptor, bootstrap, bootstrapArgs),
-                StreamFilterSites.delta(Opcodes.INVOKEDYNAMIC, null, name, descriptor, 0, null));
+        record(mv -> mv.visitInvokeDynamicInsn(name, descriptor, bootstrap, bootstrapArgs));
         popArgs(argKinds(descriptor));
         final char ret = retKind(descriptor);
         if (ret != 'T') {
@@ -453,8 +450,7 @@ abstract class FilterMutatorBase extends MethodVisitor {
 
     @Override
     public void visitJumpInsn(final int opcode, final Label label) {
-        record(mv -> mv.visitJumpInsn(opcode, label),
-                StreamFilterSites.delta(opcode, null, null, null, 0, null));
+        record(mv -> mv.visitJumpInsn(opcode, label));
         if (opcode == Opcodes.JSR) {
             skip("jsr is not modelled");
             return;
@@ -499,20 +495,19 @@ abstract class FilterMutatorBase extends MethodVisitor {
         } else {
             kind = 'R';
         }
-        record(mv -> mv.visitLdcInsn(value),
-                StreamFilterSites.delta(Opcodes.LDC, null, null, null, 0, value));
+        record(mv -> mv.visitLdcInsn(value));
         push(kind);
     }
 
     @Override
     public void visitIincInsn(final int var, final int increment) {
-        record(mv -> mv.visitIincInsn(var, increment), 0);
+        record(mv -> mv.visitIincInsn(var, increment));
     }
 
     @Override
     public void visitTableSwitchInsn(final int min, final int max, final Label dflt,
             final Label... labels) {
-        record(mv -> mv.visitTableSwitchInsn(min, max, dflt, labels), -1);
+        record(mv -> mv.visitTableSwitchInsn(min, max, dflt, labels));
         popN(1, 'I');
         final char[] shape = toChars(stack);
         joins.put(dflt, shape);
@@ -523,7 +518,7 @@ abstract class FilterMutatorBase extends MethodVisitor {
 
     @Override
     public void visitLookupSwitchInsn(final Label dflt, final int[] keys, final Label[] labels) {
-        record(mv -> mv.visitLookupSwitchInsn(dflt, keys, labels), -1);
+        record(mv -> mv.visitLookupSwitchInsn(dflt, keys, labels));
         popN(1, 'I');
         final char[] shape = toChars(stack);
         joins.put(dflt, shape);
@@ -534,7 +529,7 @@ abstract class FilterMutatorBase extends MethodVisitor {
 
     @Override
     public void visitMultiANewArrayInsn(final String descriptor, final int numDimensions) {
-        record(mv -> mv.visitMultiANewArrayInsn(descriptor, numDimensions), 1 - numDimensions);
+        record(mv -> mv.visitMultiANewArrayInsn(descriptor, numDimensions));
         for (int i = 0; i < numDimensions; i++) {
             popN(1, 'I');
         }
@@ -544,7 +539,7 @@ abstract class FilterMutatorBase extends MethodVisitor {
     @Override
     public void visitTryCatchBlock(final Label start, final Label end, final Label handler,
             final String type) {
-        record(mv -> mv.visitTryCatchBlock(start, end, handler, type), 0);
+        record(mv -> mv.visitTryCatchBlock(start, end, handler, type));
         handlers.add(handler);
         joins.put(handler, new char[] {'R'});
     }
@@ -552,7 +547,7 @@ abstract class FilterMutatorBase extends MethodVisitor {
     @Override
     public void visitLocalVariable(final String name, final String descriptor,
             final String signature, final Label start, final Label end, final int index) {
-        record(mv -> mv.visitLocalVariable(name, descriptor, signature, start, end, index), 0);
+        record(mv -> mv.visitLocalVariable(name, descriptor, signature, start, end, index));
     }
 
     // ---------------------------------------------------------------- simple instructions
@@ -670,13 +665,11 @@ abstract class FilterMutatorBase extends MethodVisitor {
 
     private static final class Ev {
         private final Consumer<MethodVisitor> replay;
-        private final int delta;
         private final int depthBefore;
-        private Label label;
+        @Nullable private Label label;
 
-        Ev(final Consumer<MethodVisitor> replay, final int delta, final int depthBefore) {
+        Ev(final Consumer<MethodVisitor> replay, final int depthBefore) {
             this.replay = replay;
-            this.delta = delta;
             this.depthBefore = depthBefore;
         }
 
@@ -705,7 +698,7 @@ abstract class FilterMutatorBase extends MethodVisitor {
 
     private void emit() {
         if (!shapeKnown) {
-            LOG.warning(String.format(
+            LOG.warning(String.format(Locale.ROOT,
                     "bradley.pit: skipping %s.%s — %s; no mutants from this method",
                     context.getClassInfo().getName(), methodInfo.getName(),
                     null == why ? "the stack shape could not be established" : why));
@@ -779,15 +772,6 @@ abstract class FilterMutatorBase extends MethodVisitor {
         for (int j = from + 1; j < to; j++) {
             final Label label = events.get(j).label;
             if (null != label && (jumpTargets.contains(label) || handlers.contains(label))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean hasLabel(final int from, final int to) {
-        for (int j = from; j < to; j++) {
-            if (null != events.get(j).label) {
                 return true;
             }
         }

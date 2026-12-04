@@ -32,6 +32,7 @@ situation* was thought about by someone who was not writing the code.
 
 | column | contains | must not contain |
 |---|---|---|
+| **id** | a stable `O<n>` key, unique within the contract; amendment rows continue the sequence | a description — the id is a pointer, the meaning lives in `given` |
 | **given** | the smallest world in which the behaviour is observable: input, context, preconditions | steps to get there, or any internal state |
 | **then** | an observable that follows — a value, a status, a report line, an exit code | an assertion about an internal component |
 | **trap** | one kind tag, then the *specific* wrong implementation that would satisfy `then` anyway | advice, a consequence, a restatement of `then` |
@@ -51,9 +52,9 @@ sort of defect to look for.
 
 Example, with the trap and discriminator doing real work:
 
-| given | then | trap | discriminator |
-|---|---|---|---|
-| a stream of three elements where the predicate rejects one | the count differs by one | `passing-but-wrong: the stage is kept and the predicate replaced by one that returns true, so it suppresses nothing while the count still changes` | a predicate with an observable effect (it records what it saw): removal records nothing, substitution records all three |
+| id | given | then | trap | discriminator |
+|---|---|---|---|---|
+| O1 | a stream of three elements where the predicate rejects one | the count differs by one | `passing-but-wrong: the stage is kept and the predicate replaced by one that returns true, so it suppresses nothing while the count still changes` | a predicate with an observable effect (it records what it saw): removal records nothing, substitution records all three |
 
 **Why four kinds and not prose.** Written freely, this column collapses into advice — the first version
 of this table had five of eight rows saying "must be visible" or "must not be silent", which tells a
@@ -61,9 +62,17 @@ test author nothing about what to vary. Tagging forces the author to name the wr
 rather than gesture at it.
 
 **Enforcement.** `scripts/check_contract.py` validates the structure — sections present and ordered,
-four columns, no empty cell, trap tagged with one of the four kinds, discriminator present, no cell
-over 300 characters. It cannot judge whether a trap is *true*; that is what S2 approval and S7
-adversarial review are for. Structural validity is the floor, not the standard.
+five columns, no empty cell, a unique `O<n>` id, trap tagged with one of the four kinds,
+discriminator present, no cell over 300 characters. It cannot judge whether a trap is *true*; that
+is what S2 approval and S7 adversarial review are for. Structural validity is the floor, not the
+standard.
+
+**Tracing a test back to a row.** A test's `spec:` line carries a machine-checkable reference of
+the form `NS#O<n>` (obligation) or `NS#I<n>` (invariant), where `NS` is the contract's work-item id
+(`P1.5`, `P2.1`) — the namespace. `scripts/check_spec.py` resolves each reference against
+`docs/contracts/NS.md` and fails if the id does not exist (forward-only; the reverse — every row is
+tested — is deliberately not enforced). Prose after the reference — a summary, a section name,
+`PLAN.md §2.2` — is for the reader and is not checked.
 
 **How the table is used at S3.** Every `passing-but-wrong`, `misreported` and `noise` row yields at
 least one test that fails against an empty implementation. A row that yields no test is a finding at

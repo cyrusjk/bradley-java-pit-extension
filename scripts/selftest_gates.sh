@@ -23,13 +23,13 @@ expect() {
   fi
 }
 
-oracle=scripts/fixtures/oracle
-expect "check_oracle: planted annotation, no oracle" 1 \
-  python3 scripts/check_oracle.py "$oracle/BadTest.java"
-expect "check_oracle: a test that states its oracle" 0 \
-  python3 scripts/check_oracle.py "$oracle/GoodTest.java"
-expect "check_oracle: a path that matches nothing" 2 \
-  python3 scripts/check_oracle.py "$oracle/does-not-exist"
+spec=scripts/fixtures/spec
+expect "check_spec: planted annotation, no spec" 1 \
+  python3 scripts/check_spec.py "$spec/BadTest.java"
+expect "check_spec: a test that states its spec" 0 \
+  python3 scripts/check_spec.py "$spec/GoodTest.java"
+expect "check_spec: a path that matches nothing" 2 \
+  python3 scripts/check_spec.py "$spec/does-not-exist"
 
 expect "check_red_first: suite passes" 1 \
   bash scripts/check_red_first.sh --expect "boom" -- bash -c 'exit 0'
@@ -39,15 +39,15 @@ expect "check_red_first: red for another reason" 1 \
   bash scripts/check_red_first.sh --expect "boom" -- bash -c 'echo other >&2; exit 3'
 
 expect "check_corpus: identical lists" 0 \
-  bash scripts/check_corpus.sh "$oracle/../corpus/expected.txt" "$oracle/../corpus/expected.txt"
+  bash scripts/check_corpus.sh "$spec/../corpus/expected.txt" "$spec/../corpus/expected.txt"
 expect "check_corpus: a drifted line" 1 \
-  bash scripts/check_corpus.sh "$oracle/../corpus/expected.txt" "$oracle/../corpus/drifted.txt"
+  bash scripts/check_corpus.sh "$spec/../corpus/expected.txt" "$spec/../corpus/drifted.txt"
 
 # A path with no uncommitted change: the gate must refuse, not silently pass.
 expect "check_revert: nothing to revert" 2 \
   bash scripts/check_revert.sh 'scripts/fixtures/corpus/expected.txt'
 expect "check_contract: untagged trap" 1 \
-  python3 scripts/check_contract.py "$oracle/../contracts-bad/Untagged.md" 2>/dev/null
+  python3 scripts/check_contract.py "$spec/../contracts-bad/Untagged.md" 2>/dev/null
 
 expect "check_mutation: a test that kills a mutant" 0 \
   python3 scripts/check_mutation.py fixture-modern heaviestIsTheMostExpensiveLine

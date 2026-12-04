@@ -13,7 +13,7 @@ class MutatorSurfaceTest {
 
     @Test
     void pitDiscoversTheMutatorThroughTheServiceLoader() {
-        // oracle: PIT's Mutator static initialiser loads MethodMutatorFactory via ServiceLoader
+        // spec: PIT's Mutator static initialiser loads MethodMutatorFactory via ServiceLoader
         // (pitest 1.30.2, Mutator.java:55), so discovery is a service file, not a registration call.
         boolean found = StreamSupport
                 .stream(ServiceLoader.load(MethodMutatorFactory.class).spliterator(), false)
@@ -23,13 +23,13 @@ class MutatorSurfaceTest {
 
     @Test
     void advertisesTheIdTheContractPromises() {
-        // oracle: docs/contracts/P1.5.md, Surface — the id is the string a user writes in mutators=
+        // spec: docs/contracts/P1.5.md, Surface — the id is the string a user writes in mutators=
         assertEquals("bradley.REMOVE_STREAM_FILTER", new RemoveStreamFilterMutator().getName());
     }
 
     @Test
     void bothOperatorsAreSelectableById() throws Exception {
-        // oracle: docs/contracts/P1.5.md (Surface) and the decision to ship two ids — a baseline must
+        // spec: docs/contracts/P1.5.md (Surface) and the decision to ship two ids — a baseline must
         // record which removal semantics produced a mutant. Read from our own service file rather than
         // iterating ServiceLoader, which instantiates every PIT provider on the classpath and one of
         // PIT's own cannot be constructed that way.

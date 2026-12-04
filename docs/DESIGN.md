@@ -45,8 +45,8 @@ commercial, have counsel review the derivation trail.
 - **Standard layout.** The project is a flat single-module build: the operators live in the root
   `src/main/java` and `src/test/java`, and `corpus/` is a fixtures directory (each `fixture-*` a
   source tree compiled by `scripts/corpus.py`), not a Gradle module. The only `.java` files outside
-  this layout are the gate-oracle fixtures under `scripts/fixtures/oracle/`, which are string inputs
-  to `check_oracle.py`, not compiled source.
+  this layout are the gate-spec fixtures under `scripts/fixtures/spec/`, which are string inputs
+  to `check_spec.py`, not compiled source.
 - **No vendored reference code.** PIT's source (or any third-party implementation) is never copied
   into the repo; it is read from the pinned sources jar, extracted once to `~/.cache/pit-src/<ver>`
   (see §10). The only committed binary is `gradle/wrapper/gradle-wrapper.jar`.

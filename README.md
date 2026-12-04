@@ -37,7 +37,7 @@ Needs a JDK 11+ (built and tested here on Temurin 25, targeting release 11).
 |---|---|
 | `:assertNoUnrelocatedAsm` | any compiled class references `org.objectweb.asm` (PIT relocates ASM to `org.pitest.reloc.asm`) |
 | `:core:assertNoPitDependency` | `core` picks up a PIT jar — it must stay testable without the engine |
-| `scripts/check_oracle.py` | a `@Test` carries no `oracle:` line stating where its expectation came from |
+| `scripts/check_spec.py` | a `@Test` carries no `spec:` line stating where its expectation came from |
 | `scripts/check_red_first.sh --expect ...` | the suite is green before an implementation exists, or red for the wrong reason |
 | `scripts/check_revert.sh <main-paths>` | tests still pass with the implementation stashed; reports **inconclusive** rather than ok when removal breaks compilation |
 | `scripts/check_corpus.sh <a> <b>` | the captured mutant list changed without being explained |

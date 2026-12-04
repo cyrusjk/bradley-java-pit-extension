@@ -20,6 +20,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
@@ -56,7 +57,8 @@ import org.pitest.reloc.asm.Opcodes;
  * <p>The mutator is driven through PIT's own engine over fixture classes compiled into this test
  * source set: mutants are enumerated with {@link Mutater#findMutations}, then generated and loaded
  * in a throw-away class loader so that the JVM verifier, not a hand-rolled check, decides whether a
- * mutant is legal. Each test names the contract row it encodes in its {@code oracle:} line.
+ * mutant is legal. Each test names the contract row it encodes — {@code NS#O<n>} for an obligation,
+ * {@code NS#I<n>} for an invariant — in its {@code spec:} line.
  */
 class RemoveStreamFilterMutatorTest {
 
@@ -69,7 +71,7 @@ class RemoveStreamFilterMutatorTest {
 
     @Test
     void removingTheStageDropsTheRejectedElementAndNeverRunsThePredicate() throws Exception {
-        // oracle: Obligations row 1 — a stream of three where the predicate rejects one: the count
+        // spec: P1.5#O1 — a stream of three where the predicate rejects one: the count
         // differs by one, and the predicate records none of the elements it would have seen.
         final long baseline = Row1Fixture.count();
         assertEquals(2L, baseline, "the unmutated fixture must reject exactly one element");
@@ -84,7 +86,7 @@ class RemoveStreamFilterMutatorTest {
 
     @Test
     void aPredicateThatRejectsNothingLeavesTheMutantIndistinguishable() throws Exception {
-        // oracle: Obligations row 2 (equivalent) + Invariants 6 (removal, not substitution) — no
+        // spec: P1.5#O2, P1.5#I6 — no
         // element is removed, so the mutant survives; and it survives because the predicate is
         // deleted, not because it was replaced by one that always accepts.
         final long baseline = Row2Fixture.count();
@@ -99,7 +101,7 @@ class RemoveStreamFilterMutatorTest {
 
     @Test
     void anEmptyStreamLeavesTheMutantIndistinguishable() throws Exception {
-        // oracle: Obligations row 3 (equivalent) — nothing to filter, so the stage is unobservable;
+        // spec: P1.5#O3 — nothing to filter, so the stage is unobservable;
         // the mutant is still emitted (one per matched site) and cannot be killed.
         final List<MutationDetails> found = mutantsOf(Row3Fixture.class);
         assertEquals(1, found.size(), "the site is still a matched site on an empty stream");
@@ -112,7 +114,7 @@ class RemoveStreamFilterMutatorTest {
 
     @Test
     void twoFiltersInOneMethodAreReportedAtTheirOwnLines() throws Exception {
-        // oracle: Obligations row 4 — two filter calls on different lines must be reported at the
+        // spec: P1.5#O4 — two filter calls on different lines must be reported at the
         // line of each call, not at the enclosing method's first line.
         final List<MutationDetails> found = mutantsOf(Row4Fixture.class);
         assertEquals(2, found.size(), "one mutant per matched site, and there are two sites");
@@ -126,7 +128,7 @@ class RemoveStreamFilterMutatorTest {
 
     @Test
     void optionalIntStreamAndSameNameDifferentOwnerProduceNoMutants() throws Exception {
-        // oracle: Obligations row 5 and Invariants 4 — Optional.filter, IntStream.filter and a
+        // spec: P1.5#O5, P1.5#I4 — Optional.filter, IntStream.filter and a
         // same-name, same-descriptor call on another owner are all left untouched, silently; the
         // only mutant in the fixture is the one Stream.filter site.
         final List<MutationDetails> found = mutantsOf(Row5Fixture.class);
@@ -138,7 +140,7 @@ class RemoveStreamFilterMutatorTest {
 
     @Test
     void aMethodReferenceAndAnInlineLambdaEachYieldOneMutant() throws Exception {
-        // oracle: Obligations row 6 — filter(this::keep) and filter(x -> keep(x)) are the same
+        // spec: P1.5#O6 — filter(this::keep) and filter(x -> keep(x)) are the same
         // shape: each yields exactly one mutant.
         final List<MutationDetails> found = mutantsOf(Row6Fixture.class);
 
@@ -149,7 +151,7 @@ class RemoveStreamFilterMutatorTest {
 
     @Test
     void aBridgeMethodYieldsNoMutant() throws Exception {
-        // oracle: Obligations row 7 — a generic subclass's compiler-generated bridge is synthetic
+        // spec: P1.5#O7 — a generic subclass's compiler-generated bridge is synthetic
         // code the user cannot edit, so the mutant count must exclude it.
         assertTrue(Arrays.stream(Row7Fixture.class.getDeclaredMethods()).anyMatch(Method::isBridge),
                 "precondition: the fixture must actually contain a bridge method");
@@ -163,7 +165,7 @@ class RemoveStreamFilterMutatorTest {
 
     @Test
     void aReceiverMergedFromEitherBranchYieldsOneMutant() throws Exception {
-        // oracle: Obligations row 8 and Invariants 5 — the stack shape after a join, and after a join
+        // spec: P1.5#O8, P1.5#I5 — the stack shape after a join, and after a join
         // inside an exception handler, must be established by analysis rather than assumed empty.
         assertEquals(1, mutantsOf(Row8Fixture.class).size(),
                 "a receiver assigned in both branches of an if must still yield one mutant");
@@ -173,7 +175,7 @@ class RemoveStreamFilterMutatorTest {
 
     @Test
     void aMethodWhoseStackShapeCannotBeEstablishedYieldsNoMutantsAndIsNamed() throws Exception {
-        // oracle: Obligations row 9 as amended by Amendment 1, and Failure behaviour — a method whose
+        // spec: P1.5#O9 — a method whose
         // stack shape cannot be established at the site yields no mutant from that method, throws
         // nothing, and emits one diagnostic naming the class and the method. A sibling method in the
         // same class, whose shape is established, is still mutated. (Class bytes PIT cannot parse are
@@ -205,7 +207,7 @@ class RemoveStreamFilterMutatorTest {
 
     @Test
     void theMutantLeavesAValueOfTheSameTypeOnTheStack() throws Exception {
-        // oracle: Invariants 1 — wherever the call left a value, the mutant leaves a value of the
+        // spec: P1.5#I1 — wherever the call left a value, the mutant leaves a value of the
         // same type, so the typed continuation after the site still runs.
         final List<String> baseline = SameShapeFixture.upper();
         assertEquals(List.of("A", "BB"), baseline);
@@ -217,7 +219,7 @@ class RemoveStreamFilterMutatorTest {
 
     @Test
     void everyEmittedMutantPassesTheJvmVerifier() throws Exception {
-        // oracle: Invariants 2 — a mutant must load and link; verification is the JVM's, and a
+        // spec: P1.5#I2 — a mutant must load and link; verification is the JVM's, and a
         // VerifyError is an operator defect, never a test finding.
         for (final Class<?> fixture : List.of(Row1Fixture.class, SameShapeFixture.class, Row8Fixture.class)) {
             final MutationDetails details = only(mutantsOf(fixture));
@@ -230,7 +232,7 @@ class RemoveStreamFilterMutatorTest {
 
     @Test
     void mutantsOnOneLineAreDistinguishedByAStableOrdinal() throws Exception {
-        // oracle: Invariants 3 — two mutants on one line are distinguished by a stable ordinal, so
+        // spec: P1.5#I3 — two mutants on one line are distinguished by a stable ordinal, so
         // baselines keyed on position do not flap.
         final List<MutationDetails> found = mutantsOf(OrdinalFixture.class);
 
@@ -243,7 +245,7 @@ class RemoveStreamFilterMutatorTest {
 
     @Test
     void theMutantDiffersFromTheOriginalByExactlyOneInstruction() throws Exception {
-        // oracle: PLAN.md §2.2 and the Phase 1 DoD — the artefact is the mutant, so the assertion is
+        // spec: PLAN.md §2.2 and the Phase 1 DoD — the artefact is the mutant, so the assertion is
         // about the bytecode: one intended difference at the intended offset, not "a mutant was
         // produced". The call-swap replaces the filter invocation with the pass-through, nothing else.
         final MutationDetails details = only(mutantsOf(Row1Fixture.class));
@@ -633,7 +635,7 @@ final class SameShapeFixture {
 
     static List<String> upper() {
         final Stream<String> filtered = Stream.of("a", "bb").filter(value -> true);
-        return filtered.map(value -> value.toUpperCase()).collect(Collectors.toList());
+        return filtered.map(value -> value.toUpperCase(Locale.ROOT)).collect(Collectors.toList());
     }
 }
 

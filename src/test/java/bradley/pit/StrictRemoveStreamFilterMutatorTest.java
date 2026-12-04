@@ -37,7 +37,7 @@ class StrictRemoveStreamFilterMutatorTest {
 
     @Test
     void aSiteWhoseArgumentSpansAJumpTargetIsRefusedAndNamed() {
-        // oracle: docs/contracts/P1.5.md Amendment 2 — the strict operator may refuse, and must say so.
+        // spec: docs/contracts/P1.5.md Amendment 2 — the strict operator may refuse, and must say so.
         // The swap operator is the precondition: the site is matched, it is the deletion that cannot be
         // expressed, so a zero here cannot mean "no filter call was found".
         assertEquals(1, mutants(RemoveStreamFilterMutator.ID, SpanFixture.class).size(),
@@ -78,7 +78,7 @@ class StrictRemoveStreamFilterMutatorTest {
 
     @Test
     void swapKeepsTheArgumentExpressionSoTheFactoryStillRuns() throws Exception {
-        // oracle: docs/contracts/P1.5.md Amendment 2 — the swap mutant is frame-neutral and therefore
+        // spec: P1.5#O10 — the swap mutant is frame-neutral and therefore
         // leaves the argument's evaluation in place; CALLS proves the difference is real, not assumed.
         BuildCounter.builds = 0;
         assertEquals(2L, (Long) call(mutantClass(RemoveStreamFilterMutator.ID), "count"));
@@ -88,7 +88,7 @@ class StrictRemoveStreamFilterMutatorTest {
 
     @Test
     void strictDeletesTheArgumentExpressionSoTheFactoryDoesNotRun() throws Exception {
-        // oracle: docs/contracts/P1.5.md Amendment 2 — strict removal deletes the argument's producing
+        // spec: P1.5#O10 — strict removal deletes the argument's producing
         // instructions, so a side-effecting factory is not evaluated either.
         BuildCounter.builds = 0;
         assertEquals(2L, (Long) call(mutantClass(StrictRemoveStreamFilterMutator.ID), "count"));
@@ -98,7 +98,7 @@ class StrictRemoveStreamFilterMutatorTest {
 
     @Test
     void theTwoOperatorsAreDistinctMutantsOfTheSameSite() throws Exception {
-        // oracle: docs/contracts/P1.5.md Surface — two ids, so a baseline always records which
+        // spec: docs/contracts/P1.5.md Surface — two ids, so a baseline always records which
         // semantics produced a mutant and two runs cannot be compared across them by accident.
         List<MutationDetails> swap = mutants(RemoveStreamFilterMutator.ID);
         List<MutationDetails> strict = mutants(StrictRemoveStreamFilterMutator.ID);
@@ -110,7 +110,7 @@ class StrictRemoveStreamFilterMutatorTest {
 
     @Test
     void theStrictMutantDeletesTheArgumentAndTheStageAndNothingElse() throws Exception {
-        // oracle: PLAN.md §2.2 / Phase 1 DoD, and Amendment 2 — strict removal deletes the argument
+        // spec: PLAN.md §2.2 / Phase 1 DoD, and Amendment 2 — strict removal deletes the argument
         // expression (the make() call) and the filter invocation, and changes nothing else.
         final MutationDetails details = mutants(StrictRemoveStreamFilterMutator.ID).get(0);
         final byte[] original = bytes(StrictFixture.class.getName()).orElseThrow();

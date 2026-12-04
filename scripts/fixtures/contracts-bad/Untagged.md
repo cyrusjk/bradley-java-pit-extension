@@ -52,17 +52,17 @@ Each row is a situation the blind test author must be able to construct a case f
 operator. See [`TEMPLATE.md`](TEMPLATE.md#the-four-trap-kinds) for the kinds and how the table is used
 at S3.
 
-| given | then | trap | discriminator |
-|---|---|---|---|
-| a stream of three elements where the predicate rejects one | the count differs by one | `passing-but-wrong: the stage is kept and the predicate swapped for one that returns true, so the count changes while nothing is actually removed` | a predicate with an observable effect (it records the elements it saw): a removal records none, a substitution records all three |
-| a stream where the predicate rejects nothing | the mutant survives | `equivalent: no element is removed, so no test can distinguish the mutant from the original` | none: recorded as ineffective at capture time, never chased |
-| an empty stream | the mutant survives | `equivalent: nothing to filter, so the stage is unobservable by construction` | none: recorded as ineffective |
-| two `filter` calls in one method, in lambdas on different lines | each mutant is reported at the line of its own call | `misreported: both mutants are attributed to the enclosing method's first line, which is indistinguishable from correct until a baseline keyed on position moves` | two lambdas on different lines: the reported lines must differ and must be the call sites, not the method's |
-| an `Optional.filter` and an `IntStream.filter` in the same fixture | neither produces a mutant | `noise: matching on method name and arity alone emits mutants for both, and removing `Optional.filter` changes the stack while removing `IntStream.filter` changes the element type` | a fixture containing all three call shapes: the mutant count must be one |
-| `filter(this::keep)` in a chain | one mutant, same shape as for `filter(x -> keep(x))` | `passing-but-wrong: a method reference is treated as having no inline predicate body, so the operator emits a mutant that carries no predicate information and never fires` | both call forms in one fixture: each must yield exactly one mutant |
-| a `filter` call inside a synthetic or bridge method | no mutant | `must be visible: emitting for synthetic code creates mutants the user cannot edit, inflating the surviving count and diluting the score` | a fixture with a bridge method (a generic subclass): the mutant count must exclude it |
-| the receiver of a `filter` call comes from either branch of an `if` | one mutant at that call site | `passing-but-wrong: the stack after the join is assumed empty, so no mutant is emitted and no skip is reported — the site silently disappears` | one fixture, two branches assigning different streams, then one `filter`: the mutant count must be 1, not 0 |
-| a class whose bytecode cannot be analysed (a deliberately truncated class file in the corpus) | no mutant for that class, one log line naming the class and the underlying error, and the run summary counts it | `misreported: the class is reported with zero mutants and no marker, which reads as "analysed, nothing found" rather than "not examined"` | the fixture class plus a comparable complete class: the log must name one and not the other, and the summary count must be 1 |
+| id | given | then | trap | discriminator |
+|---|---|---|---|---|
+| O1 | a stream of three elements where the predicate rejects one | the count differs by one | `passing-but-wrong: the stage is kept and the predicate swapped for one that returns true, so the count changes while nothing is actually removed` | a predicate with an observable effect (it records the elements it saw): a removal records none, a substitution records all three |
+| O2 | a stream where the predicate rejects nothing | the mutant survives | `equivalent: no element is removed, so no test can distinguish the mutant from the original` | none: recorded as ineffective at capture time, never chased |
+| O3 | an empty stream | the mutant survives | `equivalent: nothing to filter, so the stage is unobservable by construction` | none: recorded as ineffective |
+| O4 | two `filter` calls in one method, in lambdas on different lines | each mutant is reported at the line of its own call | `misreported: both mutants are attributed to the enclosing method's first line, which is indistinguishable from correct until a baseline keyed on position moves` | two lambdas on different lines: the reported lines must differ and must be the call sites, not the method's |
+| O5 | an `Optional.filter` and an `IntStream.filter` in the same fixture | neither produces a mutant | `noise: matching on method name and arity alone emits mutants for both, and removing `Optional.filter` changes the stack while removing `IntStream.filter` changes the element type` | a fixture containing all three call shapes: the mutant count must be one |
+| O6 | `filter(this::keep)` in a chain | one mutant, same shape as for `filter(x -> keep(x))` | `passing-but-wrong: a method reference is treated as having no inline predicate body, so the operator emits a mutant that carries no predicate information and never fires` | both call forms in one fixture: each must yield exactly one mutant |
+| O7 | a `filter` call inside a synthetic or bridge method | no mutant | `must be visible: emitting for synthetic code creates mutants the user cannot edit, inflating the surviving count and diluting the score` | a fixture with a bridge method (a generic subclass): the mutant count must exclude it |
+| O8 | the receiver of a `filter` call comes from either branch of an `if` | one mutant at that call site | `passing-but-wrong: the stack after the join is assumed empty, so no mutant is emitted and no skip is reported — the site silently disappears` | one fixture, two branches assigning different streams, then one `filter`: the mutant count must be 1, not 0 |
+| O9 | a class whose bytecode cannot be analysed (a deliberately truncated class file in the corpus) | no mutant for that class, one log line naming the class and the underlying error, and the run summary counts it | `misreported: the class is reported with zero mutants and no marker, which reads as "analysed, nothing found" rather than "not examined"` | the fixture class plus a comparable complete class: the log must name one and not the other, and the summary count must be 1 |
 
 ## Failure behaviour
 
@@ -97,7 +97,7 @@ the tag names the work item that owns them, so this reads as sequencing rather t
 | Command | Must show |
 |---|---|
 | `./gradlew build verify` | green; both architectural guards clean |
-| `python3 scripts/check_oracle.py` | 0 violations |
+| `python3 scripts/check_spec.py` | 0 violations |
 | `./gradlew test` | the new operator's tests, including the verifier check |
 | `scripts/check_mutation.sh` | first real use: the killing test kills this mutant and passes on unmutated code |
 | `scripts/check_corpus.sh <baseline> <capture>` | exactly the new mutants appear; nothing else moves |

@@ -16,12 +16,13 @@ import sys
 
 SECTIONS = ["## Surface", "## Invariants", "## Obligations",
             "## Failure behaviour", "## Non-goals", "## Acceptance"]
-COLUMNS = ["given", "then", "trap", "discriminator"]
+COLUMNS = ["id", "given", "then", "trap", "discriminator"]
 KINDS = ("equivalent", "passing-but-wrong", "misreported", "noise")
 KIND_RE = re.compile(r"^(%s):\s+\S" % "|".join(re.escape(k) for k in KINDS))
 NG_KINDS = ("deferred", "impossible", "rejected")
 NG_RE = re.compile(r"^- `?(%s):" % "|".join(NG_KINDS))
 NG_HOME = re.compile(r"P\d+\.\d+|Phase\s+\d+")
+ID_RE = re.compile(r"^O\d+$")
 MAX_CELL = 300
 
 
@@ -68,16 +69,22 @@ def check(path):
                 if not NG_HOME.search(l):
                     bad.append(f"non-goals: deferred entry names no home: {l[:60]!r}")
 
+    seen = set()
     for i, line in enumerate(table[2:], start=1):
         c = cells(line)
-        if len(c) != 4:
-            bad.append(f"row {i}: {len(c)} cells, expected 4")
+        if len(c) != 5:
+            bad.append(f"row {i}: {len(c)} cells, expected 5")
             continue
         if not all(c):
             bad.append(f"row {i}: empty cell")
-        if not KIND_RE.match(c[2]):
-            bad.append(f"row {i}: trap does not start with one of {KINDS}: {c[2][:60]!r}")
-        if not c[3]:
+        if not ID_RE.match(c[0]):
+            bad.append(f"row {i}: id {c[0]!r} is not O<n>")
+        elif c[0] in seen:
+            bad.append(f"row {i}: duplicate id {c[0]!r}")
+        seen.add(c[0])
+        if not KIND_RE.match(c[3]):
+            bad.append(f"row {i}: trap does not start with one of {KINDS}: {c[3][:60]!r}")
+        if not c[4]:
             bad.append(f"row {i}: no discriminator — the test author cannot know what to vary")
         for j, cell in enumerate(c):
             if len(cell) > MAX_CELL:

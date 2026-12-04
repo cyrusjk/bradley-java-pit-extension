@@ -4,3 +4,6 @@ build/
 .idea/
 *.iml
 out/
+
+# Obsidian UI state (open panes, cursor) — machine-local, churns on every edit.
+.obsidian/workspace.json

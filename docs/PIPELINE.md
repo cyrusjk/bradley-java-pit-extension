@@ -101,7 +101,7 @@ sibling items, the current module layout.
 acceptance), the `javap` dump of the skeleton, fixtures, and the build/test commands.
 **Does not see:** any implementation body, any `src/main` file other than the skeleton, any other
 agent's brief, any stack trace that discloses internals.
-**Produces:** tests that fail against the skeleton, each carrying an oracle citation, plus a line in
+**Produces:** tests that fail against the skeleton, each carrying an spec citation, plus a line in
 the brief archive naming the contract clause it tests.
 **Must not:** modify the contract, the skeleton, or production code; read test output from a run of
 someone else's implementation.
@@ -189,7 +189,7 @@ a name gets skipped.
 | `check-red-first` | the new tests fail before the implementation exists | `new test FooTest#bar passed against the skeleton — it asserts nothing` |
 | `check-revert` | each new test fails when the implementation is stubbed | `FooTest#bar still passes with Foo#bar reverted — fault-enforcing` |
 | `check-mutation` | each named test appears as a `killingTest` for ≥1 mutant, run against PIT's own operators (never ours — the oracle cannot be the thing under test) | `FooTest#bar kills 0 mutants — accepted on coverage alone` |
-| `check-oracle` | every test carries a citation naming its contract clause or external source | `FooTest#bar: no oracle citation` |
+| `check-spec` | every test carries a citation naming its contract clause or external source | `FooTest#bar: no spec citation` |
 | `check-corpus` | mutant list, statuses and counts match the golden corpus, or the diff is explained in the evidence block | `corpus drift: +3 mutants in Foo (unexplained)` |
 | `check-dogfood` | surviving mutants on `core`/`api` are either killed or recorded | `7 survivors unexamined in core` |
 

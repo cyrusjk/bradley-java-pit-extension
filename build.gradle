@@ -1,4 +1,13 @@
-plugins { id 'java-library' }
+import net.ltgt.gradle.errorprone.CheckSeverity
+
+plugins {
+    id 'java-library'
+    id 'pmd'
+    id 'com.github.spotbugs' version '6.5.15'
+    id 'net.ltgt.errorprone' version '5.2.0'
+    id 'de.thetaphi.forbiddenapis' version '3.11'
+    id 'org.owasp.dependencycheck' version '13.0.0'
+}
 
 group = 'bradley'
 version = '0.1.0-SNAPSHOT'
@@ -15,6 +24,13 @@ dependencies {
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    // Error Prone runs as a javac plugin; NullAway rides on it as an extra check.
+    errorprone 'com.google.errorprone:error_prone_core:2.53.0'
+    errorprone 'com.uber.nullaway:nullaway:0.14.4'
+
+    // @Nullable for NullAway — compile-time only, not on the plugin's runtime classpath.
+    compileOnly 'org.jspecify:jspecify:1.0.1'
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -22,9 +38,57 @@ tasks.withType(JavaCompile).configureEach {
     options.release = 11
     options.encoding = 'UTF-8'
     options.compilerArgs += ['-Xlint:all', '-Werror']
+
+    // NullAway on the plugin package only (test code is excluded from strict null checking).
+    if (!name.toLowerCase(Locale.ROOT).contains('test')) {
+        options.errorprone {
+            check('NullAway', CheckSeverity.ERROR)
+            option('NullAway:AnnotatedPackages', 'bradley.pit')
+        }
+    } else {
+        options.errorprone.disable('NullAway')
+    }
 }
 
 tasks.named('test') { useJUnitPlatform() }
+
+// ---- static analysis ------------------------------------------------------
+
+pmd {
+    // errorprone + bestpractices, minus the style rules in config/pmd-ruleset.xml.
+    ruleSetFiles = files('config/pmd-ruleset.xml')
+    rulesMinimumPriority = 3
+    consoleOutput = true
+}
+
+spotbugs {
+    effort = 'max'
+    reportLevel = 'medium' // tighten to 'low' for the strictest gate
+    ignoreFailures = false
+    excludeFilter = file('config/spotbugs-exclude.xml')
+}
+
+// A PIT plugin runs inside PIT's JVM: no non-portable JDK internals (sun.misc.Unsafe etc.).
+// Configure the task directly — the forbiddenapis extension's bundledSignatures does not propagate
+// via convention mapping, so it must be set on each task.
+tasks.named('forbiddenApisMain') {
+    bundledSignatures = ['jdk-unsafe-11', 'jdk-non-portable']
+}
+
+dependencyCheck {
+    // SCA is slow + needs the NVD feed, so it stays a manual task, not part of `check`.
+    failBuildOnCVSS = 7
+    // nvd.apiKey = '<set via env NVD_API_KEY or gradle.properties>'
+}
+
+// PMD and SpotBugs hook their tasks into `check` themselves; forbiddenapis needs the wire-up.
+check.dependsOn tasks.named('forbiddenApis')
+
+// The strict gate targets the shipped artifact (main). Test code is fixtures with different standards
+// (static mutable counters, exhaustive assertions); Error Prone still analyses it at compile time.
+tasks.named('pmdTest') { enabled = false }
+tasks.named('spotbugsTest') { enabled = false }
+tasks.named('forbiddenApisTest') { enabled = false }
 
 // Guard 1: a plugin that references plain ASM compiles cleanly and then fails inside PIT at runtime,
 // because PIT relocates ASM to org.pitest.reloc.asm. The compiler cannot stop it, so this does.
@@ -52,7 +116,7 @@ tasks.register('assertNoUnrelocatedAsm') {
 
 tasks.register('checkContracts', Exec) {
     group = 'verification'
-    description = 'Contract files are structurally valid: sections, four columns, tagged traps.'
+    description = 'Contract files are structurally valid: sections, five columns, unique ids, tagged traps.'
     def contracts = fileTree('docs/contracts') { include '*.md' }
     inputs.files(contracts).withPropertyName('contracts')
     inputs.file('scripts/check_contract.py').withPropertyName('checker')
@@ -91,6 +155,8 @@ tasks.register('preparePitestRuntime', Sync) {
 tasks.register('checkGates', Exec) {
     description = 'Every guard, run against a planted violation: the guards are themselves tested.'
     group = 'verification'
+    // check_mutation drives PIT through the runtime, so it must be prepared first.
+    dependsOn 'preparePitestRuntime'
     inputs.file('scripts/selftest_gates.sh')
     inputs.dir('scripts/fixtures')
     outputs.upToDateWhen { false }
@@ -108,8 +174,32 @@ tasks.register('checkCorpus', Exec) {
     commandLine(['python3', 'scripts/corpus.py', 'check'] + fixtures)
 }
 
+tasks.register('checkSpec', Exec) {
+    group = 'verification'
+    description = 'Every @Test names a spec, and every NS#ID reference resolves to a contract row.'
+    inputs.file('scripts/check_spec.py')
+    inputs.files(fileTree('docs/contracts') { include '*.md' })
+    inputs.files(fileTree('src/test') { include '**/*.java' })
+    outputs.upToDateWhen { false }
+    commandLine(['python3', 'scripts/check_spec.py'])
+}
+
+tasks.register('traceMatrix', Exec) {
+    description = 'Emit the requirements traceability matrix into build/reports (report, not a gate).'
+    group = 'verification'
+    inputs.file('scripts/check_spec.py')
+    inputs.files(fileTree('src/test') { include '**/*.java' })
+    inputs.files(fileTree('docs/contracts') { include '*.md' })
+    def matrix = layout.buildDirectory.file('reports/trace-matrix.md')
+    outputs.file(matrix)
+    commandLine(['python3', 'scripts/check_spec.py', '--matrix', '--output', matrix.get().asFile.absolutePath])
+}
+
+// The matrix is a derived report, never checked in; `build` regenerates it.
+build.dependsOn 'traceMatrix'
+
 tasks.register('verify') {
     description = 'Architectural and guard checks that do not need a running PIT.'
     group = 'verification'
-    dependsOn 'assertNoUnrelocatedAsm', 'checkContracts', 'checkCorpus', 'checkGates'
+    dependsOn 'assertNoUnrelocatedAsm', 'checkContracts', 'checkCorpus', 'checkGates', 'checkSpec'
 }
