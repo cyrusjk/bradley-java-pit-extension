@@ -247,7 +247,8 @@ class RemoveStreamFilterMutatorTest {
     void theMutantDiffersFromTheOriginalByExactlyOneInstruction() throws Exception {
         // spec: PLAN.md §2.2 and the Phase 1 DoD — the artefact is the mutant, so the assertion is
         // about the bytecode: one intended difference at the intended offset, not "a mutant was
-        // produced". The call-swap replaces the filter invocation with the pass-through, nothing else.
+        // produced". The call-swap replaces the filter invocation with a POP that discards the predicate,
+        // nothing else.
         final MutationDetails details = only(mutantsOf(Row1Fixture.class));
         final byte[] original = classBytes(Row1Fixture.class.getName())
                 .orElseThrow(() -> new IllegalStateException("fixture class is missing from the test classpath"));
@@ -267,8 +268,8 @@ class RemoveStreamFilterMutatorTest {
         assertEquals(1, diffs.size(), "exactly one instruction must differ, got: " + diffs);
         assertTrue(diffs.get(0).contains("java/util/stream/Stream.filter"),
                 "the differing instruction must be the filter call, got: " + diffs.get(0));
-        assertTrue(diffs.get(0).contains("bradley/pit/PassThrough.filter"),
-                "the filter call must become the pass-through, got: " + diffs.get(0));
+        assertTrue(diffs.get(0).endsWith("87"),
+                "the filter call must become a POP (opcode 87) that discards the predicate, got: " + diffs.get(0));
     }
 
     // ---------------------------------------------------------------- harness

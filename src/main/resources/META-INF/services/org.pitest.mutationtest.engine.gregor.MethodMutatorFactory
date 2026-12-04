@@ -1,2 +1,9 @@
 bradley.pit.RemoveStreamFilterMutator
 bradley.pit.StrictRemoveStreamFilterMutator
+bradley.pit.RemoveStreamSortedMutator
+bradley.pit.StrictRemoveStreamSortedMutator
+bradley.pit.RemoveStreamDistinctMutator
+bradley.pit.RemoveStreamLimitMutator
+bradley.pit.StrictRemoveStreamLimitMutator
+bradley.pit.RemoveStreamSkipMutator
+bradley.pit.StrictRemoveStreamSkipMutator

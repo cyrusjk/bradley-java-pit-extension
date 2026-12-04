@@ -23,11 +23,11 @@ import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
 import org.pitest.mutationtest.engine.gregor.MutationContext;
 
 /**
- * Shared body of the two {@code Stream.filter} operators: one mutant per matched call site.
+ * Shared body of the {@code Stream} removal operators: one mutant per matched call site.
  *
- * <p>{@link Mode#SWAP} rewrites the call to {@link PassThrough#filter}, which leaves the operand
- * stack and every frame unchanged. {@link Mode#STRICT} also deletes the instructions that produced
- * the argument, so a side-effecting argument is not evaluated either.
+ * <p>{@link Mode#SWAP} discards the stage's argument (if any) and leaves the receiver, so the stack
+ * and every frame are unchanged in shape. {@link Mode#STRICT} also deletes the instructions that
+ * produced the argument, so a side-effecting argument is not evaluated either.
  *
  * <p>The method is buffered and simulated in order. Simulation supplies two things the emission
  * needs: the depth at every instruction (to find where an argument expression starts) and the
@@ -38,7 +38,7 @@ import org.pitest.mutationtest.engine.gregor.MutationContext;
  * index from the state at that moment. A defect discovered at a join therefore only suppresses the
  * sites that come after it; a site registered earlier keeps its identity but is emitted unmutated.
  */
-abstract class FilterMutatorBase extends MethodVisitor {
+class RemoveStreamStageBase extends MethodVisitor {
 
     /** How much of the original call is removed. */
     enum Mode { SWAP, STRICT }
@@ -50,6 +50,7 @@ abstract class FilterMutatorBase extends MethodVisitor {
     private final MethodInfo methodInfo;
     private final MethodVisitor delegate;
     private final Mode mode;
+    private final StreamStage stage;
 
     private final List<Ev> events = new ArrayList<>();
     private final Map<Label, char[]> joins = new HashMap<>();
@@ -68,14 +69,16 @@ abstract class FilterMutatorBase extends MethodVisitor {
     private int maxLocals;
     private String last = "?";
 
-    FilterMutatorBase(final MethodMutatorFactory factory, final MutationContext context,
-            final MethodInfo methodInfo, final MethodVisitor delegate, final Mode mode) {
+    RemoveStreamStageBase(final MethodMutatorFactory factory, final MutationContext context,
+            final MethodInfo methodInfo, final MethodVisitor delegate, final Mode mode,
+            final StreamStage stage) {
         super(Opcodes.ASM9, delegate);
         this.factory = factory;
         this.context = context;
         this.methodInfo = methodInfo;
         this.delegate = delegate;
         this.mode = mode;
+        this.stage = stage;
     }
 
     // ---------------------------------------------------------------- stack simulation
@@ -381,13 +384,12 @@ abstract class FilterMutatorBase extends MethodVisitor {
     public void visitMethodInsn(final int opcode, final String owner, final String name,
             final String desc, final boolean itf) {
         last = "invoke " + owner + "." + name + desc;
-        final boolean site = StreamFilterSites.isFilter(opcode, owner, name, desc, itf);
+        final boolean site = stage.matches(opcode, owner, name, desc, itf);
 
         if (site && mode == Mode.SWAP && shapeKnown && !unknown) {
             final MutationIdentifier id = context.registerMutation(factory, describe());
             if (context.shouldMutate(id)) {
-                delegate.visitMethodInsn(Opcodes.INVOKESTATIC, "bradley/pit/PassThrough",
-                        StreamFilterSites.FILTER, StreamFilterSites.PASS_THROUGH_DESC, false);
+                emitSwap(desc);
                 simulateInvoke(opcode, desc);
                 return;
             }
@@ -716,12 +718,7 @@ abstract class FilterMutatorBase extends MethodVisitor {
         // Decided before emitting: a deletion range starts before the site, so it cannot be applied
         // once the earlier instructions have already been written.
         final java.util.Set<Integer> deleted = new java.util.HashSet<>();
-        final java.util.Set<Integer> swapped = new java.util.HashSet<>();
         for (final Integer index : byEvent.keySet()) {
-            if (mode == Mode.SWAP) {
-                swapped.add(index);
-                continue;
-            }
             final int from = argumentStart(index);
             if (from < 0) {
                 continue;
@@ -736,11 +733,6 @@ abstract class FilterMutatorBase extends MethodVisitor {
                 if (null != events.get(i).label) {
                     events.get(i).replay.accept(delegate);
                 }
-                continue;
-            }
-            if (swapped.contains(i)) {
-                delegate.visitMethodInsn(Opcodes.INVOKESTATIC, "bradley/pit/PassThrough",
-                        StreamFilterSites.FILTER, StreamFilterSites.PASS_THROUGH_DESC, false);
                 continue;
             }
             events.get(i).replay.accept(delegate);
@@ -779,6 +771,24 @@ abstract class FilterMutatorBase extends MethodVisitor {
     }
 
     private String describe() {
-        return "removed the Stream.filter stage";
+        return "removed the Stream." + stage.name() + " stage";
+    }
+
+    /** Swap emission: discard the argument(s) and leave the receiver; a zero-argument stage emits nothing. */
+    private void emitSwap(final String desc) {
+        final int slots = argSlots(desc);
+        if (slots == 1) {
+            delegate.visitInsn(Opcodes.POP);
+        } else if (slots == 2) {
+            delegate.visitInsn(Opcodes.POP2);
+        }
+    }
+
+    private static int argSlots(final String desc) {
+        int slots = 0;
+        for (final Type t : Type.getArgumentTypes(desc)) {
+            slots += t.getSize();
+        }
+        return slots;
     }
 }
