@@ -23,6 +23,13 @@ dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
+    // Reactive fixtures for the P2.4 extreme-mutation lattice (Mono/Flux/Maybe/Flowable). Test-scoped:
+    // the operator recognises these types by descriptor and emits empty() by bytecode name, so Reactor
+    // and RxJava never reach the production classpath.
+    testImplementation 'io.projectreactor:reactor-core:3.7.6'
+    testImplementation 'io.projectreactor:reactor-test:3.7.6'
+    testImplementation 'io.reactivex.rxjava3:rxjava:3.1.10'
+
     // Error Prone runs as a javac plugin; NullAway rides on it as an extra check.
     errorprone 'com.google.errorprone:error_prone_core:2.53.0'
     errorprone 'com.uber.nullaway:nullaway:0.14.4'
