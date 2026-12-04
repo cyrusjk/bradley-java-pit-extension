@@ -33,6 +33,18 @@ dependencies {
     compileOnly 'org.jspecify:jspecify:1.0.1'
 }
 
+// PIT 1.30.2 (latest) depends on org.ow2.asm 9.11, which carries CVE-2026-112046 (infinite loop in
+// Label.resolve, fixed in 9.11.1). PIT references the unshaded ASM (Opcodes, ClassWriter) at runtime,
+// so pinning it up is a real fix for that path, not just scanner appeasement. PIT still *shades* 9.11
+// into org.pitest.reloc.asm; that copy needs a PIT release and is out of our hands.
+configurations.configureEach {
+    resolutionStrategy.eachDependency { details ->
+        if (details.requested.group == 'org.ow2.asm') {
+            details.useVersion '9.11.1'
+        }
+    }
+}
+
 tasks.withType(JavaCompile).configureEach {
     // Java 11: PIT's own floor. Plugin code executes inside PIT's JVM, so a higher target locks out users.
     options.release = 11
