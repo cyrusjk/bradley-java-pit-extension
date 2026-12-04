@@ -7,6 +7,24 @@ import java.util.ServiceLoader;
 import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.Test;
 import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
+import bradley.pit.chain.RemoveChainedCallMutator;
+import bradley.pit.chain.StrictRemoveChainedCallMutator;
+import bradley.pit.extreme.ExtremeBooleanMutator;
+import bradley.pit.extreme.ExtremeEmptyMutator;
+import bradley.pit.extreme.ExtremeNullMutator;
+import bradley.pit.extreme.ExtremeVoidMutator;
+import bradley.pit.extreme.ExtremeZeroMutator;
+import bradley.pit.stream.RemoveStreamDistinctMutator;
+import bradley.pit.stream.RemoveStreamFilterMutator;
+import bradley.pit.stream.RemoveStreamLimitMutator;
+import bradley.pit.stream.RemoveStreamSkipMutator;
+import bradley.pit.stream.RemoveStreamSortedMutator;
+import bradley.pit.stream.StrictRemoveStreamFilterMutator;
+import bradley.pit.stream.StrictRemoveStreamLimitMutator;
+import bradley.pit.stream.StrictRemoveStreamSkipMutator;
+import bradley.pit.stream.StrictRemoveStreamSortedMutator;
+import bradley.pit.swap.SwapAllMatchMutator;
+import bradley.pit.swap.SwapParamsMutator;
 
 /** The Surface section of the contract, and nothing else: how PIT finds the mutator, and its name. */
 class MutatorSurfaceTest {

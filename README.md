@@ -10,15 +10,18 @@ and how one work item is executed in [`docs/PIPELINE.md`](docs/PIPELINE.md).
 
 ## Status
 
-Substrate only. Nothing mutates anything yet.
+Phase 2 in progress: four operator families are shipped and regression-locked by the corpus. One
+flat single-module build; the code is split by family, one package per mutator id family.
 
-| Module | Contents | Real? |
-|---|---|---|
-| `api` | `Site`, `TypeRef` — PIT-free value types | yes |
-| `core` | `FrameModel`, `TypeHierarchy` | yes; `Operator`/`Rewrite` pending P1.5 |
-| `pit-adapter` | the only package that sees PIT types | classpath pins only |
-| `corpus` | fixture projects + captured mutant lists | empty — P1.4 |
-| `cli` | entry point | prints a version string |
+| Package | Contents |
+|---|---|
+| `bradley.pit` | package overview only — nothing outside `bradley.pit.*` may reference a PIT type |
+| `bradley.pit.frame` | the C2 operand-stack model and the two call-rewrite bases every operator builds on |
+| `bradley.pit.stream` | `REMOVE_STREAM_*` — drop one `Stream` stage, swap and strict forms |
+| `bradley.pit.chain` | `REMOVE_CHAINED_CALL` — drop a call whose descriptor returns its own owner type |
+| `bradley.pit.swap` | `SWAP_PARAMS`, `SWAP_ALL_MATCH` — frame-neutral permutation |
+| `bradley.pit.extreme` | `EXTREME_*` — replace a whole body with the type-correct constant |
+| `corpus/` | fixture projects + captured mutant lists (a fixtures directory, not a module) |
 
 15 tests, ~0.2s. Everything below is graded by a gate that is proven to fail when it should.
 

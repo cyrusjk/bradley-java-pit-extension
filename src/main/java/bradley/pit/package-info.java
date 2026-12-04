@@ -3,10 +3,13 @@
  * Copyright 2026 the Bradley authors.
  */
 /**
- * The only package allowed to see PIT types.
- *
- * <p>Everything here is an adapter: it maps PIT's visitor callbacks onto {@code bradley.api}
- * values, and it compiles against {@code org.pitest.reloc.asm}, never {@code org.pitest.reloc.asm}.
+ * The PIT-facing package family.
+
+ * <p>Nothing outside {@code bradley.pit.*} may reference a PIT type, and every class here compiles
+ * against {@code org.pitest.reloc.asm}. The families are: {@code frame} (the C2 operand-stack model
+ * and the call-rewrite bases), {@code stream} (the {@code Stream} stage removals), {@code chain}
+ * (the builder-chain removal), {@code swap} (argument and predicate permutation), {@code extreme}
+ * (whole-body constant replacement).
  */
 @org.jspecify.annotations.NullMarked
 package bradley.pit;
