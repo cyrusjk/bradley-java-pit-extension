@@ -177,7 +177,7 @@ class RemoveChainedCallMutatorTest {
     void everyEmittedMutantPassesTheJvmVerifier() throws Exception {
         // spec: P2.3#I2 — a mutant must load and link; verification is the JVM's, and a VerifyError is
         // an operator defect, never a test finding. Both ids are exercised.
-        for (final Class<?> fixture : List.of(O1Fixture.class, O5Fixture.class, O8Fixture.class, O9Fixture.class)) {
+        for (final Class<?> fixture : List.of(O1Fixture.class, O5Fixture.class, O8Fixture.class, O9Fixture.class, MultiSlotFixture.class)) {
             for (final MethodMutatorFactory factory : List.of(SWAP, STRICT)) {
                 final List<MutationDetails> found = mutantsOf(factory, fixture);
                 assertFalse(found.isEmpty(), "fixture must emit mutants: " + fixture.getName());
@@ -203,6 +203,22 @@ class RemoveChainedCallMutatorTest {
                 "precondition: both calls are on one line");
         assertNotEquals(found.get(0).getId(), found.get(1).getId(),
                 "same line, so the identifiers must differ by ordinal");
+    }
+
+    @Test
+    void removingACallWhoseArgumentsSpanMoreThanTwoSlotsPreservesTheReceiver() throws Exception {
+        // spec: P2.3#I1, P2.3#I2 — accumulate(long, int) has three argument slots (long is two); the
+        // swap form must drop all three and leave the receiver, not leave a stray slot that fails
+        // verification. A single POP/POP2 reaches only one- and two-slot calls. Found by the S7
+        // adversarial review, not in the original obligations.
+        final long baseline = (Long) call(MultiSlotFixture.class, "run");
+        assertEquals(50L, baseline, "the unmutated fixture must accumulate 10 * 5");
+
+        final long mutated = (Long) call(
+                mutantClass(SWAP, MultiSlotFixture.class, only(mutantsOf(SWAP, MultiSlotFixture.class))),
+                "run");
+
+        assertEquals(0L, mutated, "the receiver is left on the stack, so total() sees the unaccumulated default");
     }
 
     // ---------------------------------------------------------------- harness
@@ -473,5 +489,26 @@ final class ChainedOrdinalFixture {
 
     static String run() {
         return "A".trim() + "B".trim();
+    }
+}
+
+final class MultiSlotFixture {
+
+    private long total;
+
+    private MultiSlotFixture() {
+    }
+
+    static long run() {
+        return new MultiSlotFixture().accumulate(10L, 5).total();
+    }
+
+    MultiSlotFixture accumulate(final long amount, final int unit) {
+        this.total += amount * unit;
+        return this;
+    }
+
+    long total() {
+        return total;
     }
 }

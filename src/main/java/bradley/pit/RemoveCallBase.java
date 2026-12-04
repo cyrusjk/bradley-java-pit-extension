@@ -211,11 +211,14 @@ class RemoveCallBase extends AbstractFrameMutator {
 
     /** Swap emission: discard the argument(s) and leave the receiver; a zero-argument stage emits nothing. */
     private void emitSwap(final String desc) {
-        final int slots = argSlots(desc);
-        if (slots == 1) {
-            delegate.visitInsn(Opcodes.POP);
-        } else if (slots == 2) {
-            delegate.visitInsn(Opcodes.POP2);
+        final Type[] args = Type.getArgumentTypes(desc);
+        // The arguments sit above the receiver on the operand stack, last argument on top. Pop each in
+        // reverse, sized by its own width: long/double occupy two slots (POP2), everything else one
+        // (POP). A single POP/POP2 reaches only one- and two-slot calls; a call whose arguments span
+        // three or more slots (set(long, int), three references) must drop them one at a time or the
+        // stray slots stay under the receiver and the method fails verification.
+        for (int i = args.length - 1; i >= 0; i--) {
+            delegate.visitInsn(args[i].getSize() == 2 ? Opcodes.POP2 : Opcodes.POP);
         }
     }
 
