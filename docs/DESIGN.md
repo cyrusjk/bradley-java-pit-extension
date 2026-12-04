@@ -40,6 +40,16 @@ commercial, have counsel review the derivation trail.
 - Android/Robolectric support.
 - Cloning vendor-specific output formats (`gitci`). See §7.4 for the replacement.
 
+## 2.5 Repository conventions
+
+- **Standard layout.** All project source lives under `src/main/java` and `src/test/java` — the
+  main modules and every `corpus/fixture-*` subproject alike. The only `.java` files outside this
+  layout are the gate-oracle fixtures under `scripts/fixtures/oracle/`, which are string inputs to
+  `check_oracle.py`, not compiled source.
+- **No vendored reference code.** PIT's source (or any third-party implementation) is never copied
+  into the repo; it is read from the pinned sources jar, extracted once to `~/.cache/pit-src/<ver>`
+  (see §10). The only committed binary is `gradle/wrapper/gradle-wrapper.jar`.
+
 ## 3. Core thesis
 
 The commercial product's feature list is not a list of features; it is three cost levers:
