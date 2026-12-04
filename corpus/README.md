@@ -79,3 +79,6 @@ the tool classpath and the minion `--classPath` can see it.
 counter, and the strict operator buffers a method and replays it into the next mutator, so the replay
 is counted twice and the mutation id no longer matches. The swap operator streams, so it was never
 the source; the strict operator must buffer to delete the argument expression.
+
+The family alias `bradley.REMOVE_STREAM_STAGE` therefore selects only the swap forms (which stream and
+chain); the `_STRICT` forms are individually selectable but cannot share a run.
