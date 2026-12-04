@@ -123,6 +123,12 @@ actually use. An earlier `core.FrameModel` (straight-line, `TypeRef`-based, no j
 speculatively and deleted under the YAGNI directive once it proved unused — see the Phase 1 checkpoint
 in `PLAN.md`. There is exactly one frame model now: this one.
 
+**Generic signatures — not implemented (deferred).** The generic-signature half of this model is not
+built: the operators track erased shape only, so `SWAP_PARAMS`'s generic-type check (P2.2 O4/I2) is
+deferred to a type-inference subsystem. The reason it cannot be a small fix, and the trigger to
+revisit, are recorded in `docs/decisions.md` (2026-12-04). Erased shape satisfies every operator
+shipped so far — removal and frame-neutral name swaps need no generic reasoning.
+
 Testability rule: operators are unit-testable by driving them through PIT's own `GregorMutationEngine`
 over fixture classes and loading each generated mutant in a throwaway class loader so the JVM's
 verifier — not a hand-rolled check — decides legality. The `Site`/`Rewrite`/`Operator` abstraction was
