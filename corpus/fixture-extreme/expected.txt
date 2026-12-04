@@ -1,0 +1,7 @@
+KILLED	extreme.Extremes.count	14	bradley.EXTREME_ZERO	replaced the entire body with zero
+KILLED	extreme.Extremes.label	26	bradley.EXTREME_EMPTY	replaced the entire body with an empty value
+KILLED	extreme.Extremes.names	30	bradley.EXTREME_EMPTY	replaced the entire body with an empty value
+KILLED	extreme.Extremes.nothing	34	bradley.EXTREME_NULL	replaced the entire body with null
+KILLED	extreme.Extremes.ready	22	bradley.EXTREME_BOOLEAN	replaced the entire body with false
+KILLED	extreme.Extremes.reset	38	bradley.EXTREME_VOID	removed the entire body of the method
+KILLED	extreme.Extremes.total	18	bradley.EXTREME_ZERO	replaced the entire body with zero
