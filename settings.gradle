@@ -1,4 +1,1 @@
 rootProject.name = 'bradley'
-
-// PIT plugins are loaded by PIT, not by the JVM's main: nothing here ships an engine.
-include 'pit-adapter', 'corpus', 'cli'

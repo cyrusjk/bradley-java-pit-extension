@@ -7,16 +7,18 @@ whether to redraw or just relink.
 
 | Diagram | Depicts | Invalidated by |
 |---|---|---|
-| [`modules.svg`](modules.svg) | module map after deleting `api`/`core`: `pit-adapter` carries the operators and the single frame model, `corpus` is the regression net, `cli` a placeholder, and the PIT boundary. Claims: `pit-adapter` is the only module PIT runs; there is exactly one frame model (`FilterMutatorBase`); exactly one buffering id per run. | a second operator family; a `cli` module existing; re-extracting a shared substrate |
+| [`modules.svg`](modules.svg) | the flat structure: a single-module project (the operators in root `src/main/java`), `corpus/` as a fixtures directory (not a Gradle module), and the PIT boundary. Claims: there is exactly one frame model (`FilterMutatorBase`); exactly one buffering id per run. | a second operator family; a `cli` command existing (re-adds a module); re-extracting a shared substrate |
 
 Claims, restated in prose so they survive the picture:
 
-- `pit-adapter` implements `MethodMutatorFactory` and is discovered by PIT through a services file;
-  it carries the one frame model (`FilterMutatorBase`), a hand-rolled depth+shape stack simulation
-  that handles control-flow joins.
-- `api` (`Site`, `TypeRef`) and `core` (`FrameModel`, `TypeHierarchy`) were deleted as speculative
-  substrate under the YAGNI directive — nothing depended on them.
-- `corpus` drives PIT from the command line and commits sorted-text mutant baselines for four
-  fixtures, two of which run our own operator ids.
+- The project is a flat single-module `java-library` build — `settings.gradle` includes nothing, and
+  the operators (`RemoveStreamFilterMutator`, `StrictRemoveStreamFilterMutator`) implement
+  `MethodMutatorFactory`, discovered by PIT through a services file.
+- There is one frame model, `FilterMutatorBase`, a hand-rolled depth+shape stack simulation that
+  handles control-flow joins.
+- `api` (`Site`, `TypeRef`), `core` (`FrameModel`, `TypeHierarchy`) and `cli` were deleted as
+  speculative — nothing depended on them; `pit-adapter` was dissolved into the root source tree.
+- `corpus/` is a fixtures directory driven by `scripts/corpus.py` (javac + PIT CLI): four fixtures
+  with committed sorted-text mutant baselines, two of which run our own operator ids.
 - PIT's relocated ASM omits `tree.analysis`, so there is no in-repo verifier; mutant legality is the
   JVM's, via a throwaway class loader in the tests.

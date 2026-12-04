@@ -365,7 +365,7 @@ pattern would be speculative code with one caller.
 
 **P1.3 — shipped, then superseded.** `core` carries `FrameModel` and `TypeHierarchy`, but the operator
 does not use them. `FrameModel` models straight-line code only and explicitly defers control-flow
-joins to "the adapter's problem" — then the adapter (`FilterMutatorBase` in `pit-adapter`) needed join
+joins to "the adapter's problem" — then the adapter (`FilterMutatorBase` in `src/main/java`) needed join
 handling and built its own char-based depth+shape simulation. Net result today: **two frame models,
 and the `core` one is orphaned** (referenced only by its own tests). ASM's `Analyzer` and
 `CheckClassAdapter` are **not shipped** in PIT's relocated jar (`org.pitest.reloc.asm.tree.analysis`
@@ -395,10 +395,15 @@ self-referential.
 
 **Resolved for G2 — delete.** The `core` substrate (`FrameModel`, `TypeHierarchy`) and `api`'s
 `TypeRef`/`Site` were dead code, and under the YAGNI directive (now §2.3) dead code is debt to delete,
-not an asset to keep. They are removed: the operators keep their `FilterMutatorBase` simulation in
-`pit-adapter`, the `assertNoPitDependency` guard goes with the module it guarded, and a shared substrate
+not an asset to keep. They are removed: the operators keep their `FilterMutatorBase` simulation in `src/main/java`, the `assertNoPitDependency` guard goes with the module it guarded, and a shared substrate
 will be extracted only when a second operator family shows the common shape. No PIT-free layering is
 required — this is an enhancement to PIT and is coupled to its SPI by design.
+
+**Resolved — flatten to a single module (2026-12-03).** A project with one submodule is a parent
+wrapper with nothing to orchestrate. `pit-adapter` was dissolved into the root `src/main`/`src/test`,
+`cli` deleted (a placeholder for P3.2 with no behaviour), and `corpus/` demoted from a Gradle module
+to a plain fixtures directory driven by `scripts/corpus.py`. The build is now a flat single-module
+`java-library` project; `settings.gradle` includes nothing.
 
 **S7 — adversarial review (2026-12-03), verdict: could not break it.** A fresh-eyes review drove both
 operators through real fixtures and attacked every Obligations-table invariant plus Amendment 2:
@@ -525,8 +530,8 @@ repo.
 The phases are ordered by dependency, not by appeal. Stated as edges, because a roadmap bar chart
 hides an inversion:
 
-- **The single frame model gates the operators.** `FilterMutatorBase` (C2's stack simulation, living
-  in `pit-adapter`) has no dependencies and every operator uses it. It already exists, so P2's
+- **The single frame model gates the operators.** `FilterMutatorBase` (C2's stack simulation, in the
+  root `src/main/java`) has no dependencies and every operator uses it. It already exists, so P2's
   operator families build on it rather than waiting for it.
 - **Checks gate the first feature.** P1.5 (the first operator) is graded by the scripts from P1.7,
   so **P1.7 comes before P1.5** — corrected here; the table order was wrong.

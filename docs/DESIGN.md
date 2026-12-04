@@ -42,10 +42,11 @@ commercial, have counsel review the derivation trail.
 
 ## 2.5 Repository conventions
 
-- **Standard layout.** All project source lives under `src/main/java` and `src/test/java` — the
-  main modules and every `corpus/fixture-*` subproject alike. The only `.java` files outside this
-  layout are the gate-oracle fixtures under `scripts/fixtures/oracle/`, which are string inputs to
-  `check_oracle.py`, not compiled source.
+- **Standard layout.** The project is a flat single-module build: the operators live in the root
+  `src/main/java` and `src/test/java`, and `corpus/` is a fixtures directory (each `fixture-*` a
+  source tree compiled by `scripts/corpus.py`), not a Gradle module. The only `.java` files outside
+  this layout are the gate-oracle fixtures under `scripts/fixtures/oracle/`, which are string inputs
+  to `check_oracle.py`, not compiled source.
 - **No vendored reference code.** PIT's source (or any third-party implementation) is never copied
   into the repo; it is read from the pinned sources jar, extracted once to `~/.cache/pit-src/<ver>`
   (see §10). The only committed binary is `gradle/wrapper/gradle-wrapper.jar`.
@@ -113,7 +114,8 @@ source-level type shadow of the operand stack, including generic signatures. Era
 insufficient for argument swapping (`List<A>, List<B>` erase to `List, List`) and for
 self-typed builders.
 
-Implementation (as shipped in P1.5): the operative model is `FilterMutatorBase` in `pit-adapter` — a
+Implementation (as shipped in P1.5): the operative model is `FilterMutatorBase` in the root
+`src/main/java` — a
 hand-rolled simulation over the buffered method that tracks operand-stack **depth and erased shape**
 (character kinds: `I`, `J`, `F`, `D`, `R`) per instruction, and records the stack at each jump target
 so a join whose predecessors disagree is refused rather than guessed. This is the model the operators

@@ -1,44 +1,41 @@
-plugins { id 'base' }
+plugins { id 'java-library' }
 
-allprojects {
-    group = 'bradley'
-    version = '0.1.0-SNAPSHOT'
+group = 'bradley'
+version = '0.1.0-SNAPSHOT'
+base { archivesName = 'bradley' }
+
+repositories { mavenCentral() }
+
+dependencies {
+    // The API/engine jar carries gregor and the relocated ASM that plugin code must compile against.
+    implementation 'org.pitest:pitest:1.30.2'
+    // Project-scoped hooks and the history SPI live in a separate artifact.
+    testImplementation 'org.pitest:pitest-entry:1.30.2'
+
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-subprojects {
-    apply plugin: 'java-library'
-
-    base { archivesName = "bradley-${project.name}" }
-
-    repositories { mavenCentral() }
-
-    tasks.withType(JavaCompile).configureEach {
-        // Java 11: PIT's own floor. Plugin code executes inside PIT's JVM, so a higher target locks out users.
-        options.release = 11
-        options.encoding = 'UTF-8'
-        options.compilerArgs += ['-Xlint:all', '-Werror']
-    }
-
-    dependencies {
-        testImplementation platform('org.junit:junit-bom:5.11.4')
-        testImplementation 'org.junit.jupiter:junit-jupiter'
-        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    }
-
-    tasks.named('test') { useJUnitPlatform() }
+tasks.withType(JavaCompile).configureEach {
+    // Java 11: PIT's own floor. Plugin code executes inside PIT's JVM, so a higher target locks out users.
+    options.release = 11
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xlint:all', '-Werror']
 }
+
+tasks.named('test') { useJUnitPlatform() }
 
 // Guard 1: a plugin that references plain ASM compiles cleanly and then fails inside PIT at runtime,
 // because PIT relocates ASM to org.pitest.reloc.asm. The compiler cannot stop it, so this does.
 tasks.register('assertNoUnrelocatedAsm') {
     description = 'Fails if any compiled class references org.objectweb.asm instead of org.pitest.reloc.asm.'
     group = 'verification'
-    def dirs = subprojects.collect { it.layout.buildDirectory.dir('classes/java/main') }
+    def dir = layout.buildDirectory.dir('classes/java/main')
     doLast {
         def offenders = []
-        dirs.each { d ->
-            def root = d.get().asFile
-            if (!root.exists()) return
+        def root = dir.get().asFile
+        if (root.exists()) {
             root.eachFileRecurse { f ->
                 if (f.name.endsWith('.class') && f.getText('ISO-8859-1').contains('org/objectweb/asm')) {
                     offenders << root.toPath().relativize(f.toPath()).toString()
@@ -63,10 +60,9 @@ tasks.register('checkContracts', Exec) {
     commandLine(['python3', 'scripts/check_contract.py'] + contracts.files.collect { it.path }.sort())
 }
 
-// The corpus drives PIT through its command line, with a classpath Gradle resolved. Keeping this out
-// of the subprojects means no product artifact depends on it, and no nested build has to resolve
-// a plugin from the Gradle Plugin Portal.
-repositories { mavenCentral() }   // root: only the corpus runtime resolves here
+// The corpus drives PIT through its command line, with a classpath Gradle resolved. Keeping this a
+// plain configuration on the single project means no nested build has to resolve a plugin from the
+// Gradle Plugin Portal.
 configurations { pitestRuntime { transitive = true } }
 
 dependencies {
@@ -85,10 +81,10 @@ dependencies {
 tasks.register('preparePitestRuntime', Sync) {
     description = 'Copies the PIT command-line runtime into build/pitest-runtime for corpus runs.'
     group = 'verification'
-    // Our own plugin goes in the same directory: the corpus must be able to mutate with it, and
+    // Our own plugin jar goes in the same directory: the corpus must be able to mutate with it, and
     // ServiceLoader finds it on the tool classpath like any other plugin.
     from configurations.pitestRuntime
-    from project(':pit-adapter').tasks.named('jar')
+    from tasks.named('jar')
     into layout.buildDirectory.dir('pitest-runtime')
 }
 
