@@ -431,6 +431,10 @@ corpus delta.
 | P2.5 | Environment mutants: clock, locale, charset, env | small, high signal, finds real bugs |
 | P2.6 | Declarative/annotation mutants (C10) + relocation (C4) + the applicability matrix | depends on P0.3, P0.4 |
 | P2.7 | Operator table generated from the catalogue | docs cannot drift from code |
+| P2.8 | Predicate operators: `REMOVE_PREDICATE_NEGATION`/`_AND`/`_OR`, `SWAP_PREDICATE_OR`/`_AND` | owner `java.util.function.Predicate`; picks up P2.2's `SWAP_PREDICATE` deferral |
+| P2.9 | Argument-count mutation: `VARARGS`, `ONE_LESS_PARAM` | drop the last varargs argument; swap to the one-fewer-argument overload |
+| P2.10 | Reactive operators: `REACTIVE_RETURNS`, the six `REACTIVE_*_TO_*` map swaps | owner Reactor `Flux`/`Mono` + RxJava `Observable`/`Flowable`/`Maybe`; picks up P2.2's `SWAP_MAP` deferral |
+| P2.11 | `FIELD_WRITES` — remove writes to non-static fields | Arcmutate marks it outside `EXTENDED`; setter noise handled by `excludedMethods` |
 
 **DoD:** for each family — corpus delta explained; no invalid bytecode (verifier runs in CI over
 every generated class); kill counts on both fixtures recorded; `DESIGN.md` operator table

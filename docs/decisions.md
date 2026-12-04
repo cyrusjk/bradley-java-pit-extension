@@ -31,3 +31,43 @@ noise reduction, not correctness, and erased-type equality already matches PIT's
 **Revisit when.** A second concrete operator genuinely needs generic types (a type-mutation family,
 type-aware scoping) — the shared substrate is then justified by real use, not a prediction. Until
 then the erased check stands.
+
+---
+
+## 2026-12-04 — `SWAP_ALL_MATCH` is symmetric, diverging from Arcmutate
+
+**Decision.** `SWAP_ALL_MATCH` rewrites in both directions — `allMatch` → `anyMatch` *and*
+`anyMatch` → `allMatch` — in one id. Arcmutate's operator is one-directional (`allMatch` →
+`anyMatch` only; there is no `SWAP_ANY_MATCH` in their list).
+
+**Why.** The fault model is "the wrong quantifier", which is symmetric: either direction is the same
+class of bug, and a single id reads naturally in `mutators=` and the report. Arcmutate's own
+convention is one operator per direction — evidenced by `SWAP_PREDICATE_OR`/`_AND` (the two
+directions of the same pair) and the six `REACTIVE_*_TO_*` operators (all six directions of the
+three-way map swap) — so faithful alignment would split this into two ids.
+
+**The alternative that lost.** One-directional `allMatch` → `anyMatch`, matching Arcmutate exactly.
+
+**Cost of diverging.** A user porting Arcmutate config that expects only `allMatch` → `anyMatch`
+also gets `anyMatch` → `allMatch` — one extra mutant, same fault model, negligible noise.
+
+**Revisit when.** Faithfulness to Arcmutate's exact mutant set becomes a requirement (parity testing
+or drop-in migration) — then split into two ids.
+
+---
+
+## 2026-12-04 — Operator names are scope-honest, not Arcmutate-aligned
+
+**Decision.** Operator ids carry a scope qualifier — `REMOVE_STREAM_FILTER`, not `REMOVE_FILTER` —
+and the builder operator keeps an action prefix — `REMOVE_CHAINED_CALL`, not `CHAINED_CALLS`.
+
+**Why.** The name states the current scope honestly. Arcmutate's `REMOVE_FILTER` covers `Stream`
+*and* `Flux`/`Mono`/`Observable`/`Flowable`/`Maybe`; ours mutates only `Stream`, so naming it
+`REMOVE_FILTER` would claim reactive coverage it does not have. `CHAINED_CALLS` names the pattern,
+not the action, and the action verb is what our other removal ids share.
+
+**The alternative that lost.** Align to Arcmutate's names now.
+
+**Revisit when.** Reactive owners land — then `REMOVE_STREAM_*` → `REMOVE_*` is one mechanical
+rename (the scope qualifier becomes false), and the `bradley.` namespace already prevents collision
+with Arcmutate's ids.
