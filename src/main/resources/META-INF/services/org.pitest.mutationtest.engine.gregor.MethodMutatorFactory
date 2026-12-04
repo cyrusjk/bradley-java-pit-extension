@@ -11,3 +11,8 @@ bradley.pit.SwapParamsMutator
 bradley.pit.SwapAllMatchMutator
 bradley.pit.RemoveChainedCallMutator
 bradley.pit.StrictRemoveChainedCallMutator
+bradley.pit.ExtremeVoidMutator
+bradley.pit.ExtremeBooleanMutator
+bradley.pit.ExtremeZeroMutator
+bradley.pit.ExtremeEmptyMutator
+bradley.pit.ExtremeNullMutator
