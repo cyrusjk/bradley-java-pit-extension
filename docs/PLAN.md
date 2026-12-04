@@ -59,7 +59,7 @@ from. Ordered by trust:
    written before the code existed.
 2. **Behavioural tests derived from that spec table**, not from observing the implementation.
 3. **Unit tests on the mechanism's contract**, stated independently of the implementation
-   ("`FilterMutatorBase.push` then `pop` on an empty stack returns empty, not throws").
+   ("`RemoveStreamStageBase.push` then `pop` on an empty stack returns empty, not throws").
 4. **Property tests** wherever the artefact is structural: a rewrite must either verify or be
    rejected — never pass and produce a broken class.
 5. **Dogfood.** The tool runs on its own suite; its surviving mutants are the test gaps.
@@ -365,7 +365,7 @@ pattern would be speculative code with one caller.
 
 **P1.3 — shipped, then superseded.** `core` carries `FrameModel` and `TypeHierarchy`, but the operator
 does not use them. `FrameModel` models straight-line code only and explicitly defers control-flow
-joins to "the adapter's problem" — then the adapter (`FilterMutatorBase` in `src/main/java`) needed join
+joins to "the adapter's problem" — then the adapter (`RemoveStreamStageBase` in `src/main/java`) needed join
 handling and built its own char-based depth+shape simulation. Net result today: **two frame models,
 and the `core` one is orphaned** (referenced only by its own tests). ASM's `Analyzer` and
 `CheckClassAdapter` are **not shipped** in PIT's relocated jar (`org.pitest.reloc.asm.tree.analysis`
@@ -395,7 +395,7 @@ self-referential.
 
 **Resolved for G2 — delete.** The `core` substrate (`FrameModel`, `TypeHierarchy`) and `api`'s
 `TypeRef`/`Site` were dead code, and under the YAGNI directive (now §2.3) dead code is debt to delete,
-not an asset to keep. They are removed: the operators keep their `FilterMutatorBase` simulation in `src/main/java`, the `assertNoPitDependency` guard goes with the module it guarded, and a shared substrate
+not an asset to keep. They are removed: the operators keep their `RemoveStreamStageBase` simulation in `src/main/java`, the `assertNoPitDependency` guard goes with the module it guarded, and a shared substrate
 will be extracted only when a second operator family shows the common shape. No PIT-free layering is
 required — this is an enhancement to PIT and is coupled to its SPI by design.
 
@@ -530,7 +530,7 @@ repo.
 The phases are ordered by dependency, not by appeal. Stated as edges, because a roadmap bar chart
 hides an inversion:
 
-- **The single frame model gates the operators.** `FilterMutatorBase` (C2's stack simulation, in the
+- **The single frame model gates the operators.** `RemoveStreamStageBase` (C2's stack simulation, in the
   root `src/main/java`) has no dependencies and every operator uses it. It already exists, so P2's
   operator families build on it rather than waiting for it.
 - **Checks gate the first feature.** P1.5 (the first operator) is graded by the scripts from P1.7,

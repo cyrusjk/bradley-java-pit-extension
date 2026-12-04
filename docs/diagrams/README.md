@@ -7,14 +7,14 @@ whether to redraw or just relink.
 
 | Diagram | Depicts | Invalidated by |
 |---|---|---|
-| [`modules.svg`](modules.svg) | the flat structure: a single-module project (the operators in root `src/main/java`), `corpus/` as a fixtures directory (not a Gradle module), and the PIT boundary. Claims: there is exactly one frame model (`FilterMutatorBase`); exactly one buffering id per run. | a second operator family; a `cli` command existing (re-adds a module); re-extracting a shared substrate |
+| [`modules.svg`](modules.svg) | the flat structure: a single-module project (the operators in root `src/main/java`), `corpus/` as a fixtures directory (not a Gradle module), and the PIT boundary. Claims: there is exactly one frame model (`RemoveStreamStageBase`); exactly one buffering id per run. | a second operator family; a `cli` command existing (re-adds a module); re-extracting a shared substrate |
 
 Claims, restated in prose so they survive the picture:
 
 - The project is a flat single-module `java-library` build — `settings.gradle` includes nothing, and
   the operators (`RemoveStreamFilterMutator`, `StrictRemoveStreamFilterMutator`) implement
   `MethodMutatorFactory`, discovered by PIT through a services file.
-- There is one frame model, `FilterMutatorBase`, a hand-rolled depth+shape stack simulation that
+- There is one frame model, `RemoveStreamStageBase`, a hand-rolled depth+shape stack simulation that
   handles control-flow joins.
 - `api` (`Site`, `TypeRef`), `core` (`FrameModel`, `TypeHierarchy`) and `cli` were deleted as
   speculative — nothing depended on them; `pit-adapter` was dissolved into the root source tree.

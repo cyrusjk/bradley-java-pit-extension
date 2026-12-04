@@ -114,7 +114,7 @@ source-level type shadow of the operand stack, including generic signatures. Era
 insufficient for argument swapping (`List<A>, List<B>` erase to `List, List`) and for
 self-typed builders.
 
-Implementation (as shipped in P1.5): the operative model is `FilterMutatorBase` in the root
+Implementation (as shipped in P1.5): the operative model is `RemoveStreamStageBase` in the root
 `src/main/java` — a
 hand-rolled simulation over the buffered method that tracks operand-stack **depth and erased shape**
 (character kinds: `I`, `J`, `F`, `D`, `R`) per instruction, and records the stack at each jump target
