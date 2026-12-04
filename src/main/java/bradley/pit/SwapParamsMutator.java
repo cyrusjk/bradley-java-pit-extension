@@ -10,8 +10,8 @@ import org.pitest.mutationtest.engine.gregor.MutationContext;
 import org.pitest.reloc.asm.MethodVisitor;
 
 /**
- * Skeleton for the {@code SWAP_PARAMS} operator — signature only, body unimplemented. This is the
- * shape a blind test author compiles against; the real body is written after the tests exist.
+ * {@code SWAP_PARAMS}: the last two arguments of a method call exchange values, when they share an
+ * erased type and are not the same parameter. Owner-agnostic — any static or instance call.
  *
  * <p>Contract: {@code docs/contracts/P2.2.md}.
  */
@@ -22,7 +22,7 @@ public final class SwapParamsMutator implements MethodMutatorFactory {
     @Override
     public MethodVisitor create(final MutationContext context, final MethodInfo methodInfo,
             final MethodVisitor methodVisitor) {
-        throw new UnsupportedOperationException("not implemented");
+        return new SwapParamsBase(this, context, methodInfo, methodVisitor);
     }
 
     @Override

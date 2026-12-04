@@ -7,3 +7,5 @@ bradley.pit.RemoveStreamLimitMutator
 bradley.pit.StrictRemoveStreamLimitMutator
 bradley.pit.RemoveStreamSkipMutator
 bradley.pit.StrictRemoveStreamSkipMutator
+bradley.pit.SwapParamsMutator
+bradley.pit.SwapAllMatchMutator
