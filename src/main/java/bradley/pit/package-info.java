@@ -8,4 +8,5 @@
  * <p>Everything here is an adapter: it maps PIT's visitor callbacks onto {@code bradley.api}
  * values, and it compiles against {@code org.pitest.reloc.asm}, never {@code org.pitest.reloc.asm}.
  */
+@org.jspecify.annotations.NullMarked
 package bradley.pit;
