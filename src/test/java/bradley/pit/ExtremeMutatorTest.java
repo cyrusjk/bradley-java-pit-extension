@@ -233,11 +233,11 @@ class ExtremeMutatorTest {
 
         final Object maybe = call(mutantClassFor(EMPTY, X14Fixture.class, "maybe"), "maybe");
         assertNotNull(maybe, "a Maybe mutant must be Maybe.empty(), not null");
-        assertNull(((Maybe<?>) maybe).blockingGet(), "the empty Maybe emits nothing");
+        assertTrue(((Maybe<?>) maybe).isEmpty().blockingGet(), "the empty Maybe emits nothing");
 
         final Object flowable = call(mutantClassFor(EMPTY, X14Fixture.class, "flowable"), "flowable");
         assertNotNull(flowable, "a Flowable mutant must be Flowable.empty(), not null");
-        assertNull(((Flowable<?>) flowable).blockingLast(), "the empty Flowable emits nothing");
+        assertTrue(((Flowable<?>) flowable).isEmpty().blockingGet(), "the empty Flowable emits nothing");
     }
 
     @Test
