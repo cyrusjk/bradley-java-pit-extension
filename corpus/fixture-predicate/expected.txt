@@ -1,0 +1,6 @@
+KILLED	pred.Combine.both	20	bradley.REMOVE_PREDICATE_AND	removed a Predicate.and clause
+KILLED	pred.Combine.both	20	bradley.SWAP_PREDICATE_AND	swapped Predicate.and for Predicate.or
+KILLED	pred.Combine.either	24	bradley.REMOVE_PREDICATE_OR	removed a Predicate.or clause
+KILLED	pred.Combine.either	24	bradley.SWAP_PREDICATE_OR	swapped Predicate.or for Predicate.and
+KILLED	pred.Combine.negated	12	bradley.REMOVE_PREDICATE_NEGATION	removed Predicate.negate()
+KILLED	pred.Combine.staticallyNot	16	bradley.REMOVE_PREDICATE_NEGATION	removed Predicate.not()
