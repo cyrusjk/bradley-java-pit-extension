@@ -35,6 +35,8 @@ import bradley.pit.stream.StrictRemoveStreamSkipMutator;
 import bradley.pit.stream.StrictRemoveStreamSortedMutator;
 import bradley.pit.swap.SwapAllMatchMutator;
 import bradley.pit.swap.SwapParamsMutator;
+import bradley.pit.vararg.AddLastVarargMutator;
+import bradley.pit.vararg.RemoveLastVarargMutator;
 
 /** The Surface section of the contract, and nothing else: how PIT finds the mutator, and its name. */
 class MutatorSurfaceTest {
@@ -79,6 +81,7 @@ class MutatorSurfaceTest {
                 CharsetIso88591Mutator.ID, EnvMissingMutator.ID,
                 RemovePredicateNegationMutator.ID, RemovePredicateAndMutator.ID,
                 RemovePredicateOrMutator.ID, SwapPredicateOrMutator.ID, SwapPredicateAndMutator.ID,
+                RemoveLastVarargMutator.ID, AddLastVarargMutator.ID,
         };
         assertEquals(ids.length, listed.length, "the services file must list every removal id");
         for (int i = 0; i < listed.length; i++) {

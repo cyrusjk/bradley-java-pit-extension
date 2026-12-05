@@ -26,3 +26,5 @@ bradley.pit.predicate.RemovePredicateAndMutator
 bradley.pit.predicate.RemovePredicateOrMutator
 bradley.pit.predicate.SwapPredicateOrMutator
 bradley.pit.predicate.SwapPredicateAndMutator
+bradley.pit.vararg.RemoveLastVarargMutator
+bradley.pit.vararg.AddLastVarargMutator
