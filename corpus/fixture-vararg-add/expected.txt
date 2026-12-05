@@ -1,0 +1,3 @@
+KILLED	varg.Tally.explicit	18	bradley.ADD_LAST_VARARG	added a copy of the last varargs argument (one more trailing element)
+KILLED	varg.Tally.ints	14	bradley.ADD_LAST_VARARG	added a copy of the last varargs argument (one more trailing element)
+KILLED	varg.Tally.strings	10	bradley.ADD_LAST_VARARG	added a copy of the last varargs argument (one more trailing element)

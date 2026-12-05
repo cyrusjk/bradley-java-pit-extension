@@ -1,0 +1,3 @@
+KILLED	varg.Tally.explicit	18	bradley.REMOVE_LAST_VARARG	dropped the last varargs argument (last element of the trailing array)
+KILLED	varg.Tally.ints	14	bradley.REMOVE_LAST_VARARG	dropped the last varargs argument (last element of the trailing array)
+KILLED	varg.Tally.strings	10	bradley.REMOVE_LAST_VARARG	dropped the last varargs argument (last element of the trailing array)

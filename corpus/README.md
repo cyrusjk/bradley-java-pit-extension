@@ -90,3 +90,8 @@ to delete the argument expression, `SWAP_PARAMS` to compare the two argument exp
 The family alias `bradley.REMOVE_STREAM_STAGE` therefore selects only the swap forms (which stream and
 chain); the `_STRICT` forms are individually selectable but cannot share a run. `SWAP_PARAMS` is the
 same: selectable alone, not alongside another buffering operator.
+
+The argument-count operators (`REMOVE_LAST_VARARG`, `ADD_LAST_VARARG`) also buffer, so they are two
+fixtures — `fixture-vararg-remove` and `fixture-vararg-add`, one id each — rather than one shared
+fixture. Each baseline is three KILLED mutants (reference varargs, primitive varargs, an explicit
+trailing array literal) with the scalar and by-reference noise sites absent.
