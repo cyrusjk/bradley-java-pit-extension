@@ -725,16 +725,31 @@ Ordered by how much downstream design depends on the answer.
    custom `TestPlugin`? Decides whether `@Scenario` is cheap or expensive. **Prototype first.**
 2. **Frame model vs generics.** Wildcards, self-typed builders, `invokedynamic` /
    `StringConcatFactory`. Where argument-swapping and builder-chain operators will break.
-3. **Annotation survival through `ClassByteArraySource`.** Runtime-visible annotations survive;
-   `CLASS`-retained, `TYPE_USE` and type annotations need the right `ClassReader` flags, and
-   Kotlin/records have their own quirks. Decides whether the classifier reads annotations at
-   mutation time or needs a separate source scan — and therefore how cheap relocation is.
+3. **Annotation survival through `ClassByteArraySource` — RESOLVED (P0.3, 2026-12-05).**
+   Observed, not expected: `ClassPathByteArraySource.getBytes` returns the raw `.class` bytes
+   unchanged; `GregorMutater` reads them with `new ClassReader(bytes)` (no skip flags) +
+   `EXPAND_FRAMES`, so invisible (CLASS-retained) and type annotations are in the traversal.
+   `MutatingClassVisitor.visitAnnotation(desc, visible)` forwards class-level annotations to
+   mutators through `skipAnnotation`/`createForAnnotation` with the `visible` flag intact, fields
+   through `createForField`, methods through the wrapped method visitor. **`TYPE_USE`/type
+   annotations are the gap**: `MutatingClassVisitor` has no `visitTypeAnnotation` override, so they
+   pass through to the writer and are never offered to a mutator. Command: `javap -v` on a fixture
+   shows `RuntimeVisible/InvisibleAnnotations` and `RuntimeVisible/InvisibleTypeAnnotations` all
+   present in the bytes. **Decision:** CLASS-retained declarative annotations (class/method/field)
+   are readable at mutation time; `TYPE_USE`-targeted relocation needs a custom `ClassVisitor` or a
+   separate source scan, so `TYPE_USE` is not a cheap mutation-time read.
 4. **Memory cost of project-scoped interception** on a large codebase. If the whole project's
    mutant list is materialised, subsumption and scope filtering may need to stream.
-5. **Registering a mutation with no instruction.** If the API cannot express "annotation
-   removed", annotation mutants must attach to the enclosing element's first line, and reported
-   positions will not match the annotation. Decide whether that is acceptable or whether a
-   separate reporting channel is needed.
+5. **Registering a mutation with no instruction — RESOLVED (P0.4, 2026-12-05).**
+   `registerMutation` never requires an instruction: it captures the current `instructionIndex`
+   (0 before any instruction) and `lastLineNumber` (last line registered). At class level,
+   `NoMethodContext.registerMutation` hardcodes **line 0, block 1** and takes a caller-built
+   `MutationIdentifier` (no instruction counter). At method level, annotations arrive before
+   `visitCode`, so `instructionIndex` and `lastLineNumber` are both still 0 there too. Observed
+   against PIT 1.30.2 `MethodMutationContext`/`NoMethodContext` source. **Decision:** a mutation
+   *can* be registered with no instruction, but the reported position is line 0 / instruction 0 —
+   not honest. Annotation mutants must attach to the enclosing element's first line (register the
+   line explicitly) or accept line-0 attribution; line-0 is rejected as a silent-wrongness risk.
 6. **History growth** against a real monorepo: delta encoding versus retention policy.
 7. **PIT SPI drift** between 1.22 and 1.30. A plugin claiming "1.22+" that silently misbehaves is
    worse than one pinning 1.30.
