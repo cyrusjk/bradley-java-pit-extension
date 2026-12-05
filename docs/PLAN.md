@@ -429,7 +429,7 @@ corpus delta.
 | P2.3 | Construction: `ASSEMBLE`/builder chains | restricted to return-type == owner-type, which is a correctness condition |
 | P2.4 | Extreme mutation (C6) with the constant lattice | also the screening tier |
 | P2.5 | Environment mutants: clock, locale, charset, env | small, high signal, finds real bugs |
-| P2.6 | Declarative/annotation mutants (C10) + relocation (C4) + the applicability matrix | depends on P0.3, P0.4 |
+| P2.6 | ~~Declarative/annotation mutants (C10) + relocation (C4) + the applicability matrix~~ | **dropped 2026-12-05** — reader-not-in-test, batch-not-per-annotation; see `contracts/P2.6.md` |
 | P2.7 | Operator table generated from the catalogue | docs cannot drift from code |
 | P2.8 | Predicate operators: `REMOVE_PREDICATE_NEGATION`/`_AND`/`_OR`, `SWAP_PREDICATE_OR`/`_AND` | owner `java.util.function.Predicate`; picks up P2.2's `SWAP_PREDICATE` deferral |
 | P2.9 | Argument-count mutation: `VARARGS`, `ONE_LESS_PARAM` | drop the last varargs argument; swap to the one-fewer-argument overload |
@@ -539,10 +539,10 @@ hides an inversion:
   operator families build on it rather than waiting for it.
 - **Checks gate the first feature.** P1.5 (the first operator) is graded by the scripts from P1.7,
   so **P1.7 comes before P1.5** — corrected here; the table order was wrong.
-- **Spikes gate the expensive families.** P2.6 (annotation mutants, relocation) depends on P0.3 and
-  P0.4; P2.8 (resilience) depends on P0.6. A spike that fails deletes a work item rather
-  than delaying it — that is its purpose. Phase 0's six spike answers are not yet recorded
-  (`DESIGN.md §11` still lists them as unknowns), so these families are blocked until the spikes run.
+- **Spikes gate the expensive families.** P0.6 (resilience) is the remaining gate; P0.3/P0.4 ran and
+  their answers did *not* unblock P2.6 — the item was dropped on its own merits after the spikes
+  answered (see `contracts/P2.6.md`). A spike that fails deletes a work item rather than delaying it —
+  that is its purpose.
 - **Identity gates the lie-detection.** P3.1 (C3 identity) gates P4 (history keys), P5.1 (change
   scope) and P6 (reuse). It is why it comes before any reporting: a report keyed on an unstable
   identity is worse than no report.

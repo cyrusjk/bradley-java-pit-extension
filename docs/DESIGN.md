@@ -295,7 +295,12 @@ Cost is dominated by JVM start and framework initialisation per test, not by tes
   appear. Highest maintenance risk on the list; C7+C8 deliver most of the per-PR speedup for
   far less.
 
-### C10 — Declarative surfaces
+### C10 — Declarative surfaces — REJECTED (2026-12-05)
+
+Dropped as a mutation-operator family: annotation mutants are observable only when a test exercises
+the *reader*, not when it covers the annotated element, and container-read annotations are verified in
+batch (boot once) rather than per annotation. Full rationale in `contracts/P2.6.md`. Kept here as a
+record; the separate "annotation testing framework" idea is parked in §8.
 
 In annotation-driven code, behaviour is declared rather than executed: validation constraints,
 authorisation, response status, serialisation, persistence mapping, transaction boundaries,
@@ -603,7 +608,8 @@ persisted.
    this module detects CWE-89-shaped defects", which is a compliance artifact rather than a
    test metric. Pure mapping on top of C1.
 8. **Bean-wiring mutants** (`@Bean` dropped, wrong `@Qualifier`, `@Primary` toggled, prefix
-   renamed, `@Order` changed). Tests the wiring contract unit tests structurally miss.
+   renamed, `@Order` changed) — **dropped with C10/P2.6 (2026-12-05)**: same reader-not-in-test,
+   batch-not-per-annotation problem; kept here as a record of the domain.
 
 **C — identity and scale**
 
@@ -632,6 +638,15 @@ persisted.
 15. **Mutant → suggested test** (LLM, opt-in): the delta signature makes the prompt precise
     ("this mutant removed the filter on line 42; the test must distinguish a stream containing
     a non-matching element"). Never auto-committed.
+
+**F — parked: separate annotation testing framework (2026-12-05)**
+
+16. **Annotation consumer/reachability analysis as its own tool.** Independent of PIT: trace who
+    reads each annotation (constant-pool reverse-dependency scan — reference as a `Class` literal vs
+    an annotation `type_index`), test whether that reader is reachable from the suite, and report
+    *declared-behaviour coverage* classified by level (unit gap / integration-only / dead
+    declaration). The analysis half of the dropped C10/P2.6 domain, but producing findings, not
+    mutants — and it is a static-analysis tool, not a mutation plugin. Parked, not scheduled.
 
 ---
 
