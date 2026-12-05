@@ -71,3 +71,27 @@ not the action, and the action verb is what our other removal ids share.
 **Revisit when.** Reactive owners land — then `REMOVE_STREAM_*` → `REMOVE_*` is one mechanical
 rename (the scope qualifier becomes false), and the `bradley.` namespace already prevents collision
 with Arcmutate's ids.
+
+---
+
+## 2026-12-05 — Arcmutate is a catalogue, not a spec; the goal is better, not parity
+
+**Decision.** This project is a new, independent rendering of a natural extension to PITest, not a
+re-implementation of Arcmutate. Arcmutate's public operator list is used as a *catalogue* — the best
+inventory of "what mutation operators exist for modern Java", so the coverage checklist — not a
+specification to match. Operator names need only be semantically useful, never Arcmutate-aligned. The
+bar is to be **better**: additional, useful, comprehensive mutations, and better outputs (reporting
+and analyses, a later phase).
+
+**Why.** Matching Arcmutate name-for-name and feature-for-feature caps the project at parity and
+couples our ids to a vendor's naming, when the value is in being *more* comprehensive (mutation
+domains Arcmutate doesn't touch — environment, resilience — plus richer operators in the domains it
+does) and in outputs it doesn't produce.
+
+**The alternative that lost.** Treat Arcmutate as the spec: match its operator set, names and
+semantics as closely as the clean-room constraint allows, diverging only where forced.
+
+**Consequence.** Earlier decisions framed divergence as a *cost with a revisit trigger* ("revisit
+when faithfulness becomes a requirement") — those triggers are now moot, divergence is the default.
+Environment mutants (P2.5) are a domain Arcmutate has no operators in: that is now a feature (the
+"comprehensive" goal), not a grounding gap.
