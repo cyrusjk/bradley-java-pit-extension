@@ -121,6 +121,35 @@ class VarargMutatorSharedTest extends VarargMutatorHarness {
             assertEveryMutantVerifies(fixture, ADD);
         }
     }
+
+    @Test
+    void anUpCastWrappedArrayLiteralIsStillMatched() throws Exception {
+        // spec: P2.9#O16 — a checkcast between the array and the call (an explicit up-cast) is
+        // tolerated: the mutation applies to the array literal, the cast is left in place.
+        final int baseline = (Integer) call(UpCastFixture.class, "run");
+        assertEquals(2, baseline, "the unmutated fixture forwards two elements through the cast");
+
+        final List<MutationDetails> removed = mutantsOf(UpCastFixture.class, REMOVE);
+        assertEquals(1, removed.size(), "O16: expected one REMOVE mutant, got: " + removed);
+        assertEquals(1,
+                (Integer) call(mutantClass(UpCastFixture.class, only(removed), REMOVE), "run"),
+                "REMOVE drops the last element through the cast");
+
+        final List<MutationDetails> added = mutantsOf(UpCastFixture.class, ADD);
+        assertEquals(1, added.size(), "O16: expected one ADD mutant, got: " + added);
+        assertEquals(3,
+                (Integer) call(mutantClass(UpCastFixture.class, only(added), ADD), "run"),
+                "ADD duplicates the last element through the cast");
+    }
+
+    @Test
+    void aNestedArrayElementYieldsNoMutant() throws Exception {
+        // spec: P2.9 non-goal — a nested inline array as an element value is a nested inline
+        // construction and out of scope; it yields a diagnostic, not a mutant.
+        final List<MutationDetails> found = mutantsOf(NestedArrayElementFixture.class, REMOVE, ADD);
+        assertEquals(0, found.size(),
+                "a nested array element is out of scope, so no mutant, got: " + found);
+    }
 }
 
 final class ExplicitArrayLiteralFixture {
@@ -250,5 +279,33 @@ final class InterfaceDispatchFixture {
     static int run() {
         final VarargSink sink = new VarargSinkImpl();
         return sink.count("a", "b");
+    }
+}
+
+final class UpCastFixture {
+
+    private UpCastFixture() {
+    }
+
+    static int run() {
+        return sink((Object[]) new String[]{"a", "b"});
+    }
+
+    static int sink(final Object... args) {
+        return args.length;
+    }
+}
+
+final class NestedArrayElementFixture {
+
+    private NestedArrayElementFixture() {
+    }
+
+    static int run() {
+        return sink(new Object[]{"a", new int[]{1, 2, 3}});
+    }
+
+    static int sink(final Object... args) {
+        return args.length;
     }
 }

@@ -113,6 +113,9 @@ public final class VarargMutatorBase extends AbstractFrameMutator {
         }
         final List<Block> blocks = parseBlocks(arrayIdx, callIdx);
         if (blocks.isEmpty()) {
+            if (hasNestedArray(arrayIdx, callIdx)) {
+                diagnostic("a nested inline array element is not this operator");
+            }
             return null;
         }
         if (blocks.size() != n) {
@@ -120,7 +123,7 @@ public final class VarargMutatorBase extends AbstractFrameMutator {
             return null;
         }
         final Block last = blocks.get(blocks.size() - 1);
-        if (nextInstruction(last.storeIdx, callIdx + 1) != callIdx) {
+        if (!onlyChecksBetween(last.storeIdx, callIdx)) {
             return null;
         }
         return new Site(lenIdx, direction == Direction.REMOVE ? n - 1 : n + 1, n, last);
@@ -134,6 +137,9 @@ public final class VarargMutatorBase extends AbstractFrameMutator {
             i = nextInstruction(i, callIdx);
             if (i < 0) {
                 break;
+            }
+            if (isCheckCast(events.get(i))) {
+                break;  // an up-cast before the call ends the store blocks (O16)
             }
             if (!isDup(events.get(i)) || events.get(i).depthBefore != base) {
                 return new ArrayList<>();
@@ -318,6 +324,29 @@ public final class VarargMutatorBase extends AbstractFrameMutator {
         for (int i = from + 1; i < to; i++) {
             final Label label = events.get(i).label;
             if (label != null && (jumpTargets.contains(label) || handlers.contains(label))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean onlyChecksBetween(final int from, final int to) {
+        for (int i = from + 1; i < to; i++) {
+            final Ev ev = events.get(i);
+            if (isInstruction(ev) && !isCheckCast(ev)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean isCheckCast(final Ev ev) {
+        return ev.sig.startsWith("T" + Opcodes.CHECKCAST + ":");
+    }
+
+    private boolean hasNestedArray(final int from, final int to) {
+        for (int i = from + 1; i < to; i++) {
+            if (isArrayNew(events.get(i))) {
                 return true;
             }
         }
