@@ -204,7 +204,8 @@ final class ChainRemovalRow9Fixture {
         final Predicate<Integer> a = i -> i > 0;
         final Predicate<Integer> b = i -> i < 0;
         final Predicate<Integer> c = i -> i % 2 == 0;
-        return List.of(a.and(b).or(c).test(5), a.and(b).or(c).test(4));
+        final Predicate<Integer> chained = a.and(b).or(c);
+        return List.of(chained.test(5), chained.test(4));
     }
 }
 

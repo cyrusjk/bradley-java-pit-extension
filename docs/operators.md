@@ -18,6 +18,9 @@ hand — run {@code ./gradlew generateOperatorTable}. `Operator` is the key for
 | `bradley.LOCALE_TURKISH` | env | replaced the default locale with Turkish (tr_TR) |
 | `bradley.REMOVE_CHAINED_CALL` | chain | removed a chained method call |
 | `bradley.REMOVE_CHAINED_CALL_STRICT` | chain | removed a chained method call and its argument |
+| `bradley.REMOVE_PREDICATE_AND` | predicate | removed a Predicate.and clause (the right operand no longer applies) |
+| `bradley.REMOVE_PREDICATE_NEGATION` | predicate | removed the Predicate negation (negate()/not()) |
+| `bradley.REMOVE_PREDICATE_OR` | predicate | removed a Predicate.or clause (the right operand no longer applies) |
 | `bradley.REMOVE_STREAM_DISTINCT` | stream | removed the Stream.distinct stage |
 | `bradley.REMOVE_STREAM_FILTER` | stream | removed the Stream.filter stage |
 | `bradley.REMOVE_STREAM_FILTER_STRICT` | stream | removed the Stream.filter stage and its argument |
@@ -29,3 +32,5 @@ hand — run {@code ./gradlew generateOperatorTable}. `Operator` is the key for
 | `bradley.REMOVE_STREAM_SORTED_STRICT` | stream | removed the Stream.sorted stage and its argument |
 | `bradley.SWAP_ALL_MATCH` | swap | swapped Stream.allMatch with anyMatch |
 | `bradley.SWAP_PARAMS` | swap | swapped the order of the last two arguments |
+| `bradley.SWAP_PREDICATE_AND` | predicate | swapped Predicate.and for Predicate.or |
+| `bradley.SWAP_PREDICATE_OR` | predicate | swapped Predicate.or for Predicate.and |

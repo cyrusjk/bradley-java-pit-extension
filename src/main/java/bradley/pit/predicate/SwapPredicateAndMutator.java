@@ -4,10 +4,12 @@
  */
 package bradley.pit.predicate;
 
+import org.pitest.mutationtest.engine.MutationIdentifier;
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
 import org.pitest.mutationtest.engine.gregor.MutationContext;
 import org.pitest.reloc.asm.MethodVisitor;
+import org.pitest.reloc.asm.Opcodes;
 
 /**
  * {@code Predicate.and(x)} rewritten to {@code Predicate.or(x)}: the receiver and argument are
@@ -17,10 +19,13 @@ public final class SwapPredicateAndMutator implements MethodMutatorFactory {
 
     public static final String ID = "bradley.SWAP_PREDICATE_AND";
 
+    private static final String OWNER = "java/util/function/Predicate";
+    private static final String DESC = "(Ljava/util/function/Predicate;)Ljava/util/function/Predicate;";
+
     @Override
     public MethodVisitor create(final MutationContext context, final MethodInfo methodInfo,
             final MethodVisitor methodVisitor) {
-        throw new UnsupportedOperationException("P2.8 skeleton — implemented at S5");
+        return new SwapVisitor(this, context, "and", "or", methodVisitor);
     }
 
     @Override
@@ -36,5 +41,40 @@ public final class SwapPredicateAndMutator implements MethodMutatorFactory {
     @Override
     public String description() {
         return "swapped Predicate.and for Predicate.or";
+    }
+
+    /** Rewrites {@code from} to {@code to} at every matched interface call site; frame-neutral. */
+    private static final class SwapVisitor extends MethodVisitor {
+
+        private final MethodMutatorFactory factory;
+        private final MutationContext context;
+        private final String from;
+        private final String to;
+
+        SwapVisitor(final MethodMutatorFactory factory, final MutationContext context,
+                final String from, final String to, final MethodVisitor delegate) {
+            super(Opcodes.ASM9, delegate);
+            this.factory = factory;
+            this.context = context;
+            this.from = from;
+            this.to = to;
+        }
+
+        @Override
+        public void visitMethodInsn(final int opcode, final String owner, final String name,
+                final String desc, final boolean itf) {
+            if (opcode == Opcodes.INVOKEINTERFACE && itf && OWNER.equals(owner)
+                    && from.equals(name) && DESC.equals(desc)) {
+                final MutationIdentifier id = context.registerMutation(factory,
+                        "swapped Predicate." + from + " for Predicate." + to);
+                if (context.shouldMutate(id)) {
+                    super.visitMethodInsn(opcode, owner, to, desc, itf);
+                } else {
+                    super.visitMethodInsn(opcode, owner, name, desc, itf);
+                }
+            } else {
+                super.visitMethodInsn(opcode, owner, name, desc, itf);
+            }
+        }
     }
 }

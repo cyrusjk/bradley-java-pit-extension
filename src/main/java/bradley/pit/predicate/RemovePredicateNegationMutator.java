@@ -4,10 +4,13 @@
  */
 package bradley.pit.predicate;
 
+import org.jspecify.annotations.Nullable;
+import org.pitest.mutationtest.engine.MutationIdentifier;
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
 import org.pitest.mutationtest.engine.gregor.MutationContext;
 import org.pitest.reloc.asm.MethodVisitor;
+import org.pitest.reloc.asm.Opcodes;
 
 /**
  * {@code Predicate.negate()} and {@code Predicate.not(x)}: the negation is removed, so the receiver
@@ -18,10 +21,14 @@ public final class RemovePredicateNegationMutator implements MethodMutatorFactor
 
     public static final String ID = "bradley.REMOVE_PREDICATE_NEGATION";
 
+    private static final String OWNER = "java/util/function/Predicate";
+    private static final String NEGATE_DESC = "()Ljava/util/function/Predicate;";
+    private static final String NOT_DESC = "(Ljava/util/function/Predicate;)Ljava/util/function/Predicate;";
+
     @Override
     public MethodVisitor create(final MutationContext context, final MethodInfo methodInfo,
             final MethodVisitor methodVisitor) {
-        throw new UnsupportedOperationException("P2.8 skeleton — implemented at S5");
+        return new NegationVisitor(this, context, methodVisitor);
     }
 
     @Override
@@ -37,5 +44,53 @@ public final class RemovePredicateNegationMutator implements MethodMutatorFactor
     @Override
     public String description() {
         return "removed the Predicate negation (negate()/not())";
+    }
+
+    /**
+     * Deletes the matched call and emits nothing: both forms are 1-in-1-out, so the receiver (for
+     * {@code negate()}) or the argument (for {@code not(x)}) is already the result and the frame is
+     * unchanged. The static {@code not} must not be popped — its argument is the result.
+     */
+    private static final class NegationVisitor extends MethodVisitor {
+
+        private final MethodMutatorFactory factory;
+        private final MutationContext context;
+
+        NegationVisitor(final MethodMutatorFactory factory, final MutationContext context,
+                final MethodVisitor delegate) {
+            super(Opcodes.ASM9, delegate);
+            this.factory = factory;
+            this.context = context;
+        }
+
+        @Override
+        public void visitMethodInsn(final int opcode, final String owner, final String name,
+                final String desc, final boolean itf) {
+            final String form = form(opcode, owner, name, desc, itf);
+            if (null == form) {
+                super.visitMethodInsn(opcode, owner, name, desc, itf);
+                return;
+            }
+            final MutationIdentifier id = context.registerMutation(factory, "removed " + form);
+            if (!context.shouldMutate(id)) {
+                super.visitMethodInsn(opcode, owner, name, desc, itf);
+            }
+            // else: emit nothing — the receiver/argument already holds the un-negated result.
+        }
+
+        @Nullable
+        private static String form(final int opcode, final String owner, final String name,
+                final String desc, final boolean itf) {
+            if (!OWNER.equals(owner) || !itf) {
+                return null;
+            }
+            if (opcode == Opcodes.INVOKEINTERFACE && "negate".equals(name) && NEGATE_DESC.equals(desc)) {
+                return "Predicate.negate()";
+            }
+            if (opcode == Opcodes.INVOKESTATIC && "not".equals(name) && NOT_DESC.equals(desc)) {
+                return "Predicate.not()";
+            }
+            return null;
+        }
     }
 }
