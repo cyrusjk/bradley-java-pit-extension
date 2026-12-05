@@ -33,6 +33,7 @@ hand — run {@code ./gradlew generateOperatorTable}. `Operator` is the key for
 | `bradley.REMOVE_STREAM_SORTED` | stream | removed the Stream.sorted stage |
 | `bradley.REMOVE_STREAM_SORTED_STRICT` | stream | removed the Stream.sorted stage and its argument |
 | `bradley.SWAP_ALL_MATCH` | swap | swapped Stream.allMatch with anyMatch |
+| `bradley.SWAP_MAP` | reactive | swapped a reactive map combinator (concatMap/flatMap/switchMap) for another |
 | `bradley.SWAP_PARAMS` | swap | swapped the order of the last two arguments |
 | `bradley.SWAP_PREDICATE_AND` | predicate | swapped Predicate.and for Predicate.or |
 | `bradley.SWAP_PREDICATE_OR` | predicate | swapped Predicate.or for Predicate.and |
