@@ -66,7 +66,7 @@ public final class RemovePredicateNegationMutator implements MethodMutatorFactor
         @Override
         public void visitMethodInsn(final int opcode, final String owner, final String name,
                 final String desc, final boolean itf) {
-            final String form = form(opcode, owner, name, desc, itf);
+            final String form = form(opcode, owner, name, desc);
             if (null == form) {
                 super.visitMethodInsn(opcode, owner, name, desc, itf);
                 return;
@@ -80,13 +80,16 @@ public final class RemovePredicateNegationMutator implements MethodMutatorFactor
 
         @Nullable
         private static String form(final int opcode, final String owner, final String name,
-                final String desc, final boolean itf) {
-            if (!OWNER.equals(owner) || !itf) {
+                final String desc) {
+            if (!OWNER.equals(owner)) {
                 return null;
             }
             if (opcode == Opcodes.INVOKEINTERFACE && "negate".equals(name) && NEGATE_DESC.equals(desc)) {
                 return "Predicate.negate()";
             }
+            // The ASM itf flag is a constant-pool tag (InterfaceMethodref vs Methodref), not dispatch
+            // semantics: invokestatic on a static interface method is legal bytecode with either tag,
+            // so the static not() form must match regardless of itf.
             if (opcode == Opcodes.INVOKESTATIC && "not".equals(name) && NOT_DESC.equals(desc)) {
                 return "Predicate.not()";
             }
