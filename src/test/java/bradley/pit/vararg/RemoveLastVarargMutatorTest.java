@@ -86,7 +86,9 @@ class RemoveLastVarargMutatorTest extends VarargMutatorHarness {
         for (final Class<?> fixture : List.of(
                 RemoveReferenceFixture.class, RemovePrimitiveFixture.class,
                 RemoveSingleElementFixture.class, RemoveSideEffectFixture.class)) {
-            assertEveryMutantVerifies(fixture, REMOVE, ADD);
+            // one buffering mutator per run: drive each factory separately (corpus README, P1.5 A3).
+            assertEveryMutantVerifies(fixture, REMOVE);
+            assertEveryMutantVerifies(fixture, ADD);
         }
     }
 }

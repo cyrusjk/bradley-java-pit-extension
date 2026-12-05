@@ -6,6 +6,7 @@ hand — run {@code ./gradlew generateOperatorTable}. `Operator` is the key for
 
 | Operator | Family | Description |
 |---|---|---|
+| `bradley.ADD_LAST_VARARG` | vararg | added a copy of the last varargs argument (one more trailing element) |
 | `bradley.CHARSET_ASCII` | env | replaced the default charset with US-ASCII |
 | `bradley.CHARSET_ISO_8859_1` | env | replaced the default charset with ISO-8859-1 |
 | `bradley.CLOCK_EPOCH` | env | replaced the current time with the epoch |
@@ -18,6 +19,7 @@ hand — run {@code ./gradlew generateOperatorTable}. `Operator` is the key for
 | `bradley.LOCALE_TURKISH` | env | replaced the default locale with Turkish (tr_TR) |
 | `bradley.REMOVE_CHAINED_CALL` | chain | removed a chained method call |
 | `bradley.REMOVE_CHAINED_CALL_STRICT` | chain | removed a chained method call and its argument |
+| `bradley.REMOVE_LAST_VARARG` | vararg | dropped the last varargs argument (last element of the trailing array) |
 | `bradley.REMOVE_PREDICATE_AND` | predicate | removed a Predicate.and clause (the right operand no longer applies) |
 | `bradley.REMOVE_PREDICATE_NEGATION` | predicate | removed the Predicate negation (negate()/not()) |
 | `bradley.REMOVE_PREDICATE_OR` | predicate | removed a Predicate.or clause (the right operand no longer applies) |

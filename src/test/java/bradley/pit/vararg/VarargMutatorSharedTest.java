@@ -116,7 +116,9 @@ class VarargMutatorSharedTest extends VarargMutatorHarness {
                 ExplicitArrayLiteralFixture.class, ZeroTrailingFixture.class,
                 NonArrayTrailingFixture.class, PrebuiltArrayFixture.class, LargeArrayFixture.class,
                 InstanceDispatchFixture.class, InterfaceDispatchFixture.class)) {
-            assertEveryMutantVerifies(fixture, REMOVE, ADD);
+            // one buffering mutator per run: drive each factory separately (corpus README, P1.5 A3).
+            assertEveryMutantVerifies(fixture, REMOVE);
+            assertEveryMutantVerifies(fixture, ADD);
         }
     }
 }

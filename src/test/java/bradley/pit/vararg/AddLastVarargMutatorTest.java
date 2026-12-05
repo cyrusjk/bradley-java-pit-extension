@@ -69,7 +69,9 @@ class AddLastVarargMutatorTest extends VarargMutatorHarness {
         // JVM verifier when loaded; a VerifyError is an operator defect, never a test finding.
         for (final Class<?> fixture : List.of(
                 AddReferenceFixture.class, AddPrimitiveFixture.class, AddSideEffectFixture.class)) {
-            assertEveryMutantVerifies(fixture, REMOVE, ADD);
+            // one buffering mutator per run: drive each factory separately (corpus README, P1.5 A3).
+            assertEveryMutantVerifies(fixture, REMOVE);
+            assertEveryMutantVerifies(fixture, ADD);
         }
     }
 }

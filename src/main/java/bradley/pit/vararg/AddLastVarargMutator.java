@@ -8,6 +8,7 @@ import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
 import org.pitest.mutationtest.engine.gregor.MutationContext;
 import org.pitest.reloc.asm.MethodVisitor;
+import bradley.pit.frame.VarargMutatorBase;
 
 /**
  * Appends a copy of the last element of an inline trailing array literal at a call site — the
@@ -22,7 +23,8 @@ public final class AddLastVarargMutator implements MethodMutatorFactory {
     @Override
     public MethodVisitor create(final MutationContext context, final MethodInfo methodInfo,
             final MethodVisitor methodVisitor) {
-        throw new UnsupportedOperationException("P2.9 skeleton — implemented at S5");
+        return new VarargMutatorBase(this, context, methodInfo, methodVisitor,
+                VarargMutatorBase.Direction.ADD);
     }
 
     @Override
