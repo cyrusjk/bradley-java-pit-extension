@@ -134,6 +134,7 @@ final class ExtremeBody extends MethodVisitor {
 
     @Override
     public void visitInsn(final int opcode) {
+        decide();
         if (!replaced) {
             delegate.visitInsn(opcode);
         }
@@ -141,6 +142,7 @@ final class ExtremeBody extends MethodVisitor {
 
     @Override
     public void visitIntInsn(final int opcode, final int operand) {
+        decide();
         if (!replaced) {
             delegate.visitIntInsn(opcode, operand);
         }
@@ -148,6 +150,7 @@ final class ExtremeBody extends MethodVisitor {
 
     @Override
     public void visitVarInsn(final int opcode, final int varIndex) {
+        decide();
         if (!replaced) {
             delegate.visitVarInsn(opcode, varIndex);
         }
@@ -155,6 +158,7 @@ final class ExtremeBody extends MethodVisitor {
 
     @Override
     public void visitTypeInsn(final int opcode, final String type) {
+        decide();
         if (!replaced) {
             delegate.visitTypeInsn(opcode, type);
         }
@@ -163,6 +167,7 @@ final class ExtremeBody extends MethodVisitor {
     @Override
     public void visitFieldInsn(final int opcode, final String owner, final String name,
             final String descriptor) {
+        decide();
         if (!replaced) {
             delegate.visitFieldInsn(opcode, owner, name, descriptor);
         }
@@ -171,6 +176,7 @@ final class ExtremeBody extends MethodVisitor {
     @Override
     public void visitMethodInsn(final int opcode, final String owner, final String name,
             final String descriptor, final boolean isInterface) {
+        decide();
         if (!replaced) {
             delegate.visitMethodInsn(opcode, owner, name, descriptor, isInterface);
         }
@@ -180,6 +186,7 @@ final class ExtremeBody extends MethodVisitor {
     public void visitInvokeDynamicInsn(final String name, final String descriptor,
             final org.pitest.reloc.asm.Handle bootstrapMethodHandle,
             final Object... bootstrapMethodArguments) {
+        decide();
         if (!replaced) {
             delegate.visitInvokeDynamicInsn(name, descriptor, bootstrapMethodHandle, bootstrapMethodArguments);
         }
@@ -187,6 +194,7 @@ final class ExtremeBody extends MethodVisitor {
 
     @Override
     public void visitJumpInsn(final int opcode, final Label label) {
+        decide();
         if (!replaced) {
             delegate.visitJumpInsn(opcode, label);
         }
@@ -194,6 +202,7 @@ final class ExtremeBody extends MethodVisitor {
 
     @Override
     public void visitLdcInsn(final Object value) {
+        decide();
         if (!replaced) {
             delegate.visitLdcInsn(value);
         }
@@ -201,6 +210,7 @@ final class ExtremeBody extends MethodVisitor {
 
     @Override
     public void visitIincInsn(final int varIndex, final int increment) {
+        decide();
         if (!replaced) {
             delegate.visitIincInsn(varIndex, increment);
         }
@@ -209,6 +219,7 @@ final class ExtremeBody extends MethodVisitor {
     @Override
     public void visitTableSwitchInsn(final int min, final int max, final Label dflt,
             final Label... labels) {
+        decide();
         if (!replaced) {
             delegate.visitTableSwitchInsn(min, max, dflt, labels);
         }
@@ -216,6 +227,7 @@ final class ExtremeBody extends MethodVisitor {
 
     @Override
     public void visitLookupSwitchInsn(final Label dflt, final int[] keys, final Label[] labels) {
+        decide();
         if (!replaced) {
             delegate.visitLookupSwitchInsn(dflt, keys, labels);
         }
@@ -223,6 +235,7 @@ final class ExtremeBody extends MethodVisitor {
 
     @Override
     public void visitMultiANewArrayInsn(final String descriptor, final int numDimensions) {
+        decide();
         if (!replaced) {
             delegate.visitMultiANewArrayInsn(descriptor, numDimensions);
         }
@@ -231,6 +244,7 @@ final class ExtremeBody extends MethodVisitor {
     @Override
     public void visitLocalVariable(final String name, final String descriptor,
             final String signature, final Label start, final Label end, final int index) {
+        decide();
         if (!replaced) {
             delegate.visitLocalVariable(name, descriptor, signature, start, end, index);
         }

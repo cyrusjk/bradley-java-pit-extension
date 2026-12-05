@@ -33,6 +33,12 @@ import org.pitest.mutationtest.engine.gregor.GregorMutationEngine;
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
 import org.pitest.mutationtest.engine.gregor.MutationEngineConfiguration;
+import org.pitest.reloc.asm.ClassReader;
+import org.pitest.reloc.asm.ClassVisitor;
+import org.pitest.reloc.asm.ClassWriter;
+import org.pitest.reloc.asm.Label;
+import org.pitest.reloc.asm.MethodVisitor;
+import org.pitest.reloc.asm.Opcodes;
 import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.core.Maybe;
 import reactor.core.publisher.Flux;
@@ -306,6 +312,29 @@ class ExtremeMutatorTest {
                 "same line, so the identifiers must differ by ordinal");
     }
 
+    @Test
+    void aMethodWithoutLineNumbersStillReplacesItsBody() throws Exception {
+        // spec: P2.4#I2 — a method compiled without debug info (-g:none) has no line number, so the
+        // decision point used to be deferred to visitMaxs, by which the original body was already
+        // emitted and the lattice constant appended as unreachable dead code — a phantom mutant that
+        // kept the side effect. The decision now happens at the first instruction, so the body is
+        // actually replaced.
+        final String name = X1Fixture.class.getName();
+        final byte[] bytes = stripLineNumbers(X1Fixture.class);
+        final ClassByteArraySource source = candidate -> candidate.replace('/', '.').equals(name)
+                ? Optional.of(bytes)
+                : classBytes(candidate);
+
+        final List<MutationDetails> found = mutantsOf(ZERO, name, source);
+        assertEquals(1, found.size(), "the -g:none method still yields one mutant, got: " + found);
+
+        final Class<?> mutated = define(name,
+                mutater(ZERO, source).getMutation(found.get(0).getId()).getBytes());
+        final Object receiver = instantiate(mutated);
+        assertEquals(0, invokeInstance(receiver, "compute"), "the body must be replaced with zero, not 42");
+        assertEquals(0, field(receiver, "counter"), "the side effect must be absent");
+    }
+
     // ---------------------------------------------------------------- harness
 
     private static Mutater mutater(final MethodMutatorFactory factory, final ClassByteArraySource source) {
@@ -326,6 +355,33 @@ class ExtremeMutatorTest {
     private static List<MutationDetails> mutantsOf(final MethodMutatorFactory factory, final Class<?> fixture) {
         return mutater(factory, ExtremeMutatorTest::classBytes)
                 .findMutations(ClassName.fromString(fixture.getName()));
+    }
+
+    private static List<MutationDetails> mutantsOf(final MethodMutatorFactory factory, final String name,
+            final ClassByteArraySource source) {
+        return mutater(factory, source).findMutations(ClassName.fromString(name));
+    }
+
+    /** A fixture's bytes with every line number dropped, standing in for a {@code -g:none} compile. */
+    private static byte[] stripLineNumbers(final Class<?> fixture) throws IOException {
+        final byte[] original = classBytes(fixture.getName())
+                .orElseThrow(() -> new IllegalStateException("fixture class is missing from the test classpath"));
+        final ClassReader reader = new ClassReader(original);
+        final ClassWriter writer = new ClassWriter(reader, 0);
+        reader.accept(new ClassVisitor(Opcodes.ASM9, writer) {
+            @Override
+            public MethodVisitor visitMethod(final int access, final String name, final String desc,
+                    final String signature, final String[] exceptions) {
+                return new MethodVisitor(Opcodes.ASM9,
+                        super.visitMethod(access, name, desc, signature, exceptions)) {
+                    @Override
+                    public void visitLineNumber(final int line, final Label start) {
+                        // drop: the method has no line-number table
+                    }
+                };
+            }
+        }, 0);
+        return writer.toByteArray();
     }
 
     private static MutationDetails only(final List<MutationDetails> found) {
