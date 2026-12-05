@@ -37,7 +37,7 @@ public final class ClockEpochMutator extends EnvironmentMutatorFactory {
             staticCall("java/time/LocalDateTime", "now", "()Ljava/time/LocalDateTime;",
                     mv -> {
                         mv.visitInsn(Opcodes.LCONST_0);
-                        mv.visitInsn(Opcodes.LCONST_0);
+                        mv.visitInsn(Opcodes.ICONST_0); // nanoOfSecond is an int, not a long
                         mv.visitFieldInsn(Opcodes.GETSTATIC, "java/time/ZoneOffset", "UTC",
                                 "Ljava/time/ZoneOffset;");
                         mv.visitMethodInsn(Opcodes.INVOKESTATIC, "java/time/LocalDateTime",

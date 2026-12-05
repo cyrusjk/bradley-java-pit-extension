@@ -1,0 +1,22 @@
+KILLED	env.Envs.calendar	90	bradley.CLOCK_EPOCH	replaced the current time with the epoch
+KILLED	env.Envs.clockDefaultZone	78	bradley.CLOCK_EPOCH	replaced the current time with the epoch
+KILLED	env.Envs.clockUtc	74	bradley.CLOCK_EPOCH	replaced the current time with the epoch
+KILLED	env.Envs.date	82	bradley.CLOCK_EPOCH	replaced the current time with the epoch
+KILLED	env.Envs.dateFromMillis	86	bradley.CLOCK_EPOCH	replaced the current time with the epoch
+KILLED	env.Envs.defaultCharset	102	bradley.CHARSET_ASCII	replaced the default charset with US-ASCII
+KILLED	env.Envs.defaultCharset	102	bradley.CHARSET_ISO_8859_1	replaced the default charset with ISO-8859-1
+KILLED	env.Envs.defaultLocale	98	bradley.LOCALE_TURKISH	replaced the default locale with Turkish (tr_TR)
+KILLED	env.Envs.envPath	106	bradley.ENV_MISSING	replaced the environment read with 'unset'
+KILLED	env.Envs.envSize	110	bradley.ENV_MISSING	replaced the environment read with 'unset'
+KILLED	env.Envs.gregorian	94	bradley.CLOCK_EPOCH	replaced the current time with the epoch
+KILLED	env.Envs.instant	30	bradley.CLOCK_EPOCH	replaced the current time with the epoch
+KILLED	env.Envs.localDate	42	bradley.CLOCK_EPOCH	replaced the current time with the epoch
+KILLED	env.Envs.localDateTime	50	bradley.CLOCK_EPOCH	replaced the current time with the epoch
+KILLED	env.Envs.localTime	46	bradley.CLOCK_EPOCH	replaced the current time with the epoch
+KILLED	env.Envs.millis	34	bradley.CLOCK_EPOCH	replaced the current time with the epoch
+KILLED	env.Envs.nanos	38	bradley.CLOCK_EPOCH	replaced the current time with the epoch
+KILLED	env.Envs.offsetDateTime	54	bradley.CLOCK_EPOCH	replaced the current time with the epoch
+KILLED	env.Envs.offsetTime	58	bradley.CLOCK_EPOCH	replaced the current time with the epoch
+KILLED	env.Envs.year	66	bradley.CLOCK_EPOCH	replaced the current time with the epoch
+KILLED	env.Envs.yearMonth	70	bradley.CLOCK_EPOCH	replaced the current time with the epoch
+KILLED	env.Envs.zonedDateTime	62	bradley.CLOCK_EPOCH	replaced the current time with the epoch
