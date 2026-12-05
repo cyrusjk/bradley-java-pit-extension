@@ -233,8 +233,38 @@ tasks.register('traceMatrix', Exec) {
 // The matrix is a derived report, never checked in; `build` regenerates it.
 build.dependsOn 'traceMatrix'
 
+// ---- operator table (P2.7): generated docs, so they cannot drift from code ---------------
+
+tasks.register('generateOperatorTable', JavaExec) {
+    description = 'Writes docs/operators.md from the registered mutator factories.'
+    group = 'documentation'
+    dependsOn 'compileJava'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'bradley.pit.OperatorTable'
+    args layout.projectDirectory.file('docs/operators.md').asFile.absolutePath
+    outputs.file layout.projectDirectory.file('docs/operators.md')
+}
+
+tasks.register('checkOperatorTable', JavaExec) {
+    description = 'Fails if docs/operators.md is stale relative to the registered mutators.'
+    group = 'verification'
+    dependsOn 'compileJava'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'bradley.pit.OperatorTable'
+    def generated = file('build/operators.md')
+    def committed = file('docs/operators.md')
+    args generated.absolutePath
+    outputs.upToDateWhen { false }
+    doLast {
+        if (!committed.exists() || committed.getText('UTF-8') != generated.getText('UTF-8')) {
+            throw new GradleException("docs/operators.md is stale — run ./gradlew generateOperatorTable")
+        }
+    }
+}
+
 tasks.register('verify') {
     description = 'Architectural and guard checks that do not need a running PIT.'
     group = 'verification'
-    dependsOn 'assertNoUnrelocatedAsm', 'checkContracts', 'checkCorpus', 'checkGates', 'checkSpec'
+    dependsOn 'assertNoUnrelocatedAsm', 'checkContracts', 'checkCorpus', 'checkGates', 'checkSpec',
+            'checkOperatorTable'
 }

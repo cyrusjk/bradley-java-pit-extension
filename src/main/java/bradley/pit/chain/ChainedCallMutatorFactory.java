@@ -46,6 +46,12 @@ abstract class ChainedCallMutatorFactory implements MethodMutatorFactory {
         return id;
     }
 
+    @Override
+    public String description() {
+        return "removed a chained method call"
+                + (mode == RemoveCallBase.Mode.STRICT ? " and its argument" : "");
+    }
+
     /** True for an instance call (not static) whose return type equals its declaring owner type. */
     static boolean matches(final int opcode, final String owner, final String name,
             final String desc, final boolean itf) {

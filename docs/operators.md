@@ -1,0 +1,31 @@
+# Operator table
+
+Generated from the registered {@code MethodMutatorFactory} entries; do not edit by
+hand — run {@code ./gradlew generateOperatorTable}. `Operator` is the key for
+{@code mutators=}.
+
+| Operator | Family | Description |
+|---|---|---|
+| `bradley.CHARSET_ASCII` | env | replaced the default charset with US-ASCII |
+| `bradley.CHARSET_ISO_8859_1` | env | replaced the default charset with ISO-8859-1 |
+| `bradley.CLOCK_EPOCH` | env | replaced the current time with the epoch |
+| `bradley.ENV_MISSING` | env | replaced the environment read with 'unset' |
+| `bradley.EXTREME_BOOLEAN` | extreme | replaced the entire body with false |
+| `bradley.EXTREME_EMPTY` | extreme | replaced the entire body with an empty value |
+| `bradley.EXTREME_NULL` | extreme | replaced the entire body with null |
+| `bradley.EXTREME_VOID` | extreme | removed the entire body of the method |
+| `bradley.EXTREME_ZERO` | extreme | replaced the entire body with zero |
+| `bradley.LOCALE_TURKISH` | env | replaced the default locale with Turkish (tr_TR) |
+| `bradley.REMOVE_CHAINED_CALL` | chain | removed a chained method call |
+| `bradley.REMOVE_CHAINED_CALL_STRICT` | chain | removed a chained method call and its argument |
+| `bradley.REMOVE_STREAM_DISTINCT` | stream | removed the Stream.distinct stage |
+| `bradley.REMOVE_STREAM_FILTER` | stream | removed the Stream.filter stage |
+| `bradley.REMOVE_STREAM_FILTER_STRICT` | stream | removed the Stream.filter stage and its argument |
+| `bradley.REMOVE_STREAM_LIMIT` | stream | removed the Stream.limit stage |
+| `bradley.REMOVE_STREAM_LIMIT_STRICT` | stream | removed the Stream.limit stage and its argument |
+| `bradley.REMOVE_STREAM_SKIP` | stream | removed the Stream.skip stage |
+| `bradley.REMOVE_STREAM_SKIP_STRICT` | stream | removed the Stream.skip stage and its argument |
+| `bradley.REMOVE_STREAM_SORTED` | stream | removed the Stream.sorted stage |
+| `bradley.REMOVE_STREAM_SORTED_STRICT` | stream | removed the Stream.sorted stage and its argument |
+| `bradley.SWAP_ALL_MATCH` | swap | swapped Stream.allMatch with anyMatch |
+| `bradley.SWAP_PARAMS` | swap | swapped the order of the last two arguments |

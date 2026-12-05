@@ -45,4 +45,10 @@ abstract class RemovalMutatorFactory implements MethodMutatorFactory {
     public String getName() {
         return id;
     }
+
+    @Override
+    public String description() {
+        return "removed the Stream." + stage.name() + " stage"
+                + (mode == RemoveCallBase.Mode.STRICT ? " and its argument" : "");
+    }
 }

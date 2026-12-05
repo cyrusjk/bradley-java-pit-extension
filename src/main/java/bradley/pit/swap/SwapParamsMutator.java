@@ -35,4 +35,9 @@ public final class SwapParamsMutator implements MethodMutatorFactory {
     public String getName() {
         return ID;
     }
+
+    @Override
+    public String description() {
+        return "swapped the order of the last two arguments";
+    }
 }

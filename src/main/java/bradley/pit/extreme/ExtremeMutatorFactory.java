@@ -48,6 +48,11 @@ abstract class ExtremeMutatorFactory implements MethodMutatorFactory {
         return id;
     }
 
+    @Override
+    public String description() {
+        return description;
+    }
+
     /** Does this method's return type belong to this operator's slice of the lattice? */
     abstract boolean matches(MethodInfo methodInfo);
 

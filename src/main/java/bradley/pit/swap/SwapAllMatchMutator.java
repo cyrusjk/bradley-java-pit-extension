@@ -40,6 +40,11 @@ public final class SwapAllMatchMutator implements MethodMutatorFactory {
         return ID;
     }
 
+    @Override
+    public String description() {
+        return "swapped Stream.allMatch with anyMatch";
+    }
+
     /** Rewrites {@code allMatch} ⇄ {@code anyMatch} at every matched interface call site. */
     private static final class SwapAllMatchVisitor extends MethodVisitor {
 
