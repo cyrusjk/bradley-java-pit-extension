@@ -62,7 +62,16 @@ def compile_fixture(fixture, work):
 
 def package_of(fixture):
     """The fixture's own package, used as the mutation filter. A bare `*` makes PIT refuse: the
-    filter would match PIT's own jars and it fails loudly rather than mutating itself."""
+    filter would match PIT's own jars and it fails loudly rather than mutating itself. A fixture
+    whose main sources span several packages (e.g. fake foreign owners beside the code under test)
+    pins the target with `package=<name>` in pitest.conf; otherwise the first package declaration
+    wins."""
+    conf = fixture / "pitest.conf"
+    if conf.exists():
+        for line in conf.read_text().splitlines():
+            line = line.strip()
+            if line.startswith("package="):
+                return line[len("package="):].strip()
     for f in sorted((fixture / "src/main/java").rglob("*.java")):
         for line in f.read_text().splitlines():
             if line.startswith("package "):

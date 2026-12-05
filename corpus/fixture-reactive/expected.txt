@@ -1,0 +1,10 @@
+KILLED	reactive.Swaps.flowableConcatMap	30	bradley.SWAP_MAP	swapped concatMap for flatMap
+KILLED	reactive.Swaps.flowableConcatMap	30	bradley.SWAP_MAP	swapped concatMap for switchMap
+KILLED	reactive.Swaps.fluxConcatMap	14	bradley.SWAP_MAP	swapped concatMap for flatMap
+KILLED	reactive.Swaps.fluxConcatMap	14	bradley.SWAP_MAP	swapped concatMap for switchMap
+KILLED	reactive.Swaps.fluxFlatMap	18	bradley.SWAP_MAP	swapped flatMap for concatMap
+KILLED	reactive.Swaps.fluxFlatMap	18	bradley.SWAP_MAP	swapped flatMap for switchMap
+KILLED	reactive.Swaps.fluxSwitchMap	22	bradley.SWAP_MAP	swapped switchMap for concatMap
+KILLED	reactive.Swaps.fluxSwitchMap	22	bradley.SWAP_MAP	swapped switchMap for flatMap
+KILLED	reactive.Swaps.observableConcatMap	26	bradley.SWAP_MAP	swapped concatMap for flatMap
+KILLED	reactive.Swaps.observableConcatMap	26	bradley.SWAP_MAP	swapped concatMap for switchMap
