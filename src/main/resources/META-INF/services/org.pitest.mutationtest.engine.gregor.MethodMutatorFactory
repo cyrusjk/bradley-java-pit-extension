@@ -21,3 +21,4 @@ bradley.pit.env.LocaleTurkishMutator
 bradley.pit.env.CharsetAsciiMutator
 bradley.pit.env.CharsetIso88591Mutator
 bradley.pit.env.EnvMissingMutator
+bradley.pit.declarative.DeclarativeMutatorFactory
