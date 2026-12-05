@@ -16,3 +16,8 @@ bradley.pit.extreme.ExtremeBooleanMutator
 bradley.pit.extreme.ExtremeZeroMutator
 bradley.pit.extreme.ExtremeEmptyMutator
 bradley.pit.extreme.ExtremeNullMutator
+bradley.pit.env.ClockEpochMutator
+bradley.pit.env.LocaleTurkishMutator
+bradley.pit.env.CharsetAsciiMutator
+bradley.pit.env.CharsetIso88591Mutator
+bradley.pit.env.EnvMissingMutator

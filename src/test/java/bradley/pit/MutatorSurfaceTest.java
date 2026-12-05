@@ -14,6 +14,11 @@ import bradley.pit.extreme.ExtremeEmptyMutator;
 import bradley.pit.extreme.ExtremeNullMutator;
 import bradley.pit.extreme.ExtremeVoidMutator;
 import bradley.pit.extreme.ExtremeZeroMutator;
+import bradley.pit.env.CharsetAsciiMutator;
+import bradley.pit.env.CharsetIso88591Mutator;
+import bradley.pit.env.ClockEpochMutator;
+import bradley.pit.env.EnvMissingMutator;
+import bradley.pit.env.LocaleTurkishMutator;
 import bradley.pit.stream.RemoveStreamDistinctMutator;
 import bradley.pit.stream.RemoveStreamFilterMutator;
 import bradley.pit.stream.RemoveStreamLimitMutator;
@@ -65,6 +70,8 @@ class MutatorSurfaceTest {
                 RemoveChainedCallMutator.ID, StrictRemoveChainedCallMutator.ID,
                 ExtremeVoidMutator.ID, ExtremeBooleanMutator.ID, ExtremeZeroMutator.ID,
                 ExtremeEmptyMutator.ID, ExtremeNullMutator.ID,
+                ClockEpochMutator.ID, LocaleTurkishMutator.ID, CharsetAsciiMutator.ID,
+                CharsetIso88591Mutator.ID, EnvMissingMutator.ID,
         };
         assertEquals(ids.length, listed.length, "the services file must list every removal id");
         for (int i = 0; i < listed.length; i++) {
