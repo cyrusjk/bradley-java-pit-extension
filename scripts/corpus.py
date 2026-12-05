@@ -104,18 +104,35 @@ def run_pit(fixture, classes, tests, cp, work):
     return xml
 
 
-def baseline(xml):
+def allows_no_coverage(fixture):
+    """A fixture declares it has genuinely uncovered code with 'allow_no_coverage=true' in pitest.conf."""
+    conf = fixture / "pitest.conf"
+    if not conf.exists():
+        return False
+    for line in conf.read_text().splitlines():
+        if line.strip() == "allow_no_coverage=true":
+            return True
+    return False
+
+
+def baseline(xml, allow_no_coverage=False):
     rows = []
     for m in ET.parse(xml).getroot().iter("mutation"):
         status = m.get("status") or ""
         if not status:
             raise SystemExit("corpus: mutation with no status — status is an attribute, not an element")
+        if status == "NO_COVERAGE" and not allow_no_coverage:
+            raise SystemExit(
+                "corpus: a mutant is NO_COVERAGE but the fixture does not declare uncovered code — "
+                "add 'allow_no_coverage=true' to pitest.conf, or add a test that reaches it")
         cls = (m.findtext("mutatedClass") or "").split("/")[-1]
         rows.append("\t".join([
             status, f"{cls}.{m.findtext('mutatedMethod')}",
             m.findtext("lineNumber") or "-", m.findtext("mutator") or "-",
             " ".join((m.findtext("description") or "").split()),
         ]))
+    if not rows:
+        raise SystemExit("corpus: PIT produced no <mutation> rows — an empty input set (check the targetClasses filter)")
     rows.sort()
     return rows
 
@@ -137,7 +154,7 @@ def one(mode, name):
     with tempfile.TemporaryDirectory() as tmp:
         work = pathlib.Path(tmp)
         classes, tests, cp = compile_fixture(fixture, work)
-        rows = baseline(run_pit(fixture, classes, tests, cp, work))
+        rows = baseline(run_pit(fixture, classes, tests, cp, work), allows_no_coverage(fixture))
 
     text = "\n".join(rows) + "\n"
     counts = {}

@@ -121,19 +121,27 @@ tasks.register('assertNoUnrelocatedAsm') {
     def dir = layout.buildDirectory.dir('classes/java/main')
     doLast {
         def offenders = []
+        def scanned = 0
         def root = dir.get().asFile
-        if (root.exists()) {
-            root.eachFileRecurse { f ->
-                if (f.name.endsWith('.class') && f.getText('ISO-8859-1').contains('org/objectweb/asm')) {
+        if (!root.exists()) {
+            throw new GradleException("assertNoUnrelocatedAsm: ${root} is missing — no classes to scan")
+        }
+        root.eachFileRecurse { f ->
+            if (f.name.endsWith('.class')) {
+                scanned++
+                if (f.getText('ISO-8859-1').contains('org/objectweb/asm')) {
                     offenders << root.toPath().relativize(f.toPath()).toString()
                 }
             }
+        }
+        if (scanned == 0) {
+            throw new GradleException("assertNoUnrelocatedAsm: no .class files under ${root} — nothing scanned")
         }
         if (!offenders.isEmpty()) {
             throw new GradleException(
                 "unrelocated ASM referenced (use org.pitest.reloc.asm):\n  " + offenders.join("\n  "))
         }
-        logger.lifecycle('assertNoUnrelocatedAsm: clean')
+        logger.lifecycle("assertNoUnrelocatedAsm: clean (${scanned} classes scanned)")
     }
 }
 
