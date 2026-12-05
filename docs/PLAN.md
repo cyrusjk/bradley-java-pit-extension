@@ -435,6 +435,7 @@ corpus delta.
 | P2.9 | Argument-count mutation: `VARARGS`, `ONE_LESS_PARAM` | drop the last varargs argument; swap to the one-fewer-argument overload |
 | P2.10 | Reactive operators: `SWAP_MAP` (concatMap ↔ flatMap ↔ switchMap) | owner Reactor `Flux` + RxJava 3 `Observable`/`Flowable`; picks up P2.2's `SWAP_MAP` deferral. `REACTIVE_RETURNS` dropped (DESIGN §9 — C6 lattice supersedes it) |
 | P2.11 | `FIELD_WRITES` — remove writes to non-static fields | Arcmutate marks it outside `EXTENDED`; setter noise handled by `excludedMethods` |
+| P2.12 | Reactive two-way flattening swap: `SWAP_MAP_MUTINY` (`flatMap` ⇄ `concatMap`), `SWAP_MAP_AKKA` (`flatMapConcat` ⇄ `flatMapMerge`) | owner `io.smallrye.mutiny.Multi` / `akka.stream.javadsl.Source`+`Flow`; Akka is arity-changing. Isolation is a first-class invariant |
 
 **DoD:** for each family — corpus delta explained; no invalid bytecode (verifier runs in CI over
 every generated class); kill counts on both fixtures recorded; `DESIGN.md` operator table

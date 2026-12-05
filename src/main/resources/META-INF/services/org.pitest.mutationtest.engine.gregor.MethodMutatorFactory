@@ -29,3 +29,5 @@ bradley.pit.predicate.SwapPredicateAndMutator
 bradley.pit.vararg.RemoveLastVarargMutator
 bradley.pit.vararg.AddLastVarargMutator
 bradley.pit.reactive.SwapMapMutator
+bradley.pit.reactive.akka.SwapMapAkkaMutator
+bradley.pit.reactive.mutiny.SwapMapMutinyMutator
