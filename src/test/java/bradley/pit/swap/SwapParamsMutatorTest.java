@@ -229,6 +229,27 @@ class SwapParamsMutatorTest {
                 "the skipped method must be named by method, got: " + diagnostics);
     }
 
+    @Test
+    void aFieldPostIncrementDoesNotPhantomTheSwapMutant() throws Exception {
+        // spec: P2.2#I6 — a DUP_X1 (javac's instance-field post-increment, `counter++`) used to be
+        // simulated with the duplicated value in the wrong position, so the IADD that follows it hit a
+        // type mismatch and marked the method unanalysable. A swap site registered *before* the DUP_X1
+        // was then left as a byte-identical phantom: findMutations reported it, getMutation returned
+        // unchanged bytes. The frame model now simulates DUP_X1 correctly, so the swap is emitted.
+        final String name = "bradley.pit.DupX1SwapFixture";
+        final byte[] bytes = dupX1Fixture();
+        final ClassByteArraySource source = candidate -> sameClass(candidate, name)
+                ? Optional.of(bytes)
+                : classBytes(candidate);
+
+        final List<MutationDetails> found = mutantsOf(name, source);
+        assertEquals(1, found.size(), "the swap site must survive the DUP_X1, got: " + found);
+
+        final byte[] mutated = mutater(source).getMutation(found.get(0).getId()).getBytes();
+        assertTrue(instructionStream(mutated, "run").contains(String.valueOf(Opcodes.SWAP)),
+                "the mutant must emit a SWAP, not a byte-identical phantom");
+    }
+
     // ---------------------------------------------------------------- harness
 
     private static Mutater mutater(final ClassByteArraySource source) {
@@ -361,6 +382,58 @@ class SwapParamsMutatorTest {
         broken.visitInsn(Opcodes.ARETURN);
         broken.visitMaxs(0, 0);
         broken.visitEnd();
+
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
+    /** A class whose {@code run} method holds a swap-eligible {@code pick} call followed by an
+     * instance-field post-increment ({@code counter++}), which javac compiles to a {@code DUP_X1}. The
+     * method is valid bytecode and is never executed; it exists to prove the frame model survives a
+     * {@code DUP_X1} after a site has been registered. */
+    private static byte[] dupX1Fixture() {
+        final String owner = "bradley/pit/DupX1SwapFixture";
+        final ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        writer.visit(Opcodes.V1_5, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, owner, null, "java/lang/Object", null);
+        writer.visitField(Opcodes.ACC_PUBLIC, "counter", "I", null, null);
+
+        final MethodVisitor constructor = writer.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        constructor.visitCode();
+        constructor.visitVarInsn(Opcodes.ALOAD, 0);
+        constructor.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+        constructor.visitInsn(Opcodes.RETURN);
+        constructor.visitMaxs(0, 0);
+        constructor.visitEnd();
+
+        final MethodVisitor pick = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "pick",
+                "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", null, null);
+        pick.visitCode();
+        pick.visitVarInsn(Opcodes.ALOAD, 0);
+        pick.visitInsn(Opcodes.ARETURN);
+        pick.visitMaxs(0, 0);
+        pick.visitEnd();
+
+        final MethodVisitor run = writer.visitMethod(Opcodes.ACC_PUBLIC, "run", "()Ljava/lang/String;", null, null);
+        run.visitCode();
+        run.visitLdcInsn("a");
+        run.visitLdcInsn("b");
+        run.visitMethodInsn(Opcodes.INVOKESTATIC, owner, "pick",
+                "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", false);
+        run.visitVarInsn(Opcodes.ASTORE, 1);
+        // counter++ as a used value: the DUP_X1 keeps the object ref alive under the field read.
+        run.visitVarInsn(Opcodes.ALOAD, 0);
+        run.visitInsn(Opcodes.DUP);
+        run.visitFieldInsn(Opcodes.GETFIELD, owner, "counter", "I");
+        run.visitInsn(Opcodes.DUP_X1);
+        run.visitInsn(Opcodes.ICONST_1);
+        run.visitInsn(Opcodes.IADD);
+        run.visitFieldInsn(Opcodes.PUTFIELD, owner, "counter", "I");
+        run.visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/Integer", "toString", "(I)Ljava/lang/String;", false);
+        run.visitInsn(Opcodes.POP);
+        run.visitVarInsn(Opcodes.ALOAD, 1);
+        run.visitInsn(Opcodes.ARETURN);
+        run.visitMaxs(0, 0);
+        run.visitEnd();
 
         writer.visitEnd();
         return writer.toByteArray();

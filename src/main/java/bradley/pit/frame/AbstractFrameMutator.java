@@ -246,11 +246,29 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
             case Opcodes.POP2: popSlots(2); break;
             case Opcodes.DUP: push(top(0)); break;
             case Opcodes.DUP_X1: {
-                final char v0 = top(0);
-                final char v1 = top(1);
-                stack.remove(stack.size() - 1);
-                stack.add(stack.size() - 1, v0);
-                stack.add(v1);
+                // [v2, v1] -> [v1, v2, v1]: duplicate the top value and insert it below v2.
+                final char v1 = stack.remove(stack.size() - 1);
+                final char v2 = stack.remove(stack.size() - 1);
+                push(v1);
+                push(v2);
+                push(v1);
+                break;
+            }
+            case Opcodes.DUP_X2: {
+                // [v3, v2, v1] -> [v1, v3, v2, v1], or [v2, v1] -> [v1, v2, v1] when v2 is two-slot.
+                final char v1 = stack.remove(stack.size() - 1);
+                final char v2 = stack.remove(stack.size() - 1);
+                if (size(v2) == 2) {
+                    push(v1);
+                    push(v2);
+                    push(v1);
+                } else {
+                    final char v3 = stack.remove(stack.size() - 1);
+                    push(v1);
+                    push(v3);
+                    push(v2);
+                    push(v1);
+                }
                 break;
             }
             case Opcodes.DUP2: {
@@ -264,6 +282,64 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
                 }
                 break;
             }
+            case Opcodes.DUP2_X1: {
+                // [v3, v2, v1] -> [v2, v1, v3, v2, v1], or [v2, v1] -> [v1, v2, v1] when v1 is two-slot.
+                final char v1 = stack.remove(stack.size() - 1);
+                if (size(v1) == 2) {
+                    final char v2 = stack.remove(stack.size() - 1);
+                    push(v1);
+                    push(v2);
+                    push(v1);
+                } else {
+                    final char v2 = stack.remove(stack.size() - 1);
+                    final char v3 = stack.remove(stack.size() - 1);
+                    push(v2);
+                    push(v1);
+                    push(v3);
+                    push(v2);
+                    push(v1);
+                }
+                break;
+            }
+            case Opcodes.DUP2_X2: {
+                final char v1 = stack.remove(stack.size() - 1);
+                final char v2 = stack.remove(stack.size() - 1);
+                if (size(v1) == 2) {
+                    if (size(v2) == 2) {
+                        // Form 4: v1, v2 two-slot. [v2, v1] -> [v1, v2, v1].
+                        push(v1);
+                        push(v2);
+                        push(v1);
+                    } else {
+                        // Form 3: v1 two-slot, v2/v3 one-slot. [v3, v2, v1] -> [v1, v3, v2, v1].
+                        final char v3 = stack.remove(stack.size() - 1);
+                        push(v1);
+                        push(v3);
+                        push(v2);
+                        push(v1);
+                    }
+                } else {
+                    final char v3 = stack.remove(stack.size() - 1);
+                    if (size(v3) == 2) {
+                        // Form 2: v1/v2 one-slot, v3 two-slot. [v3, v2, v1] -> [v2, v1, v3, v2, v1].
+                        push(v2);
+                        push(v1);
+                        push(v3);
+                        push(v2);
+                        push(v1);
+                    } else {
+                        // Form 1: all one-slot. [v4, v3, v2, v1] -> [v2, v1, v4, v3, v2, v1].
+                        final char v4 = stack.remove(stack.size() - 1);
+                        push(v2);
+                        push(v1);
+                        push(v4);
+                        push(v3);
+                        push(v2);
+                        push(v1);
+                    }
+                }
+                break;
+            }
             case Opcodes.SWAP: {
                 final char v0 = stack.remove(stack.size() - 1);
                 final char v1 = stack.remove(stack.size() - 1);
@@ -271,9 +347,6 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
                 push(v1);
                 break;
             }
-            case Opcodes.DUP_X2: case Opcodes.DUP2_X1: case Opcodes.DUP2_X2:
-                skip("uncommon stack-manipulation opcode " + opcode);
-                break;
             case Opcodes.IALOAD: popN(1, 'I'); popN(1, 'R'); push('I'); break;
             case Opcodes.LALOAD: popN(1, 'I'); popN(1, 'R'); push('J'); break;
             case Opcodes.FALOAD: popN(1, 'I'); popN(1, 'R'); push('F'); break;
