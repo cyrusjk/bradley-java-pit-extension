@@ -21,3 +21,8 @@ bradley.pit.env.LocaleTurkishMutator
 bradley.pit.env.CharsetAsciiMutator
 bradley.pit.env.CharsetIso88591Mutator
 bradley.pit.env.EnvMissingMutator
+bradley.pit.predicate.RemovePredicateNegationMutator
+bradley.pit.predicate.RemovePredicateAndMutator
+bradley.pit.predicate.RemovePredicateOrMutator
+bradley.pit.predicate.SwapPredicateOrMutator
+bradley.pit.predicate.SwapPredicateAndMutator
