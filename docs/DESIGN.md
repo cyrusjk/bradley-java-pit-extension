@@ -99,6 +99,16 @@ record RoleEntry(String owner, String method, Role role, Set<String> arities) {}
 Consequences:
 
 - Adding Guava, Vavr, Reactor, RxJava, Kafka Streams or JPA coverage is a data edit.
+
+**Reactive framework coverage (decided 2026-12-05).** The JVM reactive frameworks are few and
+stable — Project Reactor, RxJava 3, Akka Streams, SmallRye Mutiny, and (coroutine-based) Kotlin
+Flow. Support them *per framework*, not through one forced universal abstraction: the
+owner/method/descriptor surface differs per framework, so each is a role-catalogue row plus, where
+the fault model is reactive-specific (the flattening-combinator swap, P2.10), a per-framework
+operator table. Each framework's tests live in their own package and evolve independently. The
+*mutation* side is a data edit; the *killing* side — testing reactive streams — is the difficult
+half and needs its own analysis using each framework's test tooling (StepVerifier, TestObserver,
+TestSink, AssertSubscriber).
 - **Users can register their own roles.** This is the headline differentiator: the operator
   set becomes extensible input rather than shipped code, which a closed product structurally
   cannot offer.
