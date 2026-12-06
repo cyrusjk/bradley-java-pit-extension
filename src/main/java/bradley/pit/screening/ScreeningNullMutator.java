@@ -2,19 +2,19 @@
  * SPDX-License-Identifier: Apache-2.0
  * Copyright 2026 the Bradley authors.
  */
-package bradley.pit.extreme;
+package bradley.pit.screening;
 
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.reloc.asm.MethodVisitor;
 import org.pitest.reloc.asm.Opcodes;
 import org.pitest.reloc.asm.Type;
 
-/** Extreme mutation of every other reference-typed method: the body returns {@code null}. */
-public final class ExtremeNullMutator extends ExtremeMutatorFactory {
+/** Screening mutation of every other reference-typed method: the body returns {@code null}. */
+public final class ScreeningNullMutator extends ScreeningMutatorFactory {
 
-    public static final String ID = "bradley.EXTREME_NULL";
+    public static final String ID = "bradley.SCREENING_NULL";
 
-    public ExtremeNullMutator() {
+    public ScreeningNullMutator() {
         super(ID, "replaced the entire body with null");
     }
 

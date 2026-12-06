@@ -2,19 +2,19 @@
  * SPDX-License-Identifier: Apache-2.0
  * Copyright 2026 the Bradley authors.
  */
-package bradley.pit.extreme;
+package bradley.pit.screening;
 
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.reloc.asm.MethodVisitor;
 import org.pitest.reloc.asm.Opcodes;
 import org.pitest.reloc.asm.Type;
 
-/** Extreme mutation of a {@code boolean}/{@code Boolean} method: the body returns {@code false}. */
-public final class ExtremeBooleanMutator extends ExtremeMutatorFactory {
+/** Screening mutation of a {@code boolean}/{@code Boolean} method: the body returns {@code false}. */
+public final class ScreeningBooleanMutator extends ScreeningMutatorFactory {
 
-    public static final String ID = "bradley.EXTREME_BOOLEAN";
+    public static final String ID = "bradley.SCREENING_BOOLEAN";
 
-    public ExtremeBooleanMutator() {
+    public ScreeningBooleanMutator() {
         super(ID, "replaced the entire body with false");
     }
 

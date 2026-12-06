@@ -1,0 +1,7 @@
+KILLED	screening.Screenings.count	14	bradley.SCREENING_ZERO	replaced the entire body with zero
+KILLED	screening.Screenings.label	26	bradley.SCREENING_EMPTY	replaced the entire body with an empty value
+KILLED	screening.Screenings.names	30	bradley.SCREENING_EMPTY	replaced the entire body with an empty value
+KILLED	screening.Screenings.nothing	34	bradley.SCREENING_NULL	replaced the entire body with null
+KILLED	screening.Screenings.ready	22	bradley.SCREENING_BOOLEAN	replaced the entire body with false
+KILLED	screening.Screenings.reset	38	bradley.SCREENING_VOID	removed the entire body of the method
+KILLED	screening.Screenings.total	18	bradley.SCREENING_ZERO	replaced the entire body with zero

@@ -9,11 +9,11 @@ import org.junit.jupiter.api.Test;
 import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
 import bradley.pit.chain.RemoveChainedCallMutator;
 import bradley.pit.chain.StrictRemoveChainedCallMutator;
-import bradley.pit.extreme.ExtremeBooleanMutator;
-import bradley.pit.extreme.ExtremeEmptyMutator;
-import bradley.pit.extreme.ExtremeNullMutator;
-import bradley.pit.extreme.ExtremeVoidMutator;
-import bradley.pit.extreme.ExtremeZeroMutator;
+import bradley.pit.screening.ScreeningBooleanMutator;
+import bradley.pit.screening.ScreeningEmptyMutator;
+import bradley.pit.screening.ScreeningNullMutator;
+import bradley.pit.screening.ScreeningVoidMutator;
+import bradley.pit.screening.ScreeningZeroMutator;
 import bradley.pit.env.CharsetAsciiMutator;
 import bradley.pit.env.CharsetIso88591Mutator;
 import bradley.pit.env.ClockEpochMutator;
@@ -80,8 +80,8 @@ class MutatorSurfaceTest {
                 RemoveStreamSkipMutator.ID, StrictRemoveStreamSkipMutator.ID,
                 SwapParamsMutator.ID, SwapAllMatchMutator.ID,
                 RemoveChainedCallMutator.ID, StrictRemoveChainedCallMutator.ID,
-                ExtremeVoidMutator.ID, ExtremeBooleanMutator.ID, ExtremeZeroMutator.ID,
-                ExtremeEmptyMutator.ID, ExtremeNullMutator.ID,
+                ScreeningVoidMutator.ID, ScreeningBooleanMutator.ID, ScreeningZeroMutator.ID,
+                ScreeningEmptyMutator.ID, ScreeningNullMutator.ID,
                 ClockEpochMutator.ID, LocaleTurkishMutator.ID, CharsetAsciiMutator.ID,
                 CharsetIso88591Mutator.ID, EnvMissingMutator.ID,
                 RemovePredicateNegationMutator.ID, RemovePredicateAndMutator.ID,

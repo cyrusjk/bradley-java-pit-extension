@@ -427,7 +427,7 @@ corpus delta.
 | P2.1 | Removal roles: `SELECT`, `ORDER`, `DISTINCT`, `LIMIT`, `SKIP` | the bulk of the value; catalogue-driven, so coverage grows by data |
 | P2.2 | Permutation: `SWAP_PARAMS`, `SWAP_ALL_MATCH`, reactive combinator swaps | needs C2's generic resolution; three distinct deltas, one template |
 | P2.3 | Construction: `ASSEMBLE`/builder chains | restricted to return-type == owner-type, which is a correctness condition |
-| P2.4 | Extreme mutation (C6) with the constant lattice | also the screening tier |
+| P2.4 | Screening mutation (C6) with the constant lattice | also the screening tier |
 | P2.5 | Environment mutants: clock, locale, charset, env | small, high signal, finds real bugs |
 | P2.6 | ~~Declarative/annotation mutants (C10) + relocation (C4) + the applicability matrix~~ | **dropped 2026-12-05** — reader-not-in-test, batch-not-per-annotation; see `contracts/P2.6.md` |
 | P2.7 | Operator table generated from the catalogue | docs cannot drift from code |

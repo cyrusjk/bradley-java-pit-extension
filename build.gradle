@@ -23,7 +23,7 @@ dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
-    // Reactive fixtures for the P2.4 extreme-mutation lattice (Mono/Flux/Maybe/Flowable). Test-scoped:
+    // Reactive fixtures for the P2.4 screening-mutation lattice (Mono/Flux/Maybe/Flowable). Test-scoped:
     // the operator recognises these types by descriptor and emits empty() by bytecode name, so Reactor
     // and RxJava never reach the production classpath.
     testImplementation 'io.projectreactor:reactor-core:3.7.6'
@@ -206,7 +206,7 @@ tasks.register('checkCorpus', Exec) {
                     'fixture-removal-swap', 'fixture-removal-strict-sorted',
                     'fixture-removal-strict-limit', 'fixture-removal-strict-skip',
                     'fixture-swap-params', 'fixture-swap-all-match', 'fixture-chained-call',
-                    'fixture-extreme', 'fixture-env', 'fixture-predicate',
+                    'fixture-screening', 'fixture-env', 'fixture-predicate',
                     'fixture-vararg-remove', 'fixture-vararg-add', 'fixture-reactive',
                     'fixture-mutiny', 'fixture-akka',
                     'fixture-field-writes', 'fixture-field-writes-strict']

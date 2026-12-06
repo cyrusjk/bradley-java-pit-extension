@@ -2,18 +2,18 @@
  * SPDX-License-Identifier: Apache-2.0
  * Copyright 2026 the Bradley authors.
  */
-package bradley.pit.extreme;
+package bradley.pit.screening;
 
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.reloc.asm.MethodVisitor;
 import org.pitest.reloc.asm.Type;
 
-/** Extreme mutation of a {@code void} method: the body is removed, nothing is returned. */
-public final class ExtremeVoidMutator extends ExtremeMutatorFactory {
+/** Screening mutation of a {@code void} method: the body is removed, nothing is returned. */
+public final class ScreeningVoidMutator extends ScreeningMutatorFactory {
 
-    public static final String ID = "bradley.EXTREME_VOID";
+    public static final String ID = "bradley.SCREENING_VOID";
 
-    public ExtremeVoidMutator() {
+    public ScreeningVoidMutator() {
         super(ID, "removed the entire body of the method");
     }
 

@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: Apache-2.0
  * Copyright 2026 the Bradley authors.
  */
-package bradley.pit.extreme;
+package bradley.pit.screening;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,9 +22,9 @@ import org.pitest.reloc.asm.Type;
  * declarations, the entry label, an initial frame) are held back until that decision so a replaced
  * body never leaves a dangling label or an inconsistent frame behind.
  */
-final class ExtremeBody extends MethodVisitor {
+final class ScreeningBody extends MethodVisitor {
 
-    private final ExtremeMutatorFactory factory;
+    private final ScreeningMutatorFactory factory;
     private final MutationContext context;
     private final MethodVisitor delegate;
     private final String description;
@@ -34,7 +34,7 @@ final class ExtremeBody extends MethodVisitor {
     private boolean decided;
     private boolean replaced;
 
-    ExtremeBody(final ExtremeMutatorFactory factory, final MutationContext context,
+    ScreeningBody(final ScreeningMutatorFactory factory, final MutationContext context,
             final MethodInfo methodInfo, final MethodVisitor delegate, final String description) {
         super(Opcodes.ASM9, delegate);
         this.factory = factory;

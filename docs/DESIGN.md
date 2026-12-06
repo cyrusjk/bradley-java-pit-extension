@@ -253,9 +253,9 @@ Classical subsumption (drop a mutant whose killer set is a superset of another's
 from the persisted mutant→killing-test map; the data exists once §8 lands. Both mechanisms
 are behind flags and always report suppressed mutants with a reason, so they stay auditable.
 
-### C6 — Extreme mutation as a screening tier
+### C6 — Screening mutation as a screening tier
 
-Replace a whole method body with a type-correct constant ("extreme" mutation). The vendor
+Replace a whole method body with a type-correct constant ("screening" mutation). The vendor
 positions this as an on-ramp for first adoption; the better use is as a **cheap screening
 pass**: rank methods by test strength, then spend line-level mutation only where the screen
 says it matters. Whole-body mutants are near-uniformly killed or uniformly survived, which is
@@ -391,7 +391,7 @@ path is modelled.
 
 `(typeRole × operatorRole) → policy`, where policy ∈ {mutate, suppress, relocate}:
 
-| typeRole (inferred) | fieldWrite | contractRemoval | declarative | extreme |
+| typeRole (inferred) | fieldWrite | contractRemoval | declarative | screening |
 |---|---|---|---|---|
 | plain service | mutate | mutate | — | mutate |
 | framework bean (injected) | suppress if reflective | mutate | mutate | mutate |
@@ -717,7 +717,7 @@ answers which question" below.
 
 | Concept | Hook |
 |---|---|
-| C1 contract operators, C6 extreme, C10 annotations | `MethodMutatorFactory`; `MutationInterceptor` → `ClassVisitor` for annotation and body surgery |
+| C1 contract operators, C6 screening, C10 annotations | `MethodMutatorFactory`; `MutationInterceptor` → `ClassVisitor` for annotation and body surgery |
 | C5 delta dedupe, C8 scope selection, C4 relocation | `ProjectMutationInterceptorFactory` — receives `InterceptorParameters` carrying `CoverageDatabase`, `ClassByteArraySource`, `CodeSource`, `ReportOptions`, `History`, `TestPrioritiser` |
 | C7 history | `History` / `HistoryFactory`; fork `pitest/pitest-history` for the store |
 | C9 accelerated runner, prioritisation | `TestPluginFactory` (`org.pitest.testapi`), `TestPrioritiserFactory` |
@@ -861,7 +861,7 @@ Naming is deliberately excluded — it belongs elsewhere.
   repository and its changelog.
 - `pitest/pitest-history`: Apache-2.0, orphaned, explicitly seeking a maintainer. Fork candidate
   for C7; retain `NOTICE`.
-- Fault-model and operator literature: Descartes (extreme mutation), Offutt and Jia–Harman
+- Fault-model and operator literature: Descartes (screening mutation), Offutt and Jia–Harman
   (operator taxonomy and the coupling effect), Papadakis et al. (subsumption and equivalent
   mutants), Andrews et al. (realistic fault classes). Operator semantics in this design derive
   from these, not from vendor documentation.

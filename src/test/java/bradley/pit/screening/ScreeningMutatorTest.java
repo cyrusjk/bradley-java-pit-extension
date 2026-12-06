@@ -1,4 +1,4 @@
-package bradley.pit.extreme;
+package bradley.pit.screening;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -45,7 +45,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 /**
- * Blind acceptance tests for the extreme-mutation family, derived from
+ * Blind acceptance tests for the screening-mutation family, derived from
  * {@code docs/contracts/P2.4.md} only.
  *
  * <p>Each of the five ids replaces a whole method body with the single type-correct lattice value
@@ -54,15 +54,15 @@ import reactor.core.publisher.Mono;
  * generated/loaded in a throw-away class loader so the JVM verifier, not a hand-rolled check,
  * decides legality.
  */
-class ExtremeMutatorTest {
+class ScreeningMutatorTest {
 
-    private static final String TEST_SOURCE = "src/test/java/bradley/pit/extreme/ExtremeMutatorTest.java";
+    private static final String TEST_SOURCE = "src/test/java/bradley/pit/screening/ScreeningMutatorTest.java";
 
-    private static final MethodMutatorFactory VOID = new ExtremeVoidMutator();
-    private static final MethodMutatorFactory BOOLEAN = new ExtremeBooleanMutator();
-    private static final MethodMutatorFactory ZERO = new ExtremeZeroMutator();
-    private static final MethodMutatorFactory EMPTY = new ExtremeEmptyMutator();
-    private static final MethodMutatorFactory NULL = new ExtremeNullMutator();
+    private static final MethodMutatorFactory VOID = new ScreeningVoidMutator();
+    private static final MethodMutatorFactory BOOLEAN = new ScreeningBooleanMutator();
+    private static final MethodMutatorFactory ZERO = new ScreeningZeroMutator();
+    private static final MethodMutatorFactory EMPTY = new ScreeningEmptyMutator();
+    private static final MethodMutatorFactory NULL = new ScreeningNullMutator();
 
     @Test
     void valueReturningMethodLosesBothEffectAndResult() throws Exception {
@@ -185,7 +185,7 @@ class ExtremeMutatorTest {
     }
 
     @Test
-    void alreadyExtremeValueIsEquivalentAndSurvives() throws Exception {
+    void alreadyScreeningValueIsEquivalentAndSurvives() throws Exception {
         // spec: P2.4#O11 — a method already returning its lattice value yields an equivalent mutant
         // that survives; it is still emitted (one per matched method) but indistinguishable.
         assertEquals(0, (Integer) call(X11Fixture.class, "run"));
@@ -256,7 +256,7 @@ class ExtremeMutatorTest {
             for (final MethodMutatorFactory factory : List.of(VOID, BOOLEAN, ZERO, EMPTY, NULL)) {
                 final List<MutationDetails> found = mutantsOf(factory, fixture);
                 for (final MutationDetails details : found) {
-                    final Mutant mutant = mutater(factory, ExtremeMutatorTest::classBytes)
+                    final Mutant mutant = mutater(factory, ScreeningMutatorTest::classBytes)
                             .getMutation(details.getId());
                     final Class<?> loaded = define(fixture.getName(), mutant.getBytes());
                     assertEquals(fixture.getName(), loaded.getName());
@@ -353,7 +353,7 @@ class ExtremeMutatorTest {
     }
 
     private static List<MutationDetails> mutantsOf(final MethodMutatorFactory factory, final Class<?> fixture) {
-        return mutater(factory, ExtremeMutatorTest::classBytes)
+        return mutater(factory, ScreeningMutatorTest::classBytes)
                 .findMutations(ClassName.fromString(fixture.getName()));
     }
 
@@ -391,7 +391,7 @@ class ExtremeMutatorTest {
 
     private static Class<?> mutantClass(final MethodMutatorFactory factory, final Class<?> fixture,
             final MutationDetails details) throws Exception {
-        final Mutant mutant = mutater(factory, ExtremeMutatorTest::classBytes).getMutation(details.getId());
+        final Mutant mutant = mutater(factory, ScreeningMutatorTest::classBytes).getMutation(details.getId());
         return define(fixture.getName(), mutant.getBytes());
     }
 
@@ -408,7 +408,7 @@ class ExtremeMutatorTest {
 
     /** Loads a mutant beside its original: the child loader answers for the mutated name only. */
     private static Class<?> define(final String name, final byte[] bytes) throws ClassNotFoundException {
-        final ClassLoader loader = new ClassLoader(ExtremeMutatorTest.class.getClassLoader()) {
+        final ClassLoader loader = new ClassLoader(ScreeningMutatorTest.class.getClassLoader()) {
             @Override
             protected Class<?> loadClass(final String requested, final boolean resolve) throws ClassNotFoundException {
                 if (!name.equals(requested)) {
@@ -455,7 +455,7 @@ class ExtremeMutatorTest {
 
     private static Optional<byte[]> classBytes(final String name) {
         final String resource = name.replace('.', '/') + ".class";
-        try (InputStream in = ExtremeMutatorTest.class.getResourceAsStream("/" + resource)) {
+        try (InputStream in = ScreeningMutatorTest.class.getResourceAsStream("/" + resource)) {
             if (null == in) {
                 return Optional.empty();
             }

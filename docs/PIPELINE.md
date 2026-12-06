@@ -235,7 +235,7 @@ Every work item in `PLAN.md`, classified. `FULL` items need a contract; the rest
 | P2.1 | Removal roles: `SELECT`, `ORDER`, `DISTINCT`, `LIMIT`, `SKIP` | **FULL** | one contract per role; user-visible |
 | P2.2 | Permutation: `SWAP_PARAMS`, `SWAP_ALL_MATCH`, reactive swaps | **FULL** | three deltas, easy to conflate |
 | P2.3 | Construction / builder chains | **FULL** | correctness condition (return type == owner type) |
-| P2.4 | Extreme mutation + constant lattice | **FULL** | lattice is specifiable and easy to get wrong per type |
+| P2.4 | Screening mutation + constant lattice | **FULL** | lattice is specifiable and easy to get wrong per type |
 | P2.5 | Environment mutants (clock, locale, charset, env) | **FULL** | boundary values are the specification |
 | P2.6 | Declarative/annotation mutants + relocation + matrix | **FULL** | suppression semantics; the highest-risk rule set |
 | P2.7 | Operator table generated from the catalogue | MECHANICAL | docs from code |

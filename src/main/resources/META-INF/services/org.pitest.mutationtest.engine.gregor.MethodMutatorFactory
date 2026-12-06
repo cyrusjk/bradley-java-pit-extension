@@ -11,11 +11,11 @@ bradley.pit.swap.SwapParamsMutator
 bradley.pit.swap.SwapAllMatchMutator
 bradley.pit.chain.RemoveChainedCallMutator
 bradley.pit.chain.StrictRemoveChainedCallMutator
-bradley.pit.extreme.ExtremeVoidMutator
-bradley.pit.extreme.ExtremeBooleanMutator
-bradley.pit.extreme.ExtremeZeroMutator
-bradley.pit.extreme.ExtremeEmptyMutator
-bradley.pit.extreme.ExtremeNullMutator
+bradley.pit.screening.ScreeningVoidMutator
+bradley.pit.screening.ScreeningBooleanMutator
+bradley.pit.screening.ScreeningZeroMutator
+bradley.pit.screening.ScreeningEmptyMutator
+bradley.pit.screening.ScreeningNullMutator
 bradley.pit.env.ClockEpochMutator
 bradley.pit.env.LocaleTurkishMutator
 bradley.pit.env.CharsetAsciiMutator

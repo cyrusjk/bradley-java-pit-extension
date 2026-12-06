@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: Apache-2.0
  * Copyright 2026 the Bradley authors.
  */
-package bradley.pit.extreme;
+package bradley.pit.screening;
 
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.reloc.asm.MethodVisitor;
@@ -10,18 +10,18 @@ import org.pitest.reloc.asm.Opcodes;
 import org.pitest.reloc.asm.Type;
 
 /**
- * Extreme mutation of a method whose return type's empty instance is the convention ({@code String},
+ * Screening mutation of a method whose return type's empty instance is the convention ({@code String},
  * collections, {@code Optional}, {@code Stream}, and the reactive {@code Mono}/{@code Flux}/
  * {@code Maybe}/{@code Flowable}): the body returns that empty instance, not null.
  */
 // "empty"/"of" are JVM method names (each invokes a different class's same-named factory), not
 // magic strings to dedupe.
 @SuppressWarnings("PMD.AvoidDuplicateLiterals")
-public final class ExtremeEmptyMutator extends ExtremeMutatorFactory {
+public final class ScreeningEmptyMutator extends ScreeningMutatorFactory {
 
-    public static final String ID = "bradley.EXTREME_EMPTY";
+    public static final String ID = "bradley.SCREENING_EMPTY";
 
-    public ExtremeEmptyMutator() {
+    public ScreeningEmptyMutator() {
         super(ID, "replaced the entire body with an empty value");
     }
 

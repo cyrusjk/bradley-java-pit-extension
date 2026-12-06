@@ -1,13 +1,13 @@
-package extreme;
+package screening;
 
 import java.util.List;
 
-/** A fixture exercising every slice of the extreme-mutation lattice: one method per slice. */
-public final class Extremes {
+/** A fixture exercising every slice of the screening-mutation lattice: one method per slice. */
+public final class Screenings {
 
     static int seen;
 
-    private Extremes() {
+    private Screenings() {
     }
 
     public static int count() {
@@ -30,8 +30,8 @@ public final class Extremes {
         return List.of("a", "b");
     }
 
-    public static Extremes nothing() {
-        return new Extremes();
+    public static Screenings nothing() {
+        return new Screenings();
     }
 
     public static void reset() {

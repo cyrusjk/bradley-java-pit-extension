@@ -2,20 +2,20 @@
  * SPDX-License-Identifier: Apache-2.0
  * Copyright 2026 the Bradley authors.
  */
-package bradley.pit.extreme;
+package bradley.pit.screening;
 
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.reloc.asm.MethodVisitor;
 import org.pitest.reloc.asm.Opcodes;
 import org.pitest.reloc.asm.Type;
 
-/** Extreme mutation of a numeric method (primitive or boxed): the body returns the type's zero. */
+/** Screening mutation of a numeric method (primitive or boxed): the body returns the type's zero. */
 @SuppressWarnings("PMD.AvoidDuplicateLiterals") // "valueOf" is a JVM method name, not a magic string
-public final class ExtremeZeroMutator extends ExtremeMutatorFactory {
+public final class ScreeningZeroMutator extends ScreeningMutatorFactory {
 
-    public static final String ID = "bradley.EXTREME_ZERO";
+    public static final String ID = "bradley.SCREENING_ZERO";
 
-    public ExtremeZeroMutator() {
+    public ScreeningZeroMutator() {
         super(ID, "replaced the entire body with zero");
     }
 
