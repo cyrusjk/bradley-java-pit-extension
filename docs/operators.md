@@ -16,6 +16,8 @@ hand — run {@code ./gradlew generateOperatorTable}. `Operator` is the key for
 | `bradley.EXTREME_NULL` | extreme | replaced the entire body with null |
 | `bradley.EXTREME_VOID` | extreme | removed the entire body of the method |
 | `bradley.EXTREME_ZERO` | extreme | replaced the entire body with zero |
+| `bradley.FIELD_WRITES` | field | removed the write to a non-static field (value and target still evaluated) |
+| `bradley.FIELD_WRITES_STRICT` | field | removed the write to a non-static field and its value expression |
 | `bradley.LOCALE_TURKISH` | env | replaced the default locale with Turkish (tr_TR) |
 | `bradley.REMOVE_CHAINED_CALL` | chain | removed a chained method call |
 | `bradley.REMOVE_CHAINED_CALL_STRICT` | chain | removed a chained method call and its argument |
