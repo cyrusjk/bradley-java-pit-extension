@@ -445,8 +445,10 @@ regenerated rather than hand-edited.
 family point at a code change the others do not? A family whose fix is always entailed by a
 sibling's (the same test, guard or handled case closes both) adds volume, not signal; if any
 family is fix-redundant the catalogue is wrong and this is where to stop and rethink. Evidence
-is a fix-set clustering per operator family on real code, not a survivor count and not "does it
-find things PIT's defaults miss" (that is the premise, not the gate).
+is the kill-set data — the computable proxy — informing a human fix-distinctness audit: read
+which tests kill which mutants per family, and judge whether any two families point at the same
+change. Not a survivor count, not a clustering step, and not "does it find things PIT's defaults
+miss" (that is the premise, not the gate).
 
 ### Phase 3 — Identity, policy surface, explanations (5–8 S)
 
@@ -587,15 +589,15 @@ Phase  8                                  ░░░░ Kotlin (gap-driven)
 Phase  9                                      ░░ publish (triggered)
 ```
 
-| Milestone | Definition | Phase |
-|---|---|---|
-| **M0** | Six questions answered, scope adjusted to the answers | 0 |
-| **M1** | One operator mutates, PIT kills it, a human has read the bytecode | 1 |
-| **M2** | Extended set beats PIT defaults on the modern fixture | 2 |
-| **M3** | Usable daily: policy in source or config, explained | 3 |
-| **M4** | The tool tells you what changed and why, not just a score | 4–5 |
-| **M5** | Reuse is correct across machines and JDKs | 6 |
-| **M6** | Publishable | 9 |
+| Milestone | Definition                                                        | Phase |
+| --------- | ----------------------------------------------------------------- | ----- |
+| **M0**    | Six questions answered, scope adjusted to the answers             | 0     |
+| **M1**    | One operator mutates, PIT kills it, a human has read the bytecode | 1     |
+| **M2** | The operator catalogue is fix-distinct: each family demands a fix no other family demands | 2 |
+| **M3**    | Usable daily: policy in source or config, explained               | 3     |
+| **M4**    | The tool tells you what changed and why, not just a score         | 4–5   |
+| **M5**    | Reuse is correct across machines and JDKs                         | 6     |
+| **M6**    | Publishable                                                       | 9     |
 
 Rough shape: M1 is ~15–18 sessions in; M4 is ~35–45; M5 ~45–55. Treat those as order-of-magnitude,
 not commitments — the substrate phases are where estimates lose their meaning, and Phases 0 and 1
