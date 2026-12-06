@@ -4,6 +4,7 @@
  */
 package bradley.pit.field;
 
+import bradley.pit.frame.RemoveFieldWriteBase;
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
 import org.pitest.mutationtest.engine.gregor.MutationContext;
@@ -20,7 +21,8 @@ public final class FieldWritesStrictMutator implements MethodMutatorFactory {
     @Override
     public MethodVisitor create(final MutationContext context, final MethodInfo methodInfo,
             final MethodVisitor methodVisitor) {
-        throw new UnsupportedOperationException("P2.11 S1 skeleton — create() is S5");
+        return new RemoveFieldWriteBase(this, context, methodInfo, methodVisitor,
+                RemoveFieldWriteBase.Mode.STRICT);
     }
 
     @Override

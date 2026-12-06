@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
-import java.util.logging.Logger;
 import org.pitest.mutationtest.engine.MutationIdentifier;
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
@@ -33,8 +32,6 @@ public class RemoveCallBase extends AbstractFrameMutator {
 
     /** How much of the original call is removed. */
     public enum Mode { SWAP, STRICT }
-
-    private static final Logger LOG = Logger.getLogger("bradley.pit.frame");
 
     private final Mode mode;
     private final CallMatcher matcher;
@@ -137,13 +134,6 @@ public class RemoveCallBase extends AbstractFrameMutator {
         }
     }
 
-    private void warnSkipped() {
-        LOG.warning(String.format(Locale.ROOT,
-                "bradley.pit: skipping %s.%s — %s; no mutants from this method",
-                context.getClassInfo().getName(), methodInfo.getName(),
-                null == why ? "the stack shape could not be established" : why));
-    }
-
     private static final class Site {
         private final int event;
         private final boolean mutate;
@@ -195,6 +185,10 @@ public class RemoveCallBase extends AbstractFrameMutator {
         }
     }
 
+    private String describe() {
+        return description;
+    }
+
     private boolean jumpsInto(final int from, final int to) {
         for (int j = from + 1; j < to; j++) {
             final org.pitest.reloc.asm.Label label = events.get(j).label;
@@ -203,10 +197,6 @@ public class RemoveCallBase extends AbstractFrameMutator {
             }
         }
         return false;
-    }
-
-    private String describe() {
-        return description;
     }
 
     /** Swap emission: discard the argument(s) and leave the receiver; a zero-argument stage emits nothing. */

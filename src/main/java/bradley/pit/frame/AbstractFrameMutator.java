@@ -7,8 +7,10 @@ package bradley.pit.frame;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.logging.Logger;
 import org.jspecify.annotations.Nullable;
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
@@ -53,6 +55,8 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
     protected int maxStack;
     protected int maxLocals;
     protected String last = "?";
+
+    protected static final Logger LOG = Logger.getLogger("bradley.pit.frame");
 
     protected AbstractFrameMutator(final MethodMutatorFactory factory, final MutationContext context,
             final MethodInfo methodInfo, final MethodVisitor delegate) {
@@ -525,6 +529,11 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
             final String desc) {
         record("F" + opcode + ":" + owner + "." + name + ":" + desc,
                 mv -> mv.visitFieldInsn(opcode, owner, name, desc));
+        simulateFieldInsn(opcode, name, desc);
+    }
+
+    /** Stack effect of a field instruction: a write pops the value then the object, a read pops the object then pushes the value. */
+    protected void simulateFieldInsn(final int opcode, final String name, final String desc) {
         final char kind = fieldKind(desc);
         switch (opcode) {
             case Opcodes.GETSTATIC: push(kind); break;
@@ -533,6 +542,15 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
             case Opcodes.PUTFIELD: popN(1, kind); popN(1, 'R'); break;
             default: skip("unmodelled field insn " + opcode); break;
         }
+    }
+
+    @Override
+    public void visitMethodInsn(final int opcode, final String owner, final String name,
+            final String desc, final boolean itf) {
+        last = "invoke " + owner + "." + name + desc;
+        record("M" + opcode + ":" + owner + "." + name + ":" + desc,
+                mv -> mv.visitMethodInsn(opcode, owner, name, desc, itf));
+        simulateInvoke(opcode, desc);
     }
 
     @Override
@@ -669,6 +687,14 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
             }
         }
         return -1;
+    }
+
+    /** Log that a method yielded no mutants because its stack shape could not be established. */
+    protected void warnSkipped() {
+        LOG.warning(String.format(Locale.ROOT,
+                "bradley.pit: skipping %s.%s — %s; no mutants from this method",
+                context.getClassInfo().getName(), methodInfo.getName(),
+                null == why ? "the stack shape could not be established" : why));
     }
 
     protected void replayAll() {

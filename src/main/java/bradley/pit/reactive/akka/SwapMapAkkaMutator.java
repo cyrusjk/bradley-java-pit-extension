@@ -207,13 +207,6 @@ public final class SwapMapAkkaMutator implements MethodMutatorFactory {
             return false;
         }
 
-        private void warnSkipped() {
-            LOG.warning(String.format(Locale.ROOT,
-                    "bradley.pit: skipping %s.%s — %s; no mutants from this method",
-                    context.getClassInfo().getName(), methodInfo.getName(),
-                    null == why ? "the stack shape could not be established" : why));
-        }
-
         private static final class Site {
             final int event;
             final int dir; // +1 insert int, -1 drop int

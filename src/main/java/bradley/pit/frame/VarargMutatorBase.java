@@ -358,11 +358,4 @@ public final class VarargMutatorBase extends AbstractFrameMutator {
                 "bradley.pit: %s.%s — %s; the trailing-array shape cannot be established, no mutant",
                 context.getClassInfo().getName(), methodInfo.getName(), reason));
     }
-
-    private void warnSkipped() {
-        LOG.warning(String.format(Locale.ROOT,
-                "bradley.pit: skipping %s.%s — %s; no mutants from this method",
-                context.getClassInfo().getName(), methodInfo.getName(),
-                null == why ? "the stack shape could not be established" : why));
-    }
 }
