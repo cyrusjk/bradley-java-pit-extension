@@ -33,11 +33,11 @@ public final class OperatorTable {
         sb.append("Generated from the registered {@code MethodMutatorFactory} entries; do not edit by\n");
         sb.append("hand — run {@code ./gradlew generateOperatorTable}. `Operator` is the key for\n");
         sb.append("{@code mutators=}.\n\n");
-        sb.append("| Operator | Family | Description |\n");
-        sb.append("|---|---|---|\n");
+        sb.append("| Operator | Family | Intent | Description |\n");
+        sb.append("|---|---|---|---|\n");
         for (final MethodMutatorFactory f : load()) {
             sb.append("| `").append(f.getName()).append("` | ").append(familyOf(f)).append(" | ")
-                    .append(f.description()).append(" |\n");
+                    .append(intentOf(f)).append(" | ").append(f.description()).append(" |\n");
         }
         return sb.toString();
     }
@@ -67,5 +67,11 @@ public final class OperatorTable {
     private static String familyOf(final MethodMutatorFactory f) {
         final String pkg = f.getClass().getPackageName();
         return pkg.substring(pkg.lastIndexOf('.') + 1);
+    }
+
+    private static String intentOf(final MethodMutatorFactory f) {
+        return f instanceof IntentAware
+                ? ((IntentAware) f).intent().label()
+                : MutatorIntent.DEFECT_FINDING.label();
     }
 }

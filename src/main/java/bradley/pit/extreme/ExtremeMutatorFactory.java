@@ -4,6 +4,8 @@
  */
 package bradley.pit.extreme;
 
+import bradley.pit.IntentAware;
+import bradley.pit.MutatorIntent;
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
 import org.pitest.mutationtest.engine.gregor.MutationContext;
@@ -17,7 +19,7 @@ import org.pitest.reloc.asm.Type;
  * a method yields one mutant. The body is replaced wholesale, so there is no site predicate and no
  * frame simulation — {@link ExtremeBody} registers the single mutant and emits the constant.
  */
-abstract class ExtremeMutatorFactory implements MethodMutatorFactory {
+abstract class ExtremeMutatorFactory implements MethodMutatorFactory, IntentAware {
 
     private final String id;
     private final String description;
@@ -51,6 +53,11 @@ abstract class ExtremeMutatorFactory implements MethodMutatorFactory {
     @Override
     public String description() {
         return description;
+    }
+
+    @Override
+    public MutatorIntent intent() {
+        return MutatorIntent.SCREENING;
     }
 
     /** Does this method's return type belong to this operator's slice of the lattice? */
