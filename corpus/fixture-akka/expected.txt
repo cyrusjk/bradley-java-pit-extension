@@ -1,0 +1,4 @@
+KILLED	akkaops.Swaps.flowFlatMapConcat	21	bradley.SWAP_MAP_AKKA	swapped flatMapConcat for flatMapMerge
+KILLED	akkaops.Swaps.flowFlatMapMerge	25	bradley.SWAP_MAP_AKKA	swapped flatMapMerge for flatMapConcat
+KILLED	akkaops.Swaps.sourceFlatMapConcat	13	bradley.SWAP_MAP_AKKA	swapped flatMapConcat for flatMapMerge
+KILLED	akkaops.Swaps.sourceFlatMapMerge	17	bradley.SWAP_MAP_AKKA	swapped flatMapMerge for flatMapConcat

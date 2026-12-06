@@ -1,0 +1,2 @@
+KILLED	mutiny.Swaps.multiConcatMap	16	bradley.SWAP_MAP_MUTINY	swapped concatMap for flatMap
+KILLED	mutiny.Swaps.multiFlatMap	12	bradley.SWAP_MAP_MUTINY	swapped flatMap for concatMap

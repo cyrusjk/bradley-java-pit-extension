@@ -207,7 +207,8 @@ tasks.register('checkCorpus', Exec) {
                     'fixture-removal-strict-limit', 'fixture-removal-strict-skip',
                     'fixture-swap-params', 'fixture-swap-all-match', 'fixture-chained-call',
                     'fixture-extreme', 'fixture-env', 'fixture-predicate',
-                    'fixture-vararg-remove', 'fixture-vararg-add', 'fixture-reactive']
+                    'fixture-vararg-remove', 'fixture-vararg-add', 'fixture-reactive',
+                    'fixture-mutiny', 'fixture-akka']
     inputs.files(fixtures.collect { f -> fileTree("corpus/$f") { include 'src/**', 'expected.txt' } })
     inputs.file('scripts/corpus.py')
     outputs.upToDateWhen { false }
