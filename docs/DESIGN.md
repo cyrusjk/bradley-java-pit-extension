@@ -717,6 +717,16 @@ Two constraints that cost a week each if unknown:
 2. **Test plugins have a hard ABI break**: PIT's changelog requires external test plugins to be
    upgraded to the 1.0.0 test-plugin contract. Other SPIs tolerate drift better, but pin a
    tested range and CI against two PIT versions.
+3. **A buffering mutator cannot be co-selected as the outer of a streaming mutator.** PIT chains
+   mutators sorted by `getGloballyUniqueId()` ascending, smallest innermost (delegate = writer). A
+   buffering mutator that sits outer to a streaming one replays its buffered body only once the
+   shared instruction counter has advanced, so the inner streaming mutator registers its mutants at
+   a wrong index and `GregorMutater.getMutation` throws `IndexOutOfBoundsException`. This is *not*
+   the same as PIT's documented "one buffering mutator per run" — it forbids a buffering mutator
+   from being inner to *any* mutator. Consequence for this project: operators that buffer (the
+   Akka `SWAP_MAP_AKKA` arity swap, the P2.9 vararg operators) must be tested in isolation, and
+   cross-operator isolation is proven per-operator (each run alone on a mixed fixture), never by
+   co-selection. Grounded in P2.12 S5; see `contracts/P2.12.md`.
 
 ### Which artefact answers which question
 
