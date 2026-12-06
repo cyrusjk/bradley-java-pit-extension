@@ -483,7 +483,7 @@ does each surviving mutant demand). Three candidates examined and accepted:
 | P3.2 | `--explain <element>`: effective policy, per rule, with origin |
 | P3.3 | Config file (TOML), generated sorted, deterministic |
 | P3.4 | Annotations (the six that are cheap), `CLASS` retention, precedence annotation > config > default |
-| P3.5 | Exclusions: comment scan, glob file, source-retention annotations |
+| P3.5 | ~~Exclusions: comment scan, glob file, source-retention annotations~~ **deferred (2026-12-06)** — dissolved on review: comment scan and `SOURCE`-retention annotations are dropped (both are exclusion markers PIT cannot see; `@Mutate(exclude=…)` in P3.4 is the correct, bytecode-visible form); the only surviving piece is the glob file, a PIT pass-through (`excludedClasses`/`excludedMethods`) that folds into P3.3 config rather than a distinct surface |
 
 **DoD:** extract-method a fixture class and mutant identity survives; `--explain` output matches
 the policy actually applied on every element of the fixture; a generated config is byte-identical
