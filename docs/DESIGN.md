@@ -660,6 +660,16 @@ persisted.
     declaration). The analysis half of the dropped C10/P2.6 domain, but producing findings, not
     mutants — and it is a static-analysis tool, not a mutation plugin. Parked, not scheduled.
 
+**G — a dedicated mutation set for AI-authored test vetting (2026-12-06)**
+
+17. **Test-discrimination mutations.** A separate operator set whose sole job is to decide whether a
+    test actually checks anything, tuned to the failure modes AI-authored tests show at higher rates
+    (fault-enforcing tests that lock in a bug, assertions on constants, tests that mirror the
+    implementation, missing oracle — PLAN §2.7's 8–17% fault-enforcing finding). Reuses the same
+    engine and the mutation-kill acceptance filter §2.7 already names as the unshipped industrial
+    best practice, but as a *purpose* distinct from defect-finding: the verdict is "does this test
+    discriminate?", not "is this code correct?". Parked, not scheduled.
+
 ---
 
 ## 9. Kill list, and the criterion for killing
