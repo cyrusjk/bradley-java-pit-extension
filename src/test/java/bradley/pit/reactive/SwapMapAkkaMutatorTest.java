@@ -155,6 +155,15 @@ class SwapMapAkkaMutatorTest {
     }
 
     @Test
+    void aBranchingParallelismIsLeftUnmutatedRatherThanGuessedAt() {
+        // spec: P2.12#O12 — a flatMapMerge whose int parallelism spans a jump target (a ternary)
+        // cannot be dropped cleanly, so the site is refused with no mutant rather than emitting
+        // bytecode that fails verification.
+        assertEquals(0, mutantsOf(TernaryParallelismFixture.class, AKKA).size(),
+                "a branching parallelism must yield no mutant, not broken bytecode (O12)");
+    }
+
+    @Test
     void everyEmittedMutantPassesTheJvmVerifier() throws Exception {
         // spec: P2.12#O10, P2.12#I1 — the Akka mutants change arity, so the verifier is the decisive
         // check that the int is inserted/dropped without a stack under/overflow.
@@ -255,5 +264,15 @@ final class AkkaAndFluxFixture {
         return List.of(
                 Flux.just(1).concatMap(x -> Flux.just(x)),
                 Source.single(1).flatMapConcat(x -> Source.single(x)));
+    }
+}
+
+final class TernaryParallelismFixture {
+
+    private TernaryParallelismFixture() {
+    }
+
+    static Source<Integer, NotUsed> run(boolean cond) {
+        return Source.single(42).flatMapMerge(cond ? 5 : 7, x -> Source.single(x));
     }
 }
