@@ -195,6 +195,14 @@ class FieldWritesMutatorTest {
 
     // ---------------------------------------------------------------- harness
 
+    @Test
+    void aChainedAssignmentStillYieldsOneMutantPerWrite() throws Exception {
+        // spec: P2.11 — amendment A1: the swap form still mutates each write of a chained assignment
+        // (it pops the local copies, leaving the shared value for the sibling write intact).
+        final List<MutationDetails> found = mutantsOf(ChainedFixture.class);
+        assertEquals(2, found.size(), "one mutant per write, got: " + found);
+    }
+
     private static Mutater mutater(final ClassByteArraySource source) {
         final MutationEngineConfiguration configuration = new MutationEngineConfiguration() {
             @Override

@@ -115,6 +115,14 @@ public class RemoveFieldWriteBase extends AbstractFrameMutator {
                         context.getClassInfo().getName(), methodInfo.getName(), name));
                 return;
             }
+            if (sharesValue(from, eventIndex)) {
+                LOG.warning(String.format(Locale.ROOT,
+                        "bradley.pit: %s.%s — the value of the write to %s is shared by a chained"
+                                + " assignment (a DUP), so deleting it would break the sibling write;"
+                                + " the site is left unmutated",
+                        context.getClassInfo().getName(), methodInfo.getName(), name));
+                return;
+            }
             final MutationIdentifier id = context.registerMutation(factory, describe(name));
             sites.add(new Site(eventIndex, context.shouldMutate(id), valueSlots));
         }
@@ -128,6 +136,32 @@ public class RemoveFieldWriteBase extends AbstractFrameMutator {
         for (int j = from + 1; j < to; j++) {
             final org.pitest.reloc.asm.Label label = events.get(j).label;
             if (null != label && (jumpTargets.contains(label) || handlers.contains(label))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * True when the value's range contains a DUP/SWAP stack-shuffle. {@code argStart} locates the
+     * value by depth, so a chained assignment ({@code this.x = this.y = v}) — where javac shares the
+     * one value across both writes with a {@code DUP_X1}/{@code DUP2_X1} — fools it into returning the
+     * shuffle as the value's start. Deleting that range then leaves the shared value to corrupt the
+     * sibling write, so such a site is refused rather than rewritten.
+     */
+    private boolean sharesValue(final int from, final int to) {
+        for (int j = from; j < to; j++) {
+            final String sig = events.get(j).sig;
+            if (sig.length() < 2 || sig.charAt(0) != 'I') {
+                continue;
+            }
+            final int opcode;
+            try {
+                opcode = Integer.parseInt(sig.substring(1));
+            } catch (final NumberFormatException notAnInsn) {
+                continue;
+            }
+            if (opcode >= Opcodes.DUP && opcode <= Opcodes.SWAP) {
                 return true;
             }
         }

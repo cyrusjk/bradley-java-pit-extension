@@ -85,6 +85,41 @@ class FieldWritesStrictMutatorTest {
     }
 
     @Test
+    void aChainedAssignmentValueIsRefusedAndNamed() {
+        // spec: P2.11 — amendment A1: a value shared across a chained assignment (this.x = this.y = v)
+        // is produced once and DUP'd; deleting it corrupts the sibling write, so the strict form
+        // refuses each site rather than rewrite it.
+        final List<String> logged = new ArrayList<>();
+        final java.util.logging.Logger log = java.util.logging.Logger.getLogger("bradley.pit");
+        final java.util.logging.Handler handler = new java.util.logging.Handler() {
+            @Override
+            public void publish(final java.util.logging.LogRecord record) {
+                logged.add(record.getMessage());
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        };
+        log.addHandler(handler);
+        final List<MutationDetails> found;
+        try {
+            found = mutants(FieldWritesStrictMutator.ID, ChainedFixture.class);
+        } finally {
+            log.removeHandler(handler);
+        }
+
+        assertEquals(0, found.size(), "chained assignment must not be strict-mutated, got: " + found);
+        assertEquals(2, logged.size(), "one diagnostic per refused write, got: " + logged);
+        assertTrueContains(logged.get(0), "chained assignment", logged);
+        assertTrueContains(logged.get(0), "ChainedFixture", logged);
+    }
+
+    @Test
     void everyEmittedStrictMutantPassesTheJvmVerifier() throws Exception {
         // spec: P2.11#I1 — deleting the value-producing instructions must still leave a class the JVM
         // verifier accepts, including on a two-slot value.
