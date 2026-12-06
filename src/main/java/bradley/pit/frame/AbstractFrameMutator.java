@@ -676,4 +676,15 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
             ev.replay.accept(delegate);
         }
     }
+
+    /** Replay a single buffered instruction (any label it carries is included). */
+    protected final void replayOne(final int index) {
+        events.get(index).replay.accept(delegate);
+    }
+
+    /** The label a buffered instruction carries, or {@code null} if it marks no jumpable position. */
+    @Nullable
+    protected final Label labelOf(final int index) {
+        return events.get(index).label;
+    }
 }

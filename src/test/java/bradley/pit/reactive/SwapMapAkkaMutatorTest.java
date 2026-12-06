@@ -120,28 +120,28 @@ class SwapMapAkkaMutatorTest {
     }
 
     @Test
-    void coSelectedSwapMapAndAkkaNeverCrossMatch() {
-        // spec: P2.12#O7, P2.12#I5 — a Source.flatMapConcat beside a Reactor Flux.concatMap, with all
-        // operators co-selected, yields the Akka mutant for the Akka call and the P2.10 SWAP_MAP
-        // mutants for the Flux call, never cross-matched.
-        final List<MutationDetails> found = mutantsOf(AkkaAndFluxFixture.class, new SwapMapMutator(),
-                AKKA, MUTINY);
-        assertEquals(3, found.size(), "Flux.concatMap yields 2 + Source.flatMapConcat yields 1 (O7)");
-        for (final MutationDetails d : found) {
-            final byte[] bytes = mutantBytes(d, new SwapMapMutator(), AKKA, MUTINY);
-            final String id = d.getMutator();
-            if (SwapMapAkkaMutator.ID.equals(id)) {
-                assertTrue(hasCall(bytes, SOURCE, "flatMapMerge"),
-                        "the Akka mutant swaps the Source.flatMapConcat call (O7)");
-                assertFalse(hasAnyCall(bytes, "reactor/core/publisher/Flux", "flatMap", "switchMap"),
-                        "the Akka mutant must not touch the Flux call (I5)");
-            } else {
-                assertNotEquals(SwapMapMutinyMutator.ID, id, "no Mutiny call exists in this fixture");
-                assertTrue(hasAnyCall(bytes, "reactor/core/publisher/Flux", "flatMap", "switchMap"),
-                        "the Flux call must carry the P2.10 SWAP_MAP mutants (O7)");
-                assertFalse(hasCall(bytes, SOURCE, "flatMapMerge"),
-                        "the Flux mutant must not touch the Akka call (I5)");
-            }
+    void akkaAndSwapMapEachMatchOnlyTheirOwnCall() {
+        // spec: P2.12#O7, P2.12#I5 — each operator run alone on a fixture holding both a
+        // Source.flatMapConcat and a Reactor Flux.concatMap mutates only its own framework's call.
+        // Run alone, not co-selected (see the I5 co-selection note).
+        final List<MutationDetails> akkaFound = mutantsOf(AkkaAndFluxFixture.class, AKKA);
+        assertEquals(1, akkaFound.size(), "the Akka operator yields exactly one mutant (O7)");
+        assertEquals(SwapMapAkkaMutator.ID, akkaFound.get(0).getMutator());
+        final byte[] akkaBytes = mutantBytes(akkaFound.get(0), AKKA);
+        assertTrue(hasCall(akkaBytes, SOURCE, "flatMapMerge"),
+                "the Akka mutant swaps the Source.flatMapConcat call (O7)");
+        assertFalse(hasAnyCall(akkaBytes, "reactor/core/publisher/Flux", "flatMap", "switchMap"),
+                "the Akka mutant must not touch the Flux call (I5)");
+
+        final List<MutationDetails> fluxFound = mutantsOf(AkkaAndFluxFixture.class,
+                new SwapMapMutator());
+        assertEquals(2, fluxFound.size(), "Flux.concatMap yields two SWAP_MAP mutants (O7)");
+        for (final MutationDetails d : fluxFound) {
+            final byte[] bytes = mutantBytes(d, new SwapMapMutator());
+            assertTrue(hasAnyCall(bytes, "reactor/core/publisher/Flux", "flatMap", "switchMap"),
+                    "the Flux call must carry the P2.10 SWAP_MAP mutant (O7)");
+            assertFalse(hasCall(bytes, SOURCE, "flatMapMerge"),
+                    "the Flux mutant must not touch the Akka call (I5)");
         }
     }
 

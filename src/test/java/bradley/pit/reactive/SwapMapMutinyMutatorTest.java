@@ -86,31 +86,24 @@ class SwapMapMutinyMutatorTest {
     }
 
     @Test
-    void coSelectedMutinyAndAkkaEachMatchOnlyTheirOwnCall() {
-        // spec: P2.12#O6, P2.12#I5 — with both operators co-selected over a fixture holding a
-        // Multi.flatMap and a Source.flatMapConcat, each site carries its own operator id and never
-        // the other framework's.
-        final List<MutationDetails> found = mutantsOf(MutinyAndAkkaFixture.class, MUTINY, AKKA);
-        assertEquals(2, found.size(), "one Mutiny + one Akka mutant (O6)");
-        MutationDetails mutinyDetails = null;
-        MutationDetails akkaDetails = null;
-        for (final MutationDetails d : found) {
-            if (SwapMapMutinyMutator.ID.equals(d.getMutator())) {
-                mutinyDetails = d;
-            } else if (SwapMapAkkaMutator.ID.equals(d.getMutator())) {
-                akkaDetails = d;
-            } else {
-                fail("unexpected operator id: " + d.getMutator());
-            }
-        }
-        assertNotNull(mutinyDetails, "expected a Mutiny mutant (O6)");
-        assertNotNull(akkaDetails, "expected an Akka mutant (O6)");
-        final byte[] mutinyBytes = mutantBytes(mutinyDetails, MUTINY, AKKA);
+    void mutinyAndAkkaEachMatchOnlyTheirOwnCall() {
+        // spec: P2.12#O6, P2.12#I5 — each operator run alone on a fixture holding both a
+        // Multi.flatMap and a Source.flatMapConcat mutates only its own framework's call. Run
+        // alone, not co-selected: the buffering Akka operator cannot sit outer to a streaming
+        // operator (see the I5 co-selection note), so isolation is proven per-operator.
+        final List<MutationDetails> mutinyFound = mutantsOf(MutinyAndAkkaFixture.class, MUTINY);
+        assertEquals(1, mutinyFound.size(), "the Mutiny operator yields exactly one mutant (O6)");
+        assertEquals(SwapMapMutinyMutator.ID, mutinyFound.get(0).getMutator());
+        final byte[] mutinyBytes = mutantBytes(mutinyFound.get(0), MUTINY);
         assertTrue(hasCall(mutinyBytes, MULTI, "concatMap"),
                 "the Mutiny mutant renames the Multi.flatMap call (O6)");
         assertFalse(hasCall(mutinyBytes, "akka/stream/javadsl/Source", "flatMapMerge"),
                 "the Mutiny mutant must not touch the Akka call (I5)");
-        final byte[] akkaBytes = mutantBytes(akkaDetails, MUTINY, AKKA);
+
+        final List<MutationDetails> akkaFound = mutantsOf(MutinyAndAkkaFixture.class, AKKA);
+        assertEquals(1, akkaFound.size(), "the Akka operator yields exactly one mutant (O6)");
+        assertEquals(SwapMapAkkaMutator.ID, akkaFound.get(0).getMutator());
+        final byte[] akkaBytes = mutantBytes(akkaFound.get(0), AKKA);
         assertTrue(hasCall(akkaBytes, "akka/stream/javadsl/Source", "flatMapMerge"),
                 "the Akka mutant swaps the Source.flatMapConcat call (O6)");
         assertFalse(hasCall(akkaBytes, MULTI, "concatMap"),
