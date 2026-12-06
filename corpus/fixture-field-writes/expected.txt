@@ -1,0 +1,2 @@
+KILLED	fswap.Store.setInt	10	bradley.FIELD_WRITES	removed the write to value
+KILLED	fswap.Store.setLong	15	bradley.FIELD_WRITES	removed the write to big

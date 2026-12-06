@@ -1,0 +1,1 @@
+KILLED	fstrict.StrictStore.set	10	bradley.FIELD_WRITES_STRICT	removed the write to value
