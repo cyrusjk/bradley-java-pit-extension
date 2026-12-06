@@ -450,6 +450,31 @@ which tests kill which mutants per family, and judge whether any two families po
 change. Not a survivor count, not a clustering step, and not "does it find things PIT's defaults
 miss" (that is the premise, not the gate).
 
+### Phase 2 — checkpoint (2026-12-06)
+
+Where the phase landed against the table, and the G3 outcome.
+
+**Shipped as planned.** All operator families (P2.1 removal roles, P2.2 permutation, P2.3
+chained-call, P2.4 screening, P2.5 environment, P2.8 predicate, P2.9 argument-count, P2.10
+reactive, P2.11 field writes, P2.12 reactive two-way) are implemented, corpus-covered, and the
+full gate is green. P2.6 (declarative/annotation mutants) was dropped on its own merits
+(`contracts/P2.6.md`); P2.7 (generated operator table) shipped as `docs/operators.md`.
+
+**G3 — signed.** The fix-distinctness audit read the catalogue in *fix* terms (what code change
+does each surviving mutant demand). Three candidates examined and accepted:
+
+1. **swap vs strict** (stream/chained/field-writes) — fix-distinct, both kept: swap keeps the
+   argument evaluated (fix = "test the result"), strict deletes it too (fix = "test that the
+   argument is evaluated"). The strict forms' buffering co-selection constraint is operational,
+   not a reason to drop the detection.
+2. **`SWAP_MAP` / `SWAP_MAP_MUTINY` / `SWAP_MAP_AKKA`** — fix-identical but disjoint by owner; a
+   tested codebase uses one reactive implementation, so only one fires per project. Kept; future
+   feedback may revisit.
+3. **`SCREENING_*`** — the coarsest fix ("is this method's output observed at all"), and that is
+   its role: a screening tier flagging unobserved methods (dead code or untested contract), not a
+   defect-finder. The family was renamed `extreme` → `screening` so the name states the intent;
+   the separate `intent` attribute was therefore redundant and reverted.
+
 ### Phase 3 — Identity, policy surface, explanations (5–8 S)
 
 | Work item | Deliverable |
