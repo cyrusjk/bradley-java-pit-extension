@@ -637,7 +637,13 @@ persisted.
 **C — identity and scale**
 
 9. **Refactor-stable identity** (C3b): turns a baseline diff from "300 new mutants" into
-   "3 regressions".
+   "3 regressions". Primary identity is internal (content-addressed) and authoritative; git is
+   an *enhancement*, never the key. The history system must be able to **compare against git
+   history**: when two commits bracket a refactor (commit → PIT → refactor → commit → PIT), the
+   two git diffs corroborate or enhance the PIT conclusion — confirming a mutant flagged "new" is
+   a moved copy, or that a "survived" verdict legitimately carried across a rename. Git
+   rename/move detection is corroborating evidence only: git-only, and lost under
+   squashed/rebased history.
 10. **Shared history as an artifact/service**: source-addressed keys make a shared store
     viable; bytecode-hash keys do not. Per-branch CI-cached store, or a small service.
 11. **Risk-weighted score**: weight by churn, ownership and criticality. "82% overall, 61% on
@@ -847,8 +853,11 @@ Naming is deliberately excluded — it belongs elsewhere.
 5. **Which languages in scope at v1**: Java only, or Java + Kotlin, which pulls C12 forward.
 6. **Store topology**: per-project file, per-branch CI artifact, or service. Affects C7's design
    and §6.5.
-7. **Config format**: which serialisation (properties, TOML, YAML, JSON), given the determinism
-   and hoisting requirements in §7.4.
+7. **Config format**: ~~which serialisation~~ **decided (2026-12-06)**: both TOML and YAML, as two
+   spellings of one intermediate representation (IR). The IR is the contract — one schema, one
+   validator, one set of error messages; the formats differ only in spelling. Determinism and
+   signing apply to a canonical serialisation of the IR (sorted), never to the source file, so a
+   TOML user and a YAML user produce an identically-signed policy.
 8. **Whether `@Scenario` survives the spike** in §11.1, and its replacement if not.
 9. **Publication**: Maven Central coordinates, group id, licence header — all blocked on naming.
 

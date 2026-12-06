@@ -475,22 +475,24 @@ does each surviving mutant demand). Three candidates examined and accepted:
    defect-finder. The family was renamed `extreme` → `screening` so the name states the intent;
    the separate `intent` attribute was therefore redundant and reverted.
 
-### Phase 3 — Identity, policy surface, explanations (5–8 S)
+### Phase 3 — Identity (5–8 S)
+
+**Re-scoped (2026-12-06).** The policy surface (P3.2/P3.3/P3.4) was deferred: it exists to express
+policy that goes beyond what PIT's own config already covers, and that policy — equivalence
+baselines, history reuse, resilience scoping, environment scoping — is all later-phase work.
+Building annotation/config/explain machinery before any such policy exists is premature; each
+annotation will be built with the feature that consumes it.
 
 | Work item | Deliverable |
 |---|---|
 | P3.1 | Identity (C3) incl. semantic anchors and ordinal-within-line; refactor survival test |
-| P3.2 | `--explain <element>`: effective policy, per rule, with origin |
-| P3.3 | Config file (TOML), generated sorted, deterministic |
-| P3.4 | Annotations (the six that are cheap), `CLASS` retention, precedence annotation > config > default |
-| P3.5 | ~~Exclusions: comment scan, glob file, source-retention annotations~~ **deferred (2026-12-06)** — dissolved on review: comment scan and `SOURCE`-retention annotations are dropped (both are exclusion markers PIT cannot see; `@Mutate(exclude=…)` in P3.4 is the correct, bytecode-visible form); the only surviving piece is the glob file, a PIT pass-through (`excludedClasses`/`excludedMethods`) that folds into P3.3 config rather than a distinct surface |
+| ~~P3.2~~ | `--explain` — **deferred**: provenance has nothing to resolve until annotation-driven policy exists; will ship as a report option (not a standalone command) with the first such policy feature |
+| ~~P3.3~~ | Config file — **deferred**: a policy file only adds value over PIT's `--mutators`/`excludedClasses` once it carries policy PIT cannot express; format decided (§13.7: TOML + YAML as two spellings of one IR) |
+| ~~P3.4~~ | Annotations — **deferred**: every candidate configures a feature that is not yet built; build each with its feature |
+| ~~P3.5~~ | Exclusions — **deferred** (dissolved on review: comment-scan and `SOURCE`-retention dropped, glob is a PIT pass-through) |
 
-**DoD:** extract-method a fixture class and mutant identity survives; `--explain` output matches
-the policy actually applied on every element of the fixture; a generated config is byte-identical
-across two runs and two machines.
-
-`@Scenario` is **not** in this phase. It lands only if P0.1 says test-class annotations are
-reachable without a custom test plugin; otherwise it becomes its own phase with its own gate.
+**DoD:** extract-method a fixture class and mutant identity survives; ordinal-within-line is stable
+across two runs and two JDK versions; `check-corpus` stays green.
 
 ### Phase 4 — History and the longitudinal record (6–10 S)
 
