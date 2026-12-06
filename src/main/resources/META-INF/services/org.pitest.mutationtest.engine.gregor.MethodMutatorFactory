@@ -31,3 +31,5 @@ bradley.pit.vararg.AddLastVarargMutator
 bradley.pit.reactive.SwapMapMutator
 bradley.pit.reactive.akka.SwapMapAkkaMutator
 bradley.pit.reactive.mutiny.SwapMapMutinyMutator
+bradley.pit.field.FieldWritesMutator
+bradley.pit.field.FieldWritesStrictMutator
