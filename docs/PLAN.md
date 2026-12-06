@@ -291,7 +291,7 @@ Four human review points. Everything else is machine-checked.
 |---|---|---|
 | **G1** | end of Phase 0 | Are the six spike answers real, or did the agent answer from expectation? |
 | **G2** | end of Phase 1 | Does one operator work end to end, with bytecode a human has read? |
-| **G3** | end of Phase 2 | Is the mutant set defensible on real code — signal, not volume? |
+| **G3** | end of Phase 2 | Are the operators fix-distinct — each demanding a fix no other operator demands? |
 | **G4** | end of Phase 5 | Would I use this on my own repository tomorrow? |
 
 ---
@@ -441,8 +441,12 @@ corpus delta.
 every generated class); kill counts on both fixtures recorded; `DESIGN.md` operator table
 regenerated rather than hand-edited.
 
-**G3 question**: on the modern-Java fixture, does the extended set find defects PIT's defaults miss,
-without drowning the report? If not, the catalogue is wrong and this is where to stop and rethink.
+**G3 question**: does each operator family demand a fix no other family demands — does every
+family point at a code change the others do not? A family whose fix is always entailed by a
+sibling's (the same test, guard or handled case closes both) adds volume, not signal; if any
+family is fix-redundant the catalogue is wrong and this is where to stop and rethink. Evidence
+is a fix-set clustering per operator family on real code, not a survivor count and not "does it
+find things PIT's defaults miss" (that is the premise, not the gate).
 
 ### Phase 3 — Identity, policy surface, explanations (5–8 S)
 

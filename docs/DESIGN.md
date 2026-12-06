@@ -224,8 +224,19 @@ Worked example — `@Bean`:
 
 ### C5 — Constants, delta signatures, equivalence and subsumption
 
-Two mutants can be redundant in two ways: **equivalent by construction** (a `filter` removed
-and a predicate returning `true` are the same no-op) or **subsuming** (killing A kills B).
+Two mutants can be redundant in two ways — **equivalent by construction** (a `filter` removed
+and a predicate returning `true` are the same no-op) or **subsuming by kill set** (killing A
+always kills B) — and a third, stronger way that is the one an operator must actually earn its
+place against:
+
+- **Subsuming by fix.** The *fix* for B is entailed by the fix for A — the same test, the same
+  guard, the same handled case. If two operators each point at a gap but the code change that
+  closes it is identical, one of them is redundant: a codebase that trips B but not A is one
+  where A's fix was never applied, and the "never applied" case is already covered. The product
+  is not how many mutants die but what *change* each surviving mutant points at that no other
+  mutant points at — so redundancy is measured at the fix, not at the detection or the kill set.
+  Kill-set subsumption is a proxy for this; fix-subsumption is the thing itself, and it is the
+  criterion an operator family is audited against at G3.
 
 Give every mutant a canonical **behavioural delta signature** and dedupe on equality:
 
