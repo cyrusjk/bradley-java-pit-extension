@@ -120,6 +120,17 @@ class FieldWritesStrictMutatorTest {
     }
 
     @Test
+    void aNewObjectValueIsStillMutatedNotRefused() throws Exception {
+        // spec: P2.11 — amendment A1: a `new X()` value uses DUP for object construction (NEW; DUP;
+        // INVOKESPECIAL), not for sharing a value across writes; the strict form must delete the whole
+        // construction, not mistake the DUP for a chained assignment.
+        final List<MutationDetails> found = mutants(FieldWritesStrictMutator.ID, NewObjectFixture.class);
+        assertEquals(1, found.size(), "a `new` value must still be mutated, got: " + found);
+        final Class<?> loaded = mutantClass(FieldWritesStrictMutator.ID, NewObjectFixture.class, found.get(0));
+        assertEquals(null, callInstance(loaded, "run"), "the field keeps its prior value (null), the `new` deleted");
+    }
+
+    @Test
     void everyEmittedStrictMutantPassesTheJvmVerifier() throws Exception {
         // spec: P2.11#I1 — deleting the value-producing instructions must still leave a class the JVM
         // verifier accepts, including on a two-slot value.
@@ -240,5 +251,16 @@ final class O8Fixture {
 
     static int b() {
         return 2;
+    }
+}
+
+/** A value constructed with {@code new}: the DUP here is object construction, not value sharing. */
+final class NewObjectFixture {
+
+    private Object field;
+
+    Object run() {
+        field = new Object();
+        return field;
     }
 }
