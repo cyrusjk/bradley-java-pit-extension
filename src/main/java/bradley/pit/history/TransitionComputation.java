@@ -4,23 +4,70 @@
  */
 package bradley.pit.history;
 
+import bradley.pit.identity.MutantAddress;
 import bradley.pit.identity.MutantKey;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
- * Computes the delta between two runs: given the previous and current mutant→result maps, emit the
- * status transitions and newly-introduced mutants — or a re-baseline when the config changed.
+ * Computes the delta between two runs: given the previous and current mutant→result maps (plus the
+ * current run's mutant addresses), emit the status transitions and newly-introduced mutants — or a
+ * re-baseline when the config changed. A config change is never diffed as status transitions; it
+ * is a re-baseline carrying the reason, because comparing across a config change is worthless.
  */
 public final class TransitionComputation {
 
     private TransitionComputation() {}
 
-    @SuppressWarnings("DoNotCallSuggester") // S1 skeleton placeholder; removed when compute() is S5
     public static RunDelta compute(
             String previousConfigHash,
             String currentConfigHash,
             Map<MutantKey, MutantResult> previous,
-            Map<MutantKey, MutantResult> current) {
-        throw new UnsupportedOperationException("P4.2 S1 skeleton — compute() is S5");
+            Map<MutantKey, MutantResult> current,
+            Map<MutantKey, MutantAddress> addresses) {
+        if (!previousConfigHash.equals(currentConfigHash)) {
+            return RunDelta.rebaseline(
+                    "config changed: " + previousConfigHash + " -> " + currentConfigHash,
+                    refs(current, addresses));
+        }
+
+        List<Transition> transitions = new ArrayList<>();
+        List<MutantRef> newMutants = new ArrayList<>();
+        for (Map.Entry<MutantKey, MutantResult> entry : current.entrySet()) {
+            MutantKey key = entry.getKey();
+            MutantResult curr = entry.getValue();
+            MutantResult prev = previous.get(key);
+            if (prev == null) {
+                newMutants.add(ref(key, addresses));
+            } else if (prev.status() != curr.status()) {
+                transitions.add(
+                        Transition.of(
+                                prev.status(), curr.status(), ref(key, addresses), curr.killingTest()));
+            } else if (curr.status() == MutantStatus.KILLED
+                    && !Objects.equals(prev.killingTest(), curr.killingTest())) {
+                transitions.add(
+                        Transition.of(
+                                MutantStatus.KILLED, MutantStatus.KILLED, ref(key, addresses),
+                                curr.killingTest()));
+            }
+            // else: unchanged status (and unchanged killing test) — no transition.
+        }
+        return RunDelta.delta(transitions, newMutants);
+    }
+
+    /** A mutant's key plus its address; a current mutant without an address is a precondition breach. */
+    private static MutantRef ref(MutantKey key, Map<MutantKey, MutantAddress> addresses) {
+        return MutantRef.of(key, Objects.requireNonNull(addresses.get(key)));
+    }
+
+    private static List<MutantRef> refs(
+            Map<MutantKey, MutantResult> results, Map<MutantKey, MutantAddress> addresses) {
+        List<MutantRef> refs = new ArrayList<>(results.size());
+        for (MutantKey key : results.keySet()) {
+            refs.add(ref(key, addresses));
+        }
+        return refs;
     }
 }
