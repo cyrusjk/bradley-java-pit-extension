@@ -75,8 +75,9 @@ class MutantIdentityTest {
     @Test
     void aPureRenameLeavesTheKeyUnchanged() {
         // spec: P3.1#O5, P3.1#I3, P3.1#I5 — a rename changes class and method name but not the key:
-        // the key is content-addressed and carries neither name. sourceText is the method BODY
-        // (name-free, I7), so a rename does not change it; the name fields are address, not identity.
+        // the key is content-addressed and carries neither name. instructions is the method's
+        // instruction stream (name-free, I7), so a rename does not change it; the name fields are
+        // address, not identity.
         String src = "return value;";
         MethodSource before = MethodSource.of("com.example.Foo", "run", "()I", src);
         MutationDetails beforeMutant = mutant("com.example.Foo", "run", "()I", FIELD_WRITES, 7, 3);

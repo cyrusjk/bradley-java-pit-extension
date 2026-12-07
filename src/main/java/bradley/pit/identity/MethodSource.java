@@ -7,27 +7,28 @@ package bradley.pit.identity;
 import java.util.Objects;
 
 /**
- * The source-side view of a method: its identity plus the source text the key hashes. Named
- * {@code MethodSource} to avoid colliding with PIT's own {@code org.pitest...gregor.MethodInfo},
- * which is the bytecode-side view and carries no source.
+ * The method-side view for keying: its identity plus the canonical instruction stream the key
+ * hashes. Named {@code MethodSource} to avoid colliding with PIT's own
+ * {@code org.pitest...gregor.MethodInfo}, which is the bytecode-side view and carries no canonical
+ * instruction stream.
  */
 public final class MethodSource {
 
     private final String className;
     private final String methodName;
     private final String methodDesc;
-    private final String sourceText;
+    private final String instructions;
 
-    private MethodSource(String className, String methodName, String methodDesc, String sourceText) {
+    private MethodSource(String className, String methodName, String methodDesc, String instructions) {
         this.className = className;
         this.methodName = methodName;
         this.methodDesc = methodDesc;
-        this.sourceText = sourceText;
+        this.instructions = instructions;
     }
 
     public static MethodSource of(
-            String className, String methodName, String methodDesc, String sourceText) {
-        return new MethodSource(className, methodName, methodDesc, sourceText);
+            String className, String methodName, String methodDesc, String instructions) {
+        return new MethodSource(className, methodName, methodDesc, instructions);
     }
 
     public String className() {
@@ -42,8 +43,8 @@ public final class MethodSource {
         return methodDesc;
     }
 
-    public String sourceText() {
-        return sourceText;
+    public String instructions() {
+        return instructions;
     }
 
     @Override
@@ -58,12 +59,12 @@ public final class MethodSource {
         return className.equals(that.className)
                 && methodName.equals(that.methodName)
                 && methodDesc.equals(that.methodDesc)
-                && sourceText.equals(that.sourceText);
+                && instructions.equals(that.instructions);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(className, methodName, methodDesc, sourceText);
+        return Objects.hash(className, methodName, methodDesc, instructions);
     }
 
     @Override

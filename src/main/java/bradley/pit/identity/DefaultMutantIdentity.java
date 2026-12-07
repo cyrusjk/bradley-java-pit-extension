@@ -18,9 +18,9 @@ import org.pitest.mutationtest.engine.MutationDetails;
  * Default identity derivation.
  *
  * <p>The address is the mutant's own PIT location (class, method, descriptor, line) plus the
- * operator id and the ordinal we assign; {@code MethodSource} supplies the source text for the
- * key's hash and is unused by {@link #addresses}. The key is {@code (SHA-256(source text),
- * operatorId, deltaSignature)} — content-addressed and rename-stable, never bytecode.
+ * operator id and the ordinal we assign; {@code MethodSource} supplies the instruction stream for the
+ * key's hash and is unused by {@link #addresses}. The key is {@code (SHA-256(instruction stream),
+ * operatorId, deltaSignature)} — content-addressed and rename-stable.
  *
  * <p>shortcut: the delta signature is the mutation's instruction indexes (positional), so O3
  * ("same observable effect, different offset -> one key") is deferred until operators report their
@@ -65,7 +65,7 @@ public final class DefaultMutantIdentity implements MutantIdentity {
     @Override
     public MutantKey key(MethodSource method, MutationDetails mutant) {
         return MutantKey.of(
-                sha256Hex(method.sourceText()),
+                sha256Hex(method.instructions()),
                 mutant.getMutator(),
                 canonicalIndexes(mutant.getId().getIndexes()));
     }
