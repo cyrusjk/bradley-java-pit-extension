@@ -543,6 +543,11 @@ becomes Phase 6's first item instead of an unspoken debt.
 dependency re-analyses the dependent; keys are identical across two JDK versions (the test the
 upstream plugin documents itself as failing).
 
+**Follow-up (after P6 lands):** raise an issue + PR against upstream PIT to expand the history SPI
+(mutant-level filtering and prioritisation hooks, not just the class-hash `History` SPI), so the
+fork's capability feeds back upstream rather than staying a fork. Only after our own impl exists and
+is proven — we upstream a working interface, not a proposal.
+
 ### Phase 7 — Execution economy (3–6 S, conditional)
 
 Prioritisation and killing-test memoisation first; measure. The accelerated runner is built **only**
