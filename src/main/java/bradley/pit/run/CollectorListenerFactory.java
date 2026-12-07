@@ -35,8 +35,7 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
         Function<MutationDetails, MutantKey> keyer =
                 new BytecodeKeyer(classBytes, new DefaultMutantIdentity());
         ResultCollector collector = new ResultCollector(keyer);
-        String baseline = props.getProperty("bradley.baseline");
-        Path baselinePath = baseline == null ? null : Path.of(baseline);
+        String reportDir = args.data().getReportDir();
         return new MutationResultListener() {
             @Override
             public void runStart() {
@@ -51,7 +50,8 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
             @Override
             public void runEnd() {
                 collector.runEnd();
-                if (baselinePath != null) {
+                if (reportDir != null) {
+                    Path baselinePath = Path.of(reportDir, "baseline.jsonl");
                     try {
                         Baseline.of(collector.results()).write(baselinePath);
                     } catch (IOException e) {

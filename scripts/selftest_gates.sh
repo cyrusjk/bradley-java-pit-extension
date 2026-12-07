@@ -53,7 +53,6 @@ expect "check_mutation: a test that kills a mutant" 0 \
   python3 scripts/check_mutation.py fixture-modern heaviestIsTheMostExpensiveLine
 expect "check_mutation: a test that kills nothing" 1 \
   python3 scripts/check_mutation.py fixture-modern noSuchTestMethod
-expect "check_dogfood: unimplemented must not pass" 2 bash scripts/check_dogfood.sh
 
 echo "selftest_gates: $pass ok, $fail failed"
 [ "$fail" -eq 0 ]

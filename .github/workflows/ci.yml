@@ -17,6 +17,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build and guards
         run: ./gradlew build verify --console=plain
+      - name: Dogfood — the tool on its own suite
+        run: bash scripts/check_dogfood.sh
       - name: Spec citations
         run: python3 scripts/check_spec.py
       - name: Test report
