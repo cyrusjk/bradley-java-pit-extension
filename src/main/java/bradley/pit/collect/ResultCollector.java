@@ -7,44 +7,77 @@ package bradley.pit.collect;
 import bradley.pit.history.MutantResult;
 import bradley.pit.history.MutantStatus;
 import bradley.pit.identity.MutantKey;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Function;
 import org.pitest.mutationtest.ClassMutationResults;
 import org.pitest.mutationtest.DetectionStatus;
+import org.pitest.mutationtest.MutationResult;
 import org.pitest.mutationtest.MutationResultListener;
 import org.pitest.mutationtest.engine.MutationDetails;
 
 /**
- * S1 skeleton. Maps a PIT run's results into Bradley's {@code Map<MutantKey, MutantResult>}.
+ * Collects a PIT run's results into Bradley's {@code Map<MutantKey, MutantResult>}. The keyer is the
+ * only place the collector learns a mutant's identity, so it is source-agnostic.
  */
 public final class ResultCollector implements MutationResultListener {
 
+    private final Function<MutationDetails, MutantKey> keyer;
+    private final Map<MutantKey, MutantResult> results = new LinkedHashMap<>();
+
     public ResultCollector(Function<MutationDetails, MutantKey> keyer) {
-        throw new UnsupportedOperationException("P5.5 S1 skeleton — handleMutationResult is S5");
+        this.keyer = keyer;
     }
 
     @Override
     public void runStart() {
-        throw new UnsupportedOperationException("P5.5 S1 skeleton — runStart is S5");
+        results.clear();
     }
 
     @Override
-    public void handleMutationResult(ClassMutationResults results) {
-        throw new UnsupportedOperationException("P5.5 S1 skeleton — handleMutationResult is S5");
+    public void handleMutationResult(ClassMutationResults classResults) {
+        for (MutationResult result : classResults.getMutations()) {
+            MutantKey key = keyer.apply(result.getDetails());
+            MutantStatus status = statusOf(result.getStatus());
+            String killingTest = result.getKillingTest().orElse(null);
+            results.put(key, MutantResult.of(status, killingTest));
+        }
     }
 
     @Override
     public void runEnd() {
-        throw new UnsupportedOperationException("P5.5 S1 skeleton — runEnd is S5");
+        // The map is complete once handleMutationResult has seen every class.
     }
 
-    @SuppressWarnings("DoNotCallSuggester")
     public Map<MutantKey, MutantResult> results() {
-        throw new UnsupportedOperationException("P5.5 S1 skeleton — results is S5");
+        return Collections.unmodifiableMap(new LinkedHashMap<>(results));
     }
 
-    @SuppressWarnings("DoNotCallSuggester")
     public static MutantStatus statusOf(DetectionStatus status) {
-        throw new UnsupportedOperationException("P5.5 S1 skeleton — statusOf is S5");
+        switch (status) {
+            case KILLED:
+                return MutantStatus.KILLED;
+            case SURVIVED:
+                return MutantStatus.SURVIVED;
+            case TIMED_OUT:
+                return MutantStatus.TIMED_OUT;
+            case NON_VIABLE:
+                return MutantStatus.NON_VIABLE;
+            case MEMORY_ERROR:
+                return MutantStatus.MEMORY_ERROR;
+            case RUN_ERROR:
+                return MutantStatus.RUN_ERROR;
+            case NO_COVERAGE:
+                return MutantStatus.NO_COVERAGE;
+            case EQUIVALENT:
+                // Bradley has no equivalent-yet status; an equivalent mutant is a survivor.
+                return MutantStatus.SURVIVED;
+            case NOT_STARTED:
+            case STARTED:
+                // The run did not reach a verdict for this mutant.
+                return MutantStatus.RUN_ERROR;
+        }
+        throw new AssertionError("unreachable: " + status);
     }
 }

@@ -23,7 +23,7 @@ class ScopeSelectorContractTest {
 
     @Test
     void changedLinesSelectsChangedLineButNotUnchangedLineOfChangedClass() {
-        // O1 discriminator: two mutants in one changed class — one on a changed line, one on an
+        // spec: P5.1#O1 — discriminator: two mutants in one changed class — one on a changed line, one on an
         // unchanged line — only the first is selected. changedLines selects by line, not by class.
         ScopeSelector changedLines = ScopeSelector.changedLines();
 
@@ -40,7 +40,7 @@ class ScopeSelectorContractTest {
 
     @Test
     void untouchedMutantExcludedByChangedLinesAndChangedClasses() {
-        // O2 discriminator: a mutant with no diff entry is out of scope, not unverdictable.
+        // spec: P5.1#O2 — discriminator: a mutant with no diff entry is out of scope, not unverdictable.
         MutantFacts untouched = MutantFacts.of(false, false, false, false, false);
 
         assertEquals(ScopeVerdict.OUT_OF_SCOPE,
@@ -56,7 +56,7 @@ class ScopeSelectorContractTest {
 
     @Test
     void newlyCoveredByTestsSelectsOnlyTheCoveredMutant() {
-        // O3 discriminator: two mutants in a class a new test touches — one the test covers, one it
+        // spec: P5.1#O3 — discriminator: two mutants in a class a new test touches — one the test covers, one it
         // does not — only the covered one is selected.
         ScopeSelector newlyCovered = ScopeSelector.newlyCoveredByTests();
 
@@ -73,7 +73,7 @@ class ScopeSelectorContractTest {
 
     @Test
     void differenceExcludesWhatIntersectionIncludes() {
-        // O4 discriminator: a mutant in a ∩ b — assert a − b excludes it while a ∩ b includes it.
+        // spec: P5.1#O4 — discriminator: a mutant in a ∩ b — assert a − b excludes it while a ∩ b includes it.
         MutantFacts inBoth = MutantFacts.of(true, true, false, false, false);
         ScopeSelector a = ScopeSelector.changedLines();
         ScopeSelector b = ScopeSelector.changedClasses();
@@ -91,7 +91,7 @@ class ScopeSelectorContractTest {
 
     @Test
     void baselineStatusSelectsKnownMutantAndNotExcludesIt() {
-        // O5 discriminator: a mutant with no baseline record vs one with a record — only the latter
+        // spec: P5.1#O5 — discriminator: a mutant with no baseline record vs one with a record — only the latter
         // is excluded by `not baselineStatus`.
         MutantFacts withRecord = MutantFacts.of(false, false, false, false, true);
         MutantFacts noRecord = MutantFacts.of(false, false, false, false, false);
@@ -111,7 +111,7 @@ class ScopeSelectorContractTest {
 
     @Test
     void minusBaselineStatusAlsoExcludesKnownMutant() {
-        // O5 alternative spelling `− baselineStatus` behaves the same as `not baselineStatus`.
+        // spec: P5.1#O5 — alternative spelling `− baselineStatus` behaves the same as `not baselineStatus`.
         assertEquals(ScopeVerdict.OUT_OF_SCOPE,
                 ScopeSelector.changedCode()
                         .minus(ScopeSelector.baselineStatus())
@@ -123,7 +123,7 @@ class ScopeSelectorContractTest {
 
     @Test
     void changedCodeIntersectNotGeneratedRemovesGeneratedClassesOnly() {
-        // O6 discriminator: a generated class in the changed set is excluded, a non-generated changed
+        // spec: P5.1#O6 — discriminator: a generated class in the changed set is excluded, a non-generated changed
         // class remains. `not` applies to its operand (generated), not to the whole expression.
         ScopeSelector changedCodeMinusGenerated =
                 ScopeSelector.changedCode().intersect(ScopeSelector.generated().not());
@@ -148,7 +148,7 @@ class ScopeSelectorContractTest {
 
     @Test
     void selectionIsDeterministic() {
-        // I1: the same selector and facts yield the same verdict every time.
+        // spec: P5.1#I1 — the same selector and facts yield the same verdict every time.
         ScopeSelector selector = ScopeSelector.changedCode().intersect(ScopeSelector.generated().not());
         MutantFacts facts = MutantFacts.of(false, true, false, false, false);
 
@@ -160,7 +160,7 @@ class ScopeSelectorContractTest {
 
     @Test
     void everyPrimitiveAndPresetIsTotal() {
-        // I2: a selector is total — every mutant receives a definite verdict; there is no unknown
+        // spec: P5.1#I2 — a selector is total — every mutant receives a definite verdict; there is no unknown
         // that silently defaults to out-of-scope. A mutant with no data for any primitive still gets
         // a non-null verdict from every selector.
         MutantFacts noData = MutantFacts.of(false, false, false, false, false);
@@ -187,7 +187,7 @@ class ScopeSelectorContractTest {
 
     @Test
     void changedCodePresetEqualsItsExpansion() {
-        // I3: changed-code selects exactly changedLines ∪ changedClasses, with no hidden clause (e.g.
+        // spec: P5.1#I3 — changed-code selects exactly changedLines ∪ changedClasses, with no hidden clause (e.g.
         // no hardcoded generated-code exclusion beyond the written expansion).
         ScopeSelector preset = ScopeSelector.changedCode();
         ScopeSelector expansion = ScopeSelector.changedLines().union(ScopeSelector.changedClasses());
@@ -207,7 +207,7 @@ class ScopeSelectorContractTest {
 
     @Test
     void changedTestsAndBothPresetsEqualTheirExpansions() {
-        // I3 (continued): the other two presets are also just their written expansions.
+        // spec: P5.1#I3 — the other two presets are also just their written expansions.
         List<MutantFacts> mutants = List.of(
                 MutantFacts.of(true, true, false, true, false),
                 MutantFacts.of(false, false, false, true, false),
