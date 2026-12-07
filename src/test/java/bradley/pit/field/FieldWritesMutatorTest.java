@@ -129,14 +129,15 @@ class FieldWritesMutatorTest {
 
     @Test
     void aFinalFieldWrittenInItsConstructorStillYieldsAMutant() throws Exception {
-        // spec: P2.11#O7 — a write to a final field inside <init> still yields one mutant, the field left
-        // at its default (0), not refused because the write is in the constructor.
+        // spec: P2.11#O7, P2.11#I1 — a write to a final field inside <init> still yields one mutant,
+        // but the write is kept and its value substituted with the default (0): removal would leave the
+        // field unassigned and fail verification.
         final MutationDetails details = only(mutantsOf(O7FinalFixture.class));
         assertEquals("<init>", details.getMethod(), "the write is the constructor's assignment");
 
-        final Class<?> loaded = mutantClass(O7FinalFixture.class, details);
+        final Class<?> loaded = mutantClass(O7FinalFixture.class, details); // VerifyError if removed
         final int mutated = (Integer) callInstance(loaded, "get");
-        assertEquals(0, mutated, "removing the constructor write leaves the final field at its default");
+        assertEquals(0, mutated, "the final field holds its default (0) — written, not left unassigned");
     }
 
     @Test

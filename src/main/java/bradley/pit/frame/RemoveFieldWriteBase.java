@@ -85,11 +85,16 @@ public class RemoveFieldWriteBase extends AbstractFrameMutator {
         last = "field " + owner + "." + name + ":" + desc;
         final boolean site = opcode == Opcodes.PUTFIELD;
         final int valueSlots = Type.getType(desc).getSize();
+        final boolean isFinal = site && FieldFinality.isFinal(owner, name);
 
         if (site && mode == Mode.SWAP && shapeKnown && !unknown) {
-            final MutationIdentifier id = context.registerMutation(factory, describe(name));
+            final MutationIdentifier id = context.registerMutation(factory, describe(name, isFinal));
             if (context.shouldMutate(id)) {
-                emitSwap(valueSlots);
+                if (isFinal) {
+                    emitDefaultWrite(opcode, owner, name, desc, valueSlots);
+                } else {
+                    emitSwap(valueSlots);
+                }
                 simulateFieldInsn(opcode, name, desc);
                 return;
             }
@@ -123,13 +128,16 @@ public class RemoveFieldWriteBase extends AbstractFrameMutator {
                         context.getClassInfo().getName(), methodInfo.getName(), name));
                 return;
             }
-            final MutationIdentifier id = context.registerMutation(factory, describe(name));
-            sites.add(new Site(eventIndex, context.shouldMutate(id), valueSlots));
+            final MutationIdentifier id = context.registerMutation(factory, describe(name, isFinal));
+            sites.add(new Site(eventIndex, context.shouldMutate(id), valueSlots, isFinal, owner, name,
+                    desc));
         }
     }
 
-    private String describe(final String fieldName) {
-        return "removed the write to " + fieldName;
+    private String describe(final String fieldName, final boolean isFinal) {
+        return isFinal
+                ? "replaced the value written to " + fieldName + " with its default"
+                : "removed the write to " + fieldName;
     }
 
     private boolean jumpsInto(final int from, final int to) {
@@ -185,11 +193,20 @@ public class RemoveFieldWriteBase extends AbstractFrameMutator {
         private final int event;
         private final boolean mutate;
         private final int valueSlots;
+        private final boolean isFinal;
+        private final String owner;
+        private final String name;
+        private final String desc;
 
-        Site(final int event, final boolean mutate, final int valueSlots) {
+        Site(final int event, final boolean mutate, final int valueSlots, final boolean isFinal,
+                final String owner, final String name, final String desc) {
             this.event = event;
             this.mutate = mutate;
             this.valueSlots = valueSlots;
+            this.isFinal = isFinal;
+            this.owner = owner;
+            this.name = name;
+            this.desc = desc;
         }
     }
 
@@ -229,9 +246,17 @@ public class RemoveFieldWriteBase extends AbstractFrameMutator {
                 continue;
             }
             if (byEvent.containsKey(i)) {
-                // The write itself becomes a POP: the object reference is still on the stack and is
-                // discarded, leaving the field untouched and the stack balanced.
-                delegate.visitInsn(Opcodes.POP);
+                final Site site = byEvent.get(i);
+                if (site.isFinal) {
+                    // A final field cannot be left unassigned: the value's instructions are already
+                    // deleted, so push the default and write it — the field holds the wrong value.
+                    pushDefault(site.desc);
+                    delegate.visitFieldInsn(Opcodes.PUTFIELD, site.owner, site.name, site.desc);
+                } else {
+                    // The write itself becomes a POP: the object reference is still on the stack and
+                    // is discarded, leaving the field untouched and the stack balanced.
+                    delegate.visitInsn(Opcodes.POP);
+                }
                 continue;
             }
             events.get(i).replay.accept(delegate);
@@ -242,5 +267,32 @@ public class RemoveFieldWriteBase extends AbstractFrameMutator {
     private void emitSwap(final int valueSlots) {
         delegate.visitInsn(valueSlots == 2 ? Opcodes.POP2 : Opcodes.POP);
         delegate.visitInsn(Opcodes.POP);
+    }
+
+    /** Final-field emission: drop the value, push the field type's default, and keep the write. */
+    private void emitDefaultWrite(
+            final int opcode, final String owner, final String name, final String desc,
+            final int valueSlots) {
+        delegate.visitInsn(valueSlots == 2 ? Opcodes.POP2 : Opcodes.POP);
+        pushDefault(desc);
+        delegate.visitFieldInsn(opcode, owner, name, desc);
+    }
+
+    private void pushDefault(final String desc) {
+        switch (desc.charAt(0)) {
+            case 'J':
+                delegate.visitInsn(Opcodes.LCONST_0);
+                break;
+            case 'F':
+                delegate.visitInsn(Opcodes.FCONST_0);
+                break;
+            case 'D':
+                delegate.visitInsn(Opcodes.DCONST_0);
+                break;
+            default:
+                delegate.visitInsn(desc.charAt(0) == 'L' || desc.charAt(0) == '['
+                        ? Opcodes.ACONST_NULL
+                        : Opcodes.ICONST_0);
+        }
     }
 }
