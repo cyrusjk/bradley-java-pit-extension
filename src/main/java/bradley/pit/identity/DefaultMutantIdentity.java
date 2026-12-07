@@ -4,22 +4,88 @@
  */
 package bradley.pit.identity;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
+import org.pitest.mutationtest.engine.Location;
 import org.pitest.mutationtest.engine.MutationDetails;
 
 /**
- * Skeleton (S1): the derivation throws so the blind acceptance tests are red for the right reason.
- * The address, key and ordinal computation is S5's job.
+ * Default identity derivation.
+ *
+ * <p>The address is the mutant's own PIT location (class, method, descriptor, line) plus the
+ * operator id and the ordinal we assign; {@code MethodSource} supplies the source text for the
+ * key's hash and is unused by {@link #addresses}. The key is {@code (SHA-256(source text),
+ * operatorId, deltaSignature)} — content-addressed and rename-stable, never bytecode.
+ *
+ * <p>shortcut: the delta signature is the mutation's instruction indexes (positional), so O3
+ * ("same observable effect, different offset -> one key") is deferred until operators report their
+ * semantic delta; indexes discriminate (I4) and are stable for the same bytecode (I2's scope), but
+ * not across javac versions.
  */
 public final class DefaultMutantIdentity implements MutantIdentity {
 
     @Override
     public List<MutantAddress> addresses(MethodSource method, List<MutationDetails> mutants) {
-        throw new UnsupportedOperationException("P3.1 S1 skeleton — addresses() is S5");
+        List<MutationDetails> sorted = new ArrayList<>(mutants);
+        sorted.sort(
+                Comparator.comparingInt(MutationDetails::getLineNumber)
+                        .thenComparing(MutationDetails::getMutator)
+                        .thenComparingInt(MutationDetails::getFirstIndex));
+
+        List<MutantAddress> result = new ArrayList<>(sorted.size());
+        int ordinal = 1;
+        int previousLine = Integer.MIN_VALUE;
+        String previousOperator = null;
+        for (MutationDetails mutant : sorted) {
+            if (mutant.getLineNumber() != previousLine
+                    || !mutant.getMutator().equals(previousOperator)) {
+                ordinal = 1;
+                previousLine = mutant.getLineNumber();
+                previousOperator = mutant.getMutator();
+            }
+            Location location = mutant.getId().getLocation();
+            result.add(
+                    MutantAddress.of(
+                            location.getClassName().asJavaName(),
+                            location.getMethodName(),
+                            location.getMethodDesc(),
+                            mutant.getLineNumber(),
+                            mutant.getMutator(),
+                            ordinal));
+            ordinal++;
+        }
+        return result;
     }
 
     @Override
     public MutantKey key(MethodSource method, MutationDetails mutant) {
-        throw new UnsupportedOperationException("P3.1 S1 skeleton — key() is S5");
+        return MutantKey.of(
+                sha256Hex(method.sourceText()),
+                mutant.getMutator(),
+                canonicalIndexes(mutant.getId().getIndexes()));
+    }
+
+    private static String canonicalIndexes(List<Integer> indexes) {
+        return indexes.stream().map(String::valueOf).collect(Collectors.joining(","));
+    }
+
+    private static String sha256Hex(String text) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(text.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder(digest.length * 2);
+            for (byte b : digest) {
+                hex.append(Character.forDigit((b >> 4) & 0xF, 16))
+                        .append(Character.forDigit(b & 0xF, 16));
+            }
+            return hex.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is not available", e);
+        }
     }
 }
