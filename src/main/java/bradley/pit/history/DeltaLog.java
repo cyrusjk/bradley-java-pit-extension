@@ -27,7 +27,7 @@ public final class DeltaLog {
     private DeltaLog() {}
 
     public static DeltaLog append(
-            Path path, RunHeader header, List<Transition> transitions, List<MutantRef> newMutants) {
+            Path path, RunHeader header, List<Transition> transitions, List<NewMutant> newMutants) {
         String configHash = header.configHash();
         if (configHash == null || configHash.isBlank()) {
             throw new IllegalArgumentException("configHash is required in the run header");
@@ -85,13 +85,22 @@ public final class DeltaLog {
                 + "}";
     }
 
-    private static String newMutantsLine(List<MutantRef> newMutants) {
+    private static String newMutantsLine(List<NewMutant> newMutants) {
         StringBuilder sb = new StringBuilder("{\"new\":[");
         for (int i = 0; i < newMutants.size(); i++) {
             if (i > 0) {
                 sb.append(',');
             }
-            sb.append(refJson(newMutants.get(i)));
+            NewMutant mutant = newMutants.get(i);
+            String killingTest = mutant.result().killingTest();
+            String test = killingTest == null ? "null" : quote(killingTest);
+            sb.append("{\"m\":")
+                    .append(refJson(mutant.ref()))
+                    .append(",\"status\":")
+                    .append(quote(mutant.result().status().name()))
+                    .append(",\"test\":")
+                    .append(test)
+                    .append('}');
         }
         return sb.append("]}").toString();
     }

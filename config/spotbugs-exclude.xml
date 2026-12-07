@@ -12,6 +12,7 @@
         <Or>
             <Class name="bradley.pit.history.MutantRef"/>
             <Class name="bradley.pit.history.Transition"/>
+            <Class name="bradley.pit.history.NewMutant"/>
         </Or>
     </Match>
 </FindBugsFilter>

@@ -34,13 +34,13 @@ public final class TransitionComputation {
         }
 
         List<Transition> transitions = new ArrayList<>();
-        List<MutantRef> newMutants = new ArrayList<>();
+        List<NewMutant> newMutants = new ArrayList<>();
         for (Map.Entry<MutantKey, MutantResult> entry : current.entrySet()) {
             MutantKey key = entry.getKey();
             MutantResult curr = entry.getValue();
             MutantResult prev = previous.get(key);
             if (prev == null) {
-                newMutants.add(ref(key, addresses));
+                newMutants.add(NewMutant.of(ref(key, addresses), curr));
             } else if (prev.status() != curr.status()) {
                 transitions.add(
                         Transition.of(
@@ -62,11 +62,11 @@ public final class TransitionComputation {
         return MutantRef.of(key, Objects.requireNonNull(addresses.get(key)));
     }
 
-    private static List<MutantRef> refs(
+    private static List<NewMutant> refs(
             Map<MutantKey, MutantResult> results, Map<MutantKey, MutantAddress> addresses) {
-        List<MutantRef> refs = new ArrayList<>(results.size());
-        for (MutantKey key : results.keySet()) {
-            refs.add(ref(key, addresses));
+        List<NewMutant> refs = new ArrayList<>(results.size());
+        for (Map.Entry<MutantKey, MutantResult> entry : results.entrySet()) {
+            refs.add(NewMutant.of(ref(entry.getKey(), addresses), entry.getValue()));
         }
         return refs;
     }

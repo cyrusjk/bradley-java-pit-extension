@@ -18,22 +18,22 @@ public final class RunDelta {
     private final boolean rebaseline;
     private final @Nullable String reason;
     private final List<Transition> transitions;
-    private final List<MutantRef> newMutants;
+    private final List<NewMutant> newMutants;
 
     private RunDelta(
             boolean rebaseline, @Nullable String reason, List<Transition> transitions,
-            List<MutantRef> newMutants) {
+            List<NewMutant> newMutants) {
         this.rebaseline = rebaseline;
         this.reason = reason;
         this.transitions = List.copyOf(transitions);
         this.newMutants = List.copyOf(newMutants);
     }
 
-    public static RunDelta delta(List<Transition> transitions, List<MutantRef> newMutants) {
+    public static RunDelta delta(List<Transition> transitions, List<NewMutant> newMutants) {
         return new RunDelta(false, null, transitions, newMutants);
     }
 
-    public static RunDelta rebaseline(String reason, List<MutantRef> allMutants) {
+    public static RunDelta rebaseline(String reason, List<NewMutant> allMutants) {
         return new RunDelta(true, reason, List.of(), allMutants);
     }
 
@@ -49,7 +49,7 @@ public final class RunDelta {
         return transitions;
     }
 
-    public List<MutantRef> newMutants() {
+    public List<NewMutant> newMutants() {
         return newMutants;
     }
 

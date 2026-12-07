@@ -151,7 +151,10 @@ class TransitionComputationTest {
                         CONFIG_A, CONFIG_A, previous, current, addresses("10", "11"));
 
         assertTrue(delta.transitions().isEmpty(), "no transitions");
-        assertEquals(List.of(ref("11")), delta.newMutants(), "the new mutant is reported once");
+        assertEquals(
+                List.of(NewMutant.of(ref("11"), MutantResult.of(MutantStatus.SURVIVED, null))),
+                delta.newMutants(),
+                "the new mutant is reported once");
     }
 
     @Test

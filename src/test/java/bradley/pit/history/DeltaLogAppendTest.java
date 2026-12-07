@@ -103,7 +103,8 @@ class DeltaLogAppendTest {
                 Transition.of(MutantStatus.KILLED, MutantStatus.SURVIVED, mutant(), null);
 
         assertNotNull(
-                DeltaLog.append(log, header("config-hash-1"), List.of(flip), List.of(mutant())));
+                DeltaLog.append(log, header("config-hash-1"), List.of(flip),
+                        List.of(NewMutant.of(mutant(), MutantResult.of(MutantStatus.SURVIVED, null)))));
 
         assertTrue(Files.exists(log), "the log file is created");
         assertTrue(size(log) > 0, "the log is non-empty after a successful append");

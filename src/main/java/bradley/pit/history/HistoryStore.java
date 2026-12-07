@@ -4,30 +4,206 @@
  */
 package bradley.pit.history;
 
+import bradley.pit.identity.MutantAddress;
+import bradley.pit.identity.MutantKey;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A reconstructed view of the delta log: the runs, and the full mutant→result state at each, rebuilt
- * by replaying the deltas from the base. The log is the source of truth; this store is its in-memory
- * projection.
+ * by replaying the deltas from the base. A configHash change between consecutive headers is a
+ * re-baseline: the state is reset to that run's new mutants, never diffed as mass transitions.
  */
 public final class HistoryStore {
 
-    private HistoryStore() {}
+    private final List<RunHeader> runs;
+    private final List<Map<MutantKey, MutantResult>> snapshots;
+    private final Map<MutantKey, MutantRef> refs;
 
-    @SuppressWarnings("DoNotCallSuggester") // S1 skeleton placeholder; removed when load() is S5
+    private HistoryStore(
+            List<RunHeader> runs,
+            List<Map<MutantKey, MutantResult>> snapshots,
+            Map<MutantKey, MutantRef> refs) {
+        this.runs = List.copyOf(runs);
+        this.snapshots = List.copyOf(snapshots);
+        this.refs = Map.copyOf(refs);
+    }
+
     public static HistoryStore load(Path logPath) {
-        throw new UnsupportedOperationException("P4.3 S1 skeleton — load() is S5");
+        List<String> lines;
+        try {
+            lines = Files.readAllLines(logPath);
+        } catch (IOException e) {
+            throw new UncheckedIOException("failed to read " + logPath, e);
+        }
+
+        List<RunHeader> headers = new ArrayList<>();
+        List<Map<MutantKey, MutantResult>> snaps = new ArrayList<>();
+        Map<MutantKey, MutantRef> refs = new LinkedHashMap<>();
+
+        Map<MutantKey, MutantResult> state = new LinkedHashMap<>();
+        String previousConfigHash = null;
+        RunHeader currentHeader = null;
+
+        for (int lineNo = 0; lineNo < lines.size(); lineNo++) {
+            String line = lines.get(lineNo).trim();
+            if (line.isEmpty()) {
+                continue;
+            }
+            Map<String, Object> obj;
+            try {
+                obj = asMap(Json.parse(line));
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException(
+                        "malformed log " + logPath + " line " + (lineNo + 1) + ": " + e.getMessage(), e);
+            }
+
+            if (obj.containsKey("run")) {
+                if (currentHeader != null) {
+                    snaps.add(Map.copyOf(state));
+                }
+                currentHeader = parseHeader(obj);
+                headers.add(currentHeader);
+                if (previousConfigHash != null && !previousConfigHash.equals(currentHeader.configHash())) {
+                    state = new LinkedHashMap<>();
+                }
+                previousConfigHash = currentHeader.configHash();
+            } else if (obj.containsKey("from")) {
+                Transition transition = parseTransition(obj);
+                state.put(
+                        transition.mutant().key(),
+                        MutantResult.of(transition.to(), transition.killingTest()));
+                refs.put(transition.mutant().key(), transition.mutant());
+            } else if (obj.containsKey("new")) {
+                for (NewMutant newMutant : parseNew(obj)) {
+                    state.put(newMutant.ref().key(), newMutant.result());
+                    refs.put(newMutant.ref().key(), newMutant.ref());
+                }
+            } else {
+                throw new IllegalArgumentException(
+                        "unrecognized record at " + logPath + " line " + (lineNo + 1));
+            }
+        }
+        if (currentHeader != null) {
+            snaps.add(Map.copyOf(state));
+        }
+
+        return new HistoryStore(headers, snaps, refs);
     }
 
-    @SuppressWarnings("DoNotCallSuggester") // S1 skeleton placeholder; removed when runs() is S5
     public List<RunHeader> runs() {
-        throw new UnsupportedOperationException("P4.3 S1 skeleton — runs() is S5");
+        return runs;
     }
 
-    @SuppressWarnings("DoNotCallSuggester") // S1 skeleton placeholder; removed when snapshot() is S5
     public RunSnapshot snapshot(int runIndex) {
-        throw new UnsupportedOperationException("P4.3 S1 skeleton — snapshot() is S5");
+        return new RunSnapshot(runs.get(runIndex), snapshots.get(runIndex));
+    }
+
+    /** Latest key→ref per mutant, for analyses that must navigate to a location. Package-private. */
+    Map<MutantKey, MutantRef> refs() {
+        return refs;
+    }
+
+    private static RunHeader parseHeader(Map<String, Object> obj) {
+        return RunHeader.of(
+                str(obj, "run"),
+                str(obj, "commit"),
+                str(obj, "base"),
+                str(obj, "configHash"),
+                intField(obj, "schema"),
+                str(obj, "tool"));
+    }
+
+    private static Transition parseTransition(Map<String, Object> obj) {
+        return Transition.of(
+                MutantStatus.valueOf(str(obj, "from")),
+                MutantStatus.valueOf(str(obj, "to")),
+                parseRef(mapField(obj, "m")),
+                nullableString(obj.get("test")));
+    }
+
+    private static List<NewMutant> parseNew(Map<String, Object> obj) {
+        List<Object> arr = listField(obj, "new");
+        List<NewMutant> newMutants = new ArrayList<>(arr.size());
+        for (Object element : arr) {
+            Map<String, Object> entry = asMap(element);
+            newMutants.add(
+                    NewMutant.of(
+                            parseRef(mapField(entry, "m")),
+                            MutantResult.of(
+                                    MutantStatus.valueOf(str(entry, "status")),
+                                    nullableString(entry.get("test")))));
+        }
+        return newMutants;
+    }
+
+    private static MutantRef parseRef(Map<String, Object> m) {
+        MutantKey key = MutantKey.of(str(m, "h"), str(m, "op"), str(m, "d"));
+        MutantAddress address =
+                MutantAddress.of(
+                        str(m, "class"),
+                        str(m, "method"),
+                        str(m, "desc"),
+                        intField(m, "line"),
+                        str(m, "op"),
+                        intField(m, "ordinal"));
+        return MutantRef.of(key, address);
+    }
+
+    private static String str(Map<String, Object> obj, String key) {
+        Object value = obj.get(key);
+        if (!(value instanceof String)) {
+            throw new IllegalArgumentException(missing(key, "a string"));
+        }
+        return (String) value;
+    }
+
+    private static int intField(Map<String, Object> obj, String key) {
+        Object value = obj.get(key);
+        if (!(value instanceof Number)) {
+            throw new IllegalArgumentException(missing(key, "a number"));
+        }
+        return ((Number) value).intValue();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> mapField(Map<String, Object> obj, String key) {
+        Object value = obj.get(key);
+        if (!(value instanceof Map)) {
+            throw new IllegalArgumentException(missing(key, "an object"));
+        }
+        return (Map<String, Object>) value;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Object> listField(Map<String, Object> obj, String key) {
+        Object value = obj.get(key);
+        if (!(value instanceof List)) {
+            throw new IllegalArgumentException(missing(key, "an array"));
+        }
+        return (List<Object>) value;
+    }
+
+    private static String missing(String key, String expected) {
+        return "field '" + key + "' is missing or not " + expected;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> asMap(Object value) {
+        if (!(value instanceof Map)) {
+            throw new IllegalArgumentException("expected a JSON object");
+        }
+        return (Map<String, Object>) value;
+    }
+
+    private static @Nullable String nullableString(@Nullable Object value) {
+        return value == null ? null : (String) value;
     }
 }
