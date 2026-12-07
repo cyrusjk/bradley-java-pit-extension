@@ -16,8 +16,9 @@ repositories { mavenCentral() }
 dependencies {
     // The API/engine jar carries gregor and the relocated ASM that plugin code must compile against.
     implementation 'org.pitest:pitest:1.30.2'
-    // Project-scoped hooks and the history SPI live in a separate artifact.
-    testImplementation 'org.pitest:pitest-entry:1.30.2'
+    // Project-scoped hooks, the history SPI and the result-listener API (P5.5) live in a separate
+    // artifact; the listener is production code, so this is `implementation`, not test-scoped.
+    implementation 'org.pitest:pitest-entry:1.30.2'
 
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
