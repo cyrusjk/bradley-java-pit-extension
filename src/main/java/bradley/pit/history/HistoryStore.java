@@ -82,7 +82,7 @@ public final class HistoryStore {
                         MutantResult.of(transition.to(), transition.killingTest()));
                 refs.put(transition.mutant().key(), transition.mutant());
             } else if (obj.containsKey("new")) {
-                for (NewMutant newMutant : parseNew(obj)) {
+                for (IntroducedMutant newMutant : parseNew(obj)) {
                     state.put(newMutant.ref().key(), newMutant.result());
                     refs.put(newMutant.ref().key(), newMutant.ref());
                 }
@@ -129,13 +129,13 @@ public final class HistoryStore {
                 nullableString(obj.get("test")));
     }
 
-    private static List<NewMutant> parseNew(Map<String, Object> obj) {
+    private static List<IntroducedMutant> parseNew(Map<String, Object> obj) {
         List<Object> arr = listField(obj, "new");
-        List<NewMutant> newMutants = new ArrayList<>(arr.size());
+        List<IntroducedMutant> newMutants = new ArrayList<>(arr.size());
         for (Object element : arr) {
             Map<String, Object> entry = asMap(element);
             newMutants.add(
-                    NewMutant.of(
+                    IntroducedMutant.of(
                             parseRef(mapField(entry, "m")),
                             MutantResult.of(
                                     MutantStatus.valueOf(str(entry, "status")),

@@ -11,18 +11,18 @@ import java.util.Objects;
  * introduction. A new mutant is not a transition (it has no "from"), but its initial status must be
  * persisted or a loader cannot reconstruct the run's full state.
  */
-public final class NewMutant {
+public final class IntroducedMutant {
 
     private final MutantRef ref;
     private final MutantResult result;
 
-    private NewMutant(MutantRef ref, MutantResult result) {
+    private IntroducedMutant(MutantRef ref, MutantResult result) {
         this.ref = ref;
         this.result = result;
     }
 
-    public static NewMutant of(MutantRef ref, MutantResult result) {
-        return new NewMutant(ref, result);
+    public static IntroducedMutant of(MutantRef ref, MutantResult result) {
+        return new IntroducedMutant(ref, result);
     }
 
     public MutantRef ref() {
@@ -38,10 +38,10 @@ public final class NewMutant {
         if (this == other) {
             return true;
         }
-        if (!(other instanceof NewMutant)) {
+        if (!(other instanceof IntroducedMutant)) {
             return false;
         }
-        NewMutant that = (NewMutant) other;
+        IntroducedMutant that = (IntroducedMutant) other;
         return ref.equals(that.ref) && result.equals(that.result);
     }
 

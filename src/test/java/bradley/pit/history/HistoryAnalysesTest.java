@@ -42,8 +42,8 @@ class HistoryAnalysesTest {
                         "com.example.Foo", "run", "()I", 42, operator, 1));
     }
 
-    private static NewMutant nm(String operator, String signature, MutantStatus status) {
-        return NewMutant.of(
+    private static IntroducedMutant nm(String operator, String signature, MutantStatus status) {
+        return IntroducedMutant.of(
                 ref(operator, signature),
                 MutantResult.of(status, status == MutantStatus.KILLED ? "T" : null));
     }
@@ -185,13 +185,13 @@ class HistoryAnalysesTest {
                 "m1's age does not span the re-baseline boundary");
     }
 
-    private static List<NewMutant> mutants(
+    private static List<IntroducedMutant> mutants(
             String operator, String prefix, int count, int line, int survived) {
-        List<NewMutant> refs = new ArrayList<>(count);
+        List<IntroducedMutant> refs = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
             MutantStatus status = i < survived ? MutantStatus.SURVIVED : MutantStatus.KILLED;
             refs.add(
-                    NewMutant.of(
+                    IntroducedMutant.of(
                             MutantRef.of(
                                     key(operator, prefix + i),
                                     MutantAddress.of("com.example.Foo", "run", "()I", line + i, operator, 0)),

@@ -152,7 +152,7 @@ class TransitionComputationTest {
 
         assertTrue(delta.transitions().isEmpty(), "no transitions");
         assertEquals(
-                List.of(NewMutant.of(ref("11"), MutantResult.of(MutantStatus.SURVIVED, null))),
+                List.of(IntroducedMutant.of(ref("11"), MutantResult.of(MutantStatus.SURVIVED, null))),
                 delta.newMutants(),
                 "the new mutant is reported once");
     }

@@ -44,8 +44,8 @@ class HistoryStoreTest {
                 MutantAddress.of("com.example.Foo", "run", "()I", 42, "bradley.FIELD_WRITES", 1));
     }
 
-    private static NewMutant nm(String signature, MutantStatus status, String killingTest) {
-        return NewMutant.of(ref(signature), MutantResult.of(status, killingTest));
+    private static IntroducedMutant nm(String signature, MutantStatus status, String killingTest) {
+        return IntroducedMutant.of(ref(signature), MutantResult.of(status, killingTest));
     }
 
     private static RunHeader header(String runId, String commit, String base) {
