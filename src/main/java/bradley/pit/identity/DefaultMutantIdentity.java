@@ -35,7 +35,7 @@ public final class DefaultMutantIdentity implements MutantIdentity {
         sorted.sort(
                 Comparator.comparingInt(MutationDetails::getLineNumber)
                         .thenComparing(MutationDetails::getMutator)
-                        .thenComparingInt(MutationDetails::getFirstIndex));
+                        .thenComparingInt(DefaultMutantIdentity::firstIndex));
 
         List<MutantAddress> result = new ArrayList<>(sorted.size());
         int ordinal = 1;
@@ -70,7 +70,15 @@ public final class DefaultMutantIdentity implements MutantIdentity {
                 canonicalIndexes(mutant.getId().getIndexes()));
     }
 
+    private static int firstIndex(MutationDetails mutant) {
+        List<Integer> indexes = mutant.getId().getIndexes();
+        return indexes.isEmpty() ? 0 : indexes.get(0);
+    }
+
     private static String canonicalIndexes(List<Integer> indexes) {
+        if (indexes.isEmpty()) {
+            return "<none>";
+        }
         return indexes.stream().map(String::valueOf).collect(Collectors.joining(","));
     }
 

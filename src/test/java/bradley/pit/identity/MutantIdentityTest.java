@@ -27,7 +27,7 @@ class MutantIdentityTest {
     private static final String FIELD_WRITES = "bradley.FIELD_WRITES";
     private static final String SWAP_PARAMS = "bradley.SWAP_PARAMS";
 
-    private static final String ONE_LINE_SRC = "int run() {\n  value = 1; value = 2;\n  return value;\n}";
+    private static final String ONE_LINE_SRC = "value = 1; value = 2;\nreturn value;";
 
     @Test
     void twoMutantsOnOneLineGetDistinctStableOrdinals() {
@@ -75,9 +75,9 @@ class MutantIdentityTest {
     @Test
     void aPureRenameLeavesTheKeyUnchanged() {
         // spec: P3.1#O5, P3.1#I3, P3.1#I5 — a rename changes class and method name but not the key:
-        // the key is content-addressed and carries neither name, and the methodDesc and content hash
-        // are rename-invariant.
-        String src = "int run() {\n  return value;\n}";
+        // the key is content-addressed and carries neither name. sourceText is the method BODY
+        // (name-free, I7), so a rename does not change it; the name fields are address, not identity.
+        String src = "return value;";
         MethodSource before = MethodSource.of("com.example.Foo", "run", "()I", src);
         MutationDetails beforeMutant = mutant("com.example.Foo", "run", "()I", FIELD_WRITES, 7, 3);
 
@@ -92,15 +92,29 @@ class MutantIdentityTest {
     void changingTheMethodBodyChangesTheContentHash() {
         // spec: P3.1#O6 — any change to the method body changes the source-text hash, so a stale
         // hash cannot reuse a dead identity.
-        MethodSource before = MethodSource.of("com.example.Foo", "run", "()I",
-                "int run() {\n  return 1;\n}");
-        MethodSource after = MethodSource.of("com.example.Foo", "run", "()I",
-                "int run() {\n  return 2;\n}");
+        MethodSource before = MethodSource.of("com.example.Foo", "run", "()I", "return 1;");
+        MethodSource after = MethodSource.of("com.example.Foo", "run", "()I", "return 2;");
         MutationDetails mutant = mutant("com.example.Foo", "run", "()I", FIELD_WRITES, 7, 3);
 
         assertNotEquals(IDENTITY.key(before, mutant).methodContentHash(),
                 IDENTITY.key(after, mutant).methodContentHash(),
                 "a changed body must change the content hash");
+    }
+
+    @Test
+    void aMutantWithNoInstructionIndexesIsStillAddressed() {
+        // spec: P3.1 failure-behaviour — a reported mutant must never crash or drop the derivation,
+        // even with an empty instruction-index list (the list constructor allows it).
+        MethodSource method = MethodSource.of("com.example.Foo", "run", "()I", ONE_LINE_SRC);
+        Location location = new Location(ClassName.fromString("com.example.Foo"), "run", "()I");
+        MutationIdentifier id = new MutationIdentifier(location, List.of(), FIELD_WRITES);
+        MutationDetails emptyIndexes = new MutationDetails(id, "Fixture.java", "desc", 42, 0);
+
+        List<MutantAddress> addresses = IDENTITY.addresses(method, List.of(emptyIndexes));
+
+        assertEquals(1, addresses.size(), "a mutant with empty indexes must still be addressed");
+        assertEquals(42, addresses.get(0).sourceLine());
+        assertEquals(FIELD_WRITES, addresses.get(0).operatorId());
     }
 
     @Test
