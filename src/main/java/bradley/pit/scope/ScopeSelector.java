@@ -4,67 +4,73 @@
  */
 package bradley.pit.scope;
 
+import java.util.function.Predicate;
+
 /**
  * A change-scope selector: a primitive or a composition (union, intersection, difference,
- * complement). The three presets expand to compositions of primitives.
+ * complement). Each selector is a predicate over a mutant's facts; the three presets expand to
+ * compositions of primitives and hold no hidden clause beyond their written expansion.
  */
 public final class ScopeSelector {
 
-    private ScopeSelector() {}
+    private final Predicate<MutantFacts> predicate;
+
+    private ScopeSelector(Predicate<MutantFacts> predicate) {
+        this.predicate = predicate;
+    }
 
     public static ScopeSelector changedLines() {
-        return new ScopeSelector();
+        return new ScopeSelector(MutantFacts::changedLine);
     }
 
     public static ScopeSelector changedClasses() {
-        return new ScopeSelector();
+        return new ScopeSelector(MutantFacts::changedClass);
     }
 
     public static ScopeSelector generated() {
-        return new ScopeSelector();
+        return new ScopeSelector(MutantFacts::generated);
     }
 
     public static ScopeSelector newlyCoveredByTests() {
-        return new ScopeSelector();
+        return new ScopeSelector(MutantFacts::newlyCovered);
     }
 
     public static ScopeSelector baselineStatus() {
-        return new ScopeSelector();
+        return new ScopeSelector(MutantFacts::hasBaselineStatus);
     }
 
     /** {@code changedLines ∪ changedClasses}. */
     public static ScopeSelector changedCode() {
-        return new ScopeSelector();
+        return changedLines().union(changedClasses());
     }
 
     /** {@code newlyCoveredByTests ∪ changedLines}. */
     public static ScopeSelector changedTests() {
-        return new ScopeSelector();
+        return newlyCoveredByTests().union(changedLines());
     }
 
     /** {@code changedCode ∪ changedTests}. */
     public static ScopeSelector both() {
-        return new ScopeSelector();
+        return changedCode().union(changedTests());
     }
 
     public ScopeSelector union(ScopeSelector other) {
-        return new ScopeSelector();
+        return new ScopeSelector(f -> predicate.test(f) || other.predicate.test(f));
     }
 
     public ScopeSelector intersect(ScopeSelector other) {
-        return new ScopeSelector();
+        return new ScopeSelector(f -> predicate.test(f) && other.predicate.test(f));
     }
 
     public ScopeSelector minus(ScopeSelector other) {
-        return new ScopeSelector();
+        return new ScopeSelector(f -> predicate.test(f) && !other.predicate.test(f));
     }
 
     public ScopeSelector not() {
-        return new ScopeSelector();
+        return new ScopeSelector(f -> !predicate.test(f));
     }
 
-    @SuppressWarnings("DoNotCallSuggester")
     public ScopeVerdict evaluate(MutantFacts facts) {
-        throw new UnsupportedOperationException("P5.1 S1 skeleton — evaluate() is S5");
+        return predicate.test(facts) ? ScopeVerdict.IN_SCOPE : ScopeVerdict.OUT_OF_SCOPE;
     }
 }
