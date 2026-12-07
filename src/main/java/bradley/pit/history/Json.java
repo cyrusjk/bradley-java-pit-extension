@@ -15,7 +15,7 @@ import java.util.Map;
  * dependency and no tolerance for constructs the writer never emits.
  */
 @SuppressWarnings("NullAway") // JSON null is a first-class value; the consumer checks it
-final class Json {
+public final class Json {
 
     private final String s;
     private int i;
@@ -24,7 +24,7 @@ final class Json {
         this.s = s;
     }
 
-    static Object parse(String s) {
+    public static Object parse(String s) {
         try {
             Json p = new Json(s);
             Object value = p.value();
@@ -36,6 +36,45 @@ final class Json {
         } catch (StringIndexOutOfBoundsException e) {
             throw new IllegalArgumentException("unterminated JSON: " + e.getMessage(), e);
         }
+    }
+
+    /** Escape and quote a string for JSON. */
+    public static String quote(String value) {
+        StringBuilder sb = new StringBuilder(value.length() + 2);
+        sb.append('"');
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            switch (c) {
+                case '"':
+                    sb.append("\\\"");
+                    break;
+                case '\\':
+                    sb.append("\\\\");
+                    break;
+                case '\n':
+                    sb.append("\\n");
+                    break;
+                case '\r':
+                    sb.append("\\r");
+                    break;
+                case '\t':
+                    sb.append("\\t");
+                    break;
+                default:
+                    if (c < 0x20) {
+                        String hex = Integer.toHexString(c);
+                        sb.append("\\u");
+                        for (int pad = hex.length(); pad < 4; pad++) {
+                            sb.append('0');
+                        }
+                        sb.append(hex);
+                    } else {
+                        sb.append(c);
+                    }
+            }
+        }
+        sb.append('"');
+        return sb.toString();
     }
 
     private Object value() {
