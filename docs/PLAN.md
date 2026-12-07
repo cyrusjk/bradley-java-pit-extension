@@ -501,7 +501,7 @@ across two runs and two JDK versions; `check-corpus` stays green.
 | P4.1 | Append-only delta log (DESIGN §6.5), `configHash` enforced by schema |
 | P4.2 | Transition computation + the seven-row transition table |
 | P4.3 | Query surface: trends, mutation debt age, operator yield |
-| P4.4 | Structural analyses: test clusters, orphan tests, equivalence clusters, operator-role × class matrix |
+| P4.4 | Structural analyses: orphan tests, equivalence clusters, operator-role × class matrix (test-cluster redundancy deferred to Phase 5 — needs the full kill matrix) |
 
 (Reuse with statistical self-verification was here as P4.5 and depends on P6.1 — moved to P6.5.)
 
