@@ -1,0 +1,296 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ * Copyright 2026 the Bradley authors.
+ */
+package bradley.pit.report;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import bradley.pit.history.MutantStatus;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Blind acceptance tests for the P5.2 SARIF-writer contract, derived only from
+ * {@code docs/contracts/P5.2.md} and the public API of the S1 skeleton. Every test that reaches
+ * {@link SarifWriter#write} is expected to fail (red) with {@link UnsupportedOperationException}
+ * until the writer is implemented — that is the correct failure mode of the skeleton. Assertions
+ * are structural (over a parsed tree) rather than exact-string, because SARIF prescribes no key
+ * order.
+ */
+class SarifWriterContractTest {
+
+    private static final String TOOL_NAME = "bradley";
+
+    private static MutationFinding finding(
+            String operatorId, String file, int line, MutantStatus status, String description) {
+        return MutationFinding.of(operatorId, file, line, status, description);
+    }
+
+    // ---- JSON tree helpers -------------------------------------------------
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> object(Object o) {
+        return (Map<String, Object>) o;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Object> list(Object o) {
+        return (List<Object>) o;
+    }
+
+    private static int integer(Object o) {
+        return ((Number) o).intValue();
+    }
+
+    private static Map<String, Object> parse(String json) {
+        return object(Json.parse(json));
+    }
+
+    /** The single run of a SARIF document. */
+    private static Map<String, Object> run(Map<String, Object> doc) {
+        List<Object> runs = list(doc.get("runs"));
+        assertEquals(1, runs.size(), "a SARIF document has exactly one run");
+        return object(runs.get(0));
+    }
+
+    private static List<Object> rules(Map<String, Object> run) {
+        return list(object(object(run.get("tool")).get("driver")).get("rules"));
+    }
+
+    private static List<Object> results(Map<String, Object> run) {
+        return list(run.get("results"));
+    }
+
+    private static Map<String, Object> result(List<Object> results, int index) {
+        return object(results.get(index));
+    }
+
+    // ---------------------------------------------------------------- O1
+
+    @Test
+    void survivingMutantEmitsOneResultWithRuleLevelMessageAndLocation() {
+        // spec: P5.2#O1, P5.2#I1 — a single SURVIVED mutant yields one result carrying the operator
+        // as ruleId, "error" as level, the description as message.text, and the file/line location.
+        String json = SarifWriter.write(
+                List.of(finding("OP", "Foo.java", 42, MutantStatus.SURVIVED, "changed + to -")),
+                TOOL_NAME);
+        Map<String, Object> doc = parse(json);
+
+        assertEquals("2.1.0", doc.get("version"), "top-level version is SARIF 2.1.0");
+        Map<String, Object> run = run(doc);
+        assertEquals(TOOL_NAME, object(object(run.get("tool")).get("driver")).get("name"),
+                "tool.driver.name is the tool name");
+
+        List<Object> results = results(run);
+        assertEquals(1, results.size(), "one surviving mutant yields exactly one result");
+        Map<String, Object> result = result(results, 0);
+        assertEquals("OP", result.get("ruleId"), "ruleId is the operator id");
+        assertEquals("error", result.get("level"), "a SURVIVED mutant is severity error");
+        assertEquals("changed + to -", object(result.get("message")).get("text"),
+                "message.text is the mutant description");
+
+        Map<String, Object> physicalLocation =
+                object(object(list(result.get("locations")).get(0)).get("physicalLocation"));
+        assertEquals("Foo.java",
+                object(physicalLocation.get("artifactLocation")).get("uri"),
+                "artifactLocation.uri is the source file");
+        assertEquals(42, integer(object(physicalLocation.get("region")).get("startLine")),
+                "region.startLine is the source line");
+    }
+
+    @Test
+    void mutantsOnDifferentLinesKeepTheirOwnStartLine() {
+        // spec: P5.2#O1 — the trap "the result is emitted but the location is the class rather than
+        // the line": two mutants in one file on different lines must each report its own line.
+        String json = SarifWriter.write(
+                List.of(
+                        finding("OP", "Foo.java", 10, MutantStatus.SURVIVED, "a"),
+                        finding("OP", "Foo.java", 20, MutantStatus.SURVIVED, "b")),
+                TOOL_NAME);
+        List<Object> results = results(run(parse(json)));
+
+        assertEquals(2, results.size());
+        assertEquals(10, startLineOf(result(results, 0)));
+        assertEquals(20, startLineOf(result(results, 1)));
+    }
+
+    // ---------------------------------------------------------------- O2
+
+    @Test
+    void killedMutantProducesNoResult() {
+        // spec: P5.2#O2, P5.2#I2 — a killed mutant is not a finding and contributes no result.
+        String json = SarifWriter.write(
+                List.of(finding("OP", "Foo.java", 42, MutantStatus.KILLED, "removed a call")),
+                TOOL_NAME);
+
+        assertEquals(0, results(run(parse(json))).size(),
+                "a killed mutant must produce no result");
+    }
+
+    @Test
+    void killedAndSurvivingYieldOnlyTheSurvivorsResult() {
+        // spec: P5.2#O2 — the trap "every mutant is emitted": one killed + one surviving mutant yields
+        // exactly one result, and it is the survivor's.
+        String json = SarifWriter.write(
+                List.of(
+                        finding("OP", "Foo.java", 7, MutantStatus.KILLED, "removed a call"),
+                        finding("OP", "Foo.java", 42, MutantStatus.SURVIVED, "changed + to -")),
+                TOOL_NAME);
+        List<Object> results = results(run(parse(json)));
+
+        assertEquals(1, results.size(), "exactly one result: the survivor's, not the killed mutant's");
+        assertEquals(42, startLineOf(result(results, 0)),
+                "the lone result is the survivor on line 42, not the killed mutant on line 7");
+    }
+
+    // ---------------------------------------------------------------- O3
+
+    @Test
+    void sameOperatorMutantsShareRuleAndRuleIndex() {
+        // spec: P5.2#O3 — the trap "the operator is emitted once per mutant": two mutants sharing an
+        // operator share one ruleId/ruleIndex and produce a single rules[] entry.
+        String json = SarifWriter.write(
+                List.of(
+                        finding("OP", "Foo.java", 10, MutantStatus.SURVIVED, "a"),
+                        finding("OP", "Foo.java", 20, MutantStatus.SURVIVED, "b")),
+                TOOL_NAME);
+        Map<String, Object> run = run(parse(json));
+
+        List<Object> rules = rules(run);
+        assertEquals(1, rules.size(), "the operator appears once in rules[]");
+        assertEquals("OP", object(rules.get(0)).get("id"),
+                "the single rule is the operator OP");
+
+        List<Object> results = results(run);
+        assertEquals("OP", result(results, 0).get("ruleId"));
+        assertEquals("OP", result(results, 1).get("ruleId"));
+        assertEquals(result(results, 0).get("ruleIndex"), result(results, 1).get("ruleIndex"),
+                "both results point at the same ruleIndex");
+    }
+
+    // ---------------------------------------------------------------- O4
+
+    @Test
+    void nonKilledNonSurvivedStatusEmitsWarning() {
+        // spec: P5.2#O4 — a status that is neither killed nor survived (NO_COVERAGE) is a finding at
+        // "warning", not "error".
+        String json = SarifWriter.write(
+                List.of(finding("OP", "Foo.java", 42, MutantStatus.NO_COVERAGE, "never run")),
+                TOOL_NAME);
+        List<Object> results = results(run(parse(json)));
+
+        assertEquals(1, results.size());
+        assertEquals("warning", result(results, 0).get("level"),
+                "a NO_COVERAGE mutant is severity warning, not error");
+    }
+
+    @Test
+    void survivedAndNoCoverageLevelsDiffer() {
+        // spec: P5.2#O4 — the trap "a non-surviving non-killed status is emitted as error": a
+        // NO_COVERAGE and a SURVIVED mutant must carry different levels.
+        String json = SarifWriter.write(
+                List.of(
+                        finding("OP", "Foo.java", 10, MutantStatus.NO_COVERAGE, "never run"),
+                        finding("OP", "Foo.java", 20, MutantStatus.SURVIVED, "changed")),
+                TOOL_NAME);
+        List<Object> results = results(run(parse(json)));
+
+        assertEquals(2, results.size());
+        assertTrue(!result(results, 0).get("level").equals(result(results, 1).get("level")),
+                "a NO_COVERAGE and a SURVIVED mutant must differ in level");
+    }
+
+    // ---------------------------------------------------------------- I1
+
+    @Test
+    void emittedDocumentHasSarifStructure() {
+        // spec: P5.2#I1 — schema-valid shape: top-level version, one run whose tool.driver declares
+        // a name and rules, and a results array. (Full SARIF-schema validation needs a JSON-schema
+        // engine, which is not on the classpath; the structural skeleton is asserted here.)
+        String json = SarifWriter.write(
+                List.of(finding("OP", "Foo.java", 42, MutantStatus.SURVIVED, "changed")),
+                TOOL_NAME);
+        Map<String, Object> doc = parse(json);
+
+        assertEquals("2.1.0", doc.get("version"));
+        Map<String, Object> run = run(doc);
+        assertNotNull(object(run.get("tool")).get("driver"), "tool.driver is present");
+        assertNotNull(rules(run), "tool.driver.rules is present");
+        assertNotNull(results(run), "results is present");
+    }
+
+    // ---------------------------------------------------------------- I2
+
+    @Test
+    void oneResultPerFindingNotPerMutant() {
+        // spec: P5.2#I2 — two killed and two surviving mutants yield exactly two results, both the
+        // survivors', with no double-count and no result for a killed mutant.
+        String json = SarifWriter.write(
+                List.of(
+                        finding("OP", "Foo.java", 1, MutantStatus.KILLED, "k1"),
+                        finding("OP", "Foo.java", 10, MutantStatus.SURVIVED, "s1"),
+                        finding("OP", "Foo.java", 20, MutantStatus.SURVIVED, "s2"),
+                        finding("OP", "Foo.java", 2, MutantStatus.KILLED, "k2")),
+                TOOL_NAME);
+        List<Object> results = results(run(parse(json)));
+
+        assertEquals(2, results.size(), "two survivors -> two results, killed mutants contribute none");
+        assertEquals(10, startLineOf(result(results, 0)));
+        assertEquals(20, startLineOf(result(results, 1)));
+    }
+
+    // ---------------------------------------------------------------- I3
+
+    @Test
+    void outputIsDeterministic() {
+        // spec: P5.2#I3 — the same findings and tool name yield byte-identical JSON on every call.
+        List<MutationFinding> findings = List.of(
+                finding("OP", "Foo.java", 10, MutantStatus.SURVIVED, "a"),
+                finding("OP", "Foo.java", 20, MutantStatus.SURVIVED, "b"));
+
+        assertEquals(SarifWriter.write(findings, TOOL_NAME),
+                SarifWriter.write(findings, TOOL_NAME),
+                "the same input must produce byte-identical output");
+    }
+
+    // ------------------------------------------------- failure behaviour
+
+    @Test
+    void noNonKilledMutantsYieldsEmptyResults() {
+        // spec: P5.2 — failure behaviour: no non-killed mutants yields a valid document with an empty
+        // results array, never null and never a truncated document.
+        String json = SarifWriter.write(List.of(), TOOL_NAME);
+        Map<String, Object> doc = parse(json);
+
+        assertEquals("2.1.0", doc.get("version"));
+        List<Object> results = results(run(doc));
+        assertNotNull(results, "results is never null");
+        assertEquals(0, results.size(), "an empty finding set yields an empty results array");
+    }
+
+    @Test
+    void missingSourceFileFailsLoudlyNamingTheMutant() {
+        // spec: P5.2 — failure behaviour: a finding whose source location is absent fails loudly at
+        // write time, naming the mutant, never silently emitting a null location. (A null file is the
+        // only representable "absent" location — line is a primitive int and cannot be absent.)
+        List<MutationFinding> findings =
+                List.of(MutationFinding.of("OP", null, 42, MutantStatus.SURVIVED, "changed"));
+
+        RuntimeException e = assertThrows(RuntimeException.class,
+                () -> SarifWriter.write(findings, TOOL_NAME),
+                "an absent source file must fail at write time, not emit a null location");
+        assertTrue(e.getMessage().contains("OP"),
+                "the failure must name the mutant (its operator), got: " + e.getMessage());
+    }
+
+    private static int startLineOf(Map<String, Object> result) {
+        Map<String, Object> physicalLocation =
+                object(object(list(result.get("locations")).get(0)).get("physicalLocation"));
+        return integer(object(physicalLocation.get("region")).get("startLine"));
+    }
+}
