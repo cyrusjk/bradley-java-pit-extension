@@ -6,39 +6,105 @@ package bradley.pit.history;
 
 import bradley.pit.identity.MutantAddress;
 import bradley.pit.identity.MutantKey;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 /**
- * Structural analyses of the mutant↔test kill graph: test clusters, orphan tests, equivalence
- * clusters, and the operator-role × class matrix. Diagnostics, not the score.
+ * Structural analyses of the mutant↔test kill graph: orphan tests, equivalence clusters of
+ * survivors, and the operator-role × class matrix. Diagnostics, not the score.
  */
-@SuppressWarnings("DoNotCallSuggester") // S1 skeleton placeholders; removed in S5
 public final class StructuralAnalyses {
 
-    private StructuralAnalyses() {}
+    private final Set<String> orphans;
+    private final List<Set<MutantKey>> equivalenceClusters;
+    private final Map<String, Map<String, SurvivalRate>> matrix;
+
+    private StructuralAnalyses(
+            Set<String> orphans,
+            List<Set<MutantKey>> equivalenceClusters,
+            Map<String, Map<String, SurvivalRate>> matrix) {
+        this.orphans = Set.copyOf(orphans);
+        this.equivalenceClusters = List.copyOf(equivalenceClusters);
+        Map<String, Map<String, SurvivalRate>> immutableMatrix = new TreeMap<>();
+        for (Map.Entry<String, Map<String, SurvivalRate>> entry : matrix.entrySet()) {
+            immutableMatrix.put(entry.getKey(), Map.copyOf(entry.getValue()));
+        }
+        this.matrix = Map.copyOf(immutableMatrix);
+    }
 
     public static StructuralAnalyses of(
             Map<MutantKey, MutantResult> results,
             Map<MutantKey, MutantAddress> addresses,
             Set<String> allTests) {
-        throw new UnsupportedOperationException("P4.4 S1 skeleton — of() is S5");
-    }
+        Set<String> killers = new LinkedHashSet<>();
+        Map<String, List<MutantKey>> survivorsBySignature = new LinkedHashMap<>();
+        // (className, operatorId) -> [killed, survived]
+        Map<String, Map<String, int[]>> roleCounts = new TreeMap<>();
 
-    public List<Set<String>> testClusters() {
-        throw new UnsupportedOperationException("P4.4 S1 skeleton — testClusters() is S5");
+        for (Map.Entry<MutantKey, MutantResult> entry : results.entrySet()) {
+            MutantKey key = entry.getKey();
+            MutantResult result = entry.getValue();
+
+            if (result.killingTest() != null) {
+                killers.add(result.killingTest());
+            }
+
+            if (result.status() == MutantStatus.SURVIVED) {
+                survivorsBySignature
+                        .computeIfAbsent(key.deltaSignature(), k -> new ArrayList<>())
+                        .add(key);
+            }
+
+            if (result.status() == MutantStatus.KILLED || result.status() == MutantStatus.SURVIVED) {
+                MutantAddress address = addresses.get(key);
+                if (address != null) {
+                    int[] counts = roleCounts
+                            .computeIfAbsent(address.className(), k -> new TreeMap<>())
+                            .computeIfAbsent(key.operatorId(), k -> new int[2]);
+                    if (result.status() == MutantStatus.KILLED) {
+                        counts[0]++;
+                    } else {
+                        counts[1]++;
+                    }
+                }
+            }
+        }
+
+        Set<String> orphans = new LinkedHashSet<>(allTests);
+        orphans.removeAll(killers);
+
+        List<Set<MutantKey>> clusters = new ArrayList<>(survivorsBySignature.size());
+        for (List<MutantKey> group : survivorsBySignature.values()) {
+            clusters.add(Set.copyOf(group));
+        }
+
+        Map<String, Map<String, SurvivalRate>> matrix = new TreeMap<>();
+        for (Map.Entry<String, Map<String, int[]>> classEntry : roleCounts.entrySet()) {
+            Map<String, SurvivalRate> byOperator = new TreeMap<>();
+            for (Map.Entry<String, int[]> opEntry : classEntry.getValue().entrySet()) {
+                int[] c = opEntry.getValue();
+                byOperator.put(opEntry.getKey(), SurvivalRate.of(c[0], c[1]));
+            }
+            matrix.put(classEntry.getKey(), byOperator);
+        }
+
+        return new StructuralAnalyses(orphans, clusters, matrix);
     }
 
     public Set<String> orphanTests() {
-        throw new UnsupportedOperationException("P4.4 S1 skeleton — orphanTests() is S5");
+        return orphans;
     }
 
     public List<Set<MutantKey>> equivalenceClusters() {
-        throw new UnsupportedOperationException("P4.4 S1 skeleton — equivalenceClusters() is S5");
+        return equivalenceClusters;
     }
 
     public Map<String, Map<String, SurvivalRate>> operatorRoleMatrix() {
-        throw new UnsupportedOperationException("P4.4 S1 skeleton — operatorRoleMatrix() is S5");
+        return matrix;
     }
 }
