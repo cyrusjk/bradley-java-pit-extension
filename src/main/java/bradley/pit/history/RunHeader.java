@@ -1,0 +1,86 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ * Copyright 2026 the Bradley authors.
+ */
+package bradley.pit.history;
+
+import java.util.Objects;
+
+/** One run's metadata, written once at the head of the run's records. */
+public final class RunHeader {
+
+    private final String runId;
+    private final String commit;
+    private final String baseCommit;
+    private final String configHash;
+    private final int schema;
+    private final String tool;
+
+    private RunHeader(
+            String runId, String commit, String baseCommit, String configHash, int schema,
+            String tool) {
+        this.runId = runId;
+        this.commit = commit;
+        this.baseCommit = baseCommit;
+        this.configHash = configHash;
+        this.schema = schema;
+        this.tool = tool;
+    }
+
+    public static RunHeader of(
+            String runId, String commit, String baseCommit, String configHash, int schema,
+            String tool) {
+        return new RunHeader(runId, commit, baseCommit, configHash, schema, tool);
+    }
+
+    public String runId() {
+        return runId;
+    }
+
+    public String commit() {
+        return commit;
+    }
+
+    public String baseCommit() {
+        return baseCommit;
+    }
+
+    public String configHash() {
+        return configHash;
+    }
+
+    public int schema() {
+        return schema;
+    }
+
+    public String tool() {
+        return tool;
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof RunHeader)) {
+            return false;
+        }
+        RunHeader that = (RunHeader) other;
+        return schema == that.schema
+                && runId.equals(that.runId)
+                && commit.equals(that.commit)
+                && baseCommit.equals(that.baseCommit)
+                && configHash.equals(that.configHash)
+                && tool.equals(that.tool);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(runId, commit, baseCommit, configHash, schema, tool);
+    }
+
+    @Override
+    public String toString() {
+        return runId + " " + commit + " " + configHash;
+    }
+}
