@@ -4,4 +4,14 @@
     <Match>
         <Bug pattern="EI_EXPOSE_REP2"/>
     </Match>
+    <!-- History record types are immutable value objects; returning a field is not an exposure.
+         SpotBugs treats a class holding object references (MutantRef -> MutantKey/Address) as
+         mutable unless @Immutable-annotated, but these are final fields of immutable types. -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP"/>
+        <Or>
+            <Class name="bradley.pit.history.MutantRef"/>
+            <Class name="bradley.pit.history.Transition"/>
+        </Or>
+    </Match>
 </FindBugsFilter>
