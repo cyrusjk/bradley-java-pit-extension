@@ -1,0 +1,47 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ * Copyright 2026 the Bradley authors.
+ */
+package bradley.pit.history;
+
+import bradley.pit.identity.MutantKey;
+import java.util.Map;
+
+/**
+ * The reconstructed state of one run: its header, the full mutant→result map at that run, and the
+ * mutation score derived from it. {@code score} is {@code KILLED / (KILLED + SURVIVED)}; the
+ * "broken" statuses ({@code TIMED_OUT}, {@code MEMORY_ERROR}, {@code NON_VIABLE}, {@code RUN_ERROR})
+ * and {@code NO_COVERAGE} are excluded from both counts.
+ */
+public final class RunSnapshot {
+
+    private final RunHeader header;
+    private final Map<MutantKey, MutantResult> results;
+
+    RunSnapshot(RunHeader header, Map<MutantKey, MutantResult> results) {
+        this.header = header;
+        this.results = Map.copyOf(results);
+    }
+
+    public RunHeader header() {
+        return header;
+    }
+
+    public Map<MutantKey, MutantResult> results() {
+        return results;
+    }
+
+    public double score() {
+        int killed = 0;
+        int survived = 0;
+        for (MutantResult result : results.values()) {
+            if (result.status() == MutantStatus.KILLED) {
+                killed++;
+            } else if (result.status() == MutantStatus.SURVIVED) {
+                survived++;
+            }
+        }
+        int denominator = killed + survived;
+        return denominator == 0 ? 0.0 : (double) killed / denominator;
+    }
+}
