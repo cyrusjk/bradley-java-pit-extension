@@ -87,3 +87,34 @@ Then the harness (from the repo root):
 bytecode on jsoup's real generics, lambdas, inheritance, and anonymous classes. That is the first
 evidence for the G4 verdict; the precision pass (dimension 2) is next.
 
+## Precision pass — jsoup.nodes (done)
+
+The 74 survivors were read at their source sites and classified real-gap vs equivalent:
+
+- **63 real gaps (85%)** — the mutant changes observable behaviour the tests do not catch.
+  Examples: `Document.<init>` dropping the `quirksMode = noQuirks` default (a `Document` would
+  report `null` quirks mode); `Element.tagName` swapping `Validate.notEmptyParam(tagName, "tagName")`
+  so the check validates the literal `"tagName"` and never rejects an empty tag; `NodeIterator`
+  dropping `currentParent = current.parent()`.
+- **11 equivalent mutants (15%)** — bytecode changed, behaviour did not:
+  - `FIELD_WRITES` on a field initialiser that equals the Java default (`size = 0`, `outline = false`,
+    `preserveWhitespace = false`, `i = 0`) — 8 mutants (4 sites × the swap/strict pair);
+  - `SWAP_PARAMS` on `Objects.equals` (symmetric) — 1;
+  - `SCREENING` on a method that already returns empty/zero (`ensureChildNodes` → `EmptyNodes`,
+    `childNodeSize` → `0`) — 2.
+
+**Equivalent-mutant rate ≈ 15%** on this package. That is the precision number: ~85% of what the
+tool flags as "tests missed this" is a genuine behaviour change.
+
+Actionable refinement surfaced by the pass: `FIELD_WRITES` mutates field declarations whose
+initialiser equals the Java default, producing pure noise. Skipping default-value writes would cut
+the equivalent rate from 15% to ~4% (the `Objects.equals` and already-empty cases remain). This is
+a candidate operator tightening, not a correctness bug.
+
+## Remaining G4 work
+
+- Two more codebases (jimfs, commons-lang3) for a viability/kill-rate spread and a second
+  equivalent-rate sample.
+- Stock-PIT cross-check (dimension 3) on jsoup.
+
+
