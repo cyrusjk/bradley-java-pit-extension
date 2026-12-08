@@ -134,6 +134,19 @@ class MutantIdentityTest {
         assertEquals(FIELD_WRITES, address.operatorId());
     }
 
+    @Test
+    void methodSourceRoundTripsItsFields() {
+        // spec: P3.1#I1 — the method-side view carries the class, method name, descriptor and
+        // canonical instruction stream; all four must round-trip through {@code of}, or the key's
+        // hash would be built from the wrong method.
+        MethodSource method = MethodSource.of("com.example.Foo", "run", "(I)I", "ILOAD 0");
+
+        assertEquals("com.example.Foo", method.className());
+        assertEquals("run", method.methodName());
+        assertEquals("(I)I", method.methodDesc());
+        assertEquals("ILOAD 0", method.instructions());
+    }
+
     private static MutationDetails mutant(
             String className, String methodName, String methodDesc, String operatorId,
             int sourceLine, int instructionIndex) {

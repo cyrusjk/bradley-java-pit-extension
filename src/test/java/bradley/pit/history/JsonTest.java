@@ -57,4 +57,12 @@ class JsonTest {
                     "round-trip failed for " + value);
         }
     }
+
+    @Test
+    void parseHandlesEmptyObjectAndArray() {
+        // spec: P4.1#I2 — an empty object/array is a valid record shape the writer can emit; the
+        // reader must return empty collections, not treat the shape as a parse error.
+        assertEquals(java.util.Map.of(), Json.parse("{}"));
+        assertEquals(java.util.List.of(), Json.parse("[]"));
+    }
 }

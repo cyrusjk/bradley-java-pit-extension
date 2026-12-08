@@ -155,4 +155,19 @@ class HistoryStoreTest {
                 second.snapshot(0).results(),
                 "snapshot(0) is stable across loads");
     }
+
+    @Test
+    void loadToleratesWhitespaceOnlyLines() throws java.io.IOException {
+        // spec: P4.1#I2 — a whitespace-only line between records is ignored, so a hand-edited log
+        // with trailing blank lines still parses; the loader trims a line before deciding it is
+        // empty, or the whitespace would be handed to the JSON parser and fail the whole load.
+        Path log = tempDir.resolve("whitespace.jsonl");
+        DeltaLog.append(log, header("run-1", "c1", "c0"), List.of(),
+                List.of(nm("1", MutantStatus.SURVIVED, null)));
+        java.nio.file.Files.writeString(log, "   \n", java.nio.file.StandardOpenOption.APPEND);
+
+        HistoryStore store = HistoryStore.load(log);
+
+        assertEquals(1, store.runs().size(), "the whitespace-only line is skipped, not parsed");
+    }
 }

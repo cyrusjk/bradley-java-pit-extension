@@ -41,6 +41,24 @@ class RatchetGateTest {
     }
 
     @Test
+    void regressionsAreSortedByOperatorThenDeltaThenHash() {
+        // spec: P5.3#I3 — the gate is deterministic: two equal maps gate the same way, which needs
+        // a total order on the regression list, not one that leaves ties to map iteration order.
+        // The secondary and tertiary keys only matter with regressions that tie on the keys before
+        // them. The delta signature sorts lexicographically, so "10" precedes "2".
+        MutantKey deltaTen = MutantKey.of("z", "bradley.FIELD_WRITES", "10");
+        MutantKey deltaTwoHashA = MutantKey.of("a", "bradley.FIELD_WRITES", "2");
+        MutantKey deltaTwoHashB = MutantKey.of("b", "bradley.FIELD_WRITES", "2");
+
+        RatchetResult result = RatchetGate.check(
+                Map.of(deltaTen, survived(), deltaTwoHashA, survived(), deltaTwoHashB, survived()),
+                Baseline.of(Map.of(deltaTen, killed(), deltaTwoHashA, killed(), deltaTwoHashB, killed())));
+
+        assertEquals(List.of(deltaTen, deltaTwoHashA, deltaTwoHashB), result.regressions(),
+                "regressions sort by operator, then delta signature, then content hash");
+    }
+
+    @Test
     void killedToSurvivedFailsAndListsTheRegression() {
         // spec: P5.3#O5 — a mutant KILLED in the baseline and SURVIVED now fails the gate and is
         // listed as a regression.

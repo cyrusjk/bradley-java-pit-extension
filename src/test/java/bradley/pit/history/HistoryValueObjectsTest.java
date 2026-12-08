@@ -117,4 +117,59 @@ class HistoryValueObjectsTest {
                 MutantStatus.values(),
                 "exactly eight statuses, in declaration order");
     }
+
+    @Test
+    void operatorYieldRoundTripsTheCountPair() {
+        // spec: P4.3#O4 — the yield is survived/produced over the operator's recorded mutants; the
+        // raw count pair must round-trip through {@code of}, or a pruning decision reads wrong counts.
+        OperatorYield yield = OperatorYield.of(10, 8);
+
+        assertEquals(10, yield.produced());
+        assertEquals(8, yield.survived());
+
+        OperatorYield same = OperatorYield.of(10, 8);
+        assertEquals(yield, same, "yields built from equal counts are equal");
+        OperatorYield different = OperatorYield.of(10, 2);
+        assertNotEquals(yield, different, "a differing survivor count changes the yield");
+    }
+
+    @Test
+    void survivalRateRoundTripsCountsAndRatio() {
+        // spec: P4.4#O3 — the (class, operator) cell is survived/(killed+survived); the counts and
+        // ratio must round-trip through {@code of}, or the matrix cell reads the wrong percentage.
+        SurvivalRate rate = SurvivalRate.of(7, 3);
+
+        assertEquals(7, rate.killed());
+        assertEquals(3, rate.survived());
+        assertEquals(0.3, rate.ratio(), 1e-9, "ratio is survived / (killed + survived)");
+    }
+
+    @Test
+    void mutantResultRoundTripsStatusAndKillingTest() {
+        // spec: P4.1#O6 — a result carries its status and, when killed, the killing test; both
+        // must round-trip, and a null killing test must stay null rather than read back as "".
+        MutantResult killed = MutantResult.of(MutantStatus.KILLED, "com.example.Test");
+        assertEquals(MutantStatus.KILLED, killed.status());
+        assertEquals("com.example.Test", killed.killingTest());
+
+        MutantResult survived = MutantResult.of(MutantStatus.SURVIVED, null);
+        assertEquals(MutantStatus.SURVIVED, survived.status());
+        assertNull(survived.killingTest(), "a non-KILLED result has no killing test");
+
+        assertNotEquals(killed, survived, "a differing status and killing test change the result");
+    }
+
+    @Test
+    void runSnapshotCarriesHeaderAndResults() {
+        // spec: P4.3#I1 — reconstruction is lossless: the snapshot reproduces the header and the
+        // mutant→result map it was built from, nothing dropped or defaulted.
+        RunHeader header = RunHeader.of("run-1", "abc", "def", "cfg", 1, "bradley");
+        MutantResult result = MutantResult.of(MutantStatus.KILLED, "com.example.Test");
+        java.util.Map<MutantKey, MutantResult> results = java.util.Map.of(
+                MutantKey.of("hash", "bradley.FIELD_WRITES", "10"), result);
+        RunSnapshot snapshot = new RunSnapshot(header, results);
+
+        assertEquals(header, snapshot.header());
+        assertEquals(results, snapshot.results());
+    }
 }
