@@ -21,8 +21,7 @@ import org.pitest.reloc.asm.Type;
  * and every frame are unchanged in shape. {@link Mode#STRICT} also deletes the instructions that
  * produced the argument, so a side-effecting argument is not evaluated either.
  *
- * <p>Both modes stream to the delegate and mutate inline, so neither buffers the whole method and
- * delays a downstream mutator's instruction index (the "one buffering mutator per run" collision).
+ * <p>Both modes stream to the delegate and mutate inline, so neither buffers the whole method.
  * STRICT holds only a bounded window of the current argument expression — everything older streams —
  * and flushes it at the call site, deleting the argument when the site is the rewrite target.
  *

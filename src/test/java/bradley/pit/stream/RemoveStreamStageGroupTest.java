@@ -20,7 +20,7 @@ class RemoveStreamStageGroupTest {
     @Test
     void aliasSelectsTheSwapFormsOnly() {
         // spec: docs/contracts/P2.1.md, Surface — the alias is the default removal; the _STRICT forms
-        // buffer the method and cannot share a run, so they are opt-in, not alias members.
+        // delete the argument expression too (a different semantic), so they are opt-in, not alias members.
         final List<MethodMutatorFactory> all = List.of(
                 new RemoveStreamFilterMutator(), new StrictRemoveStreamFilterMutator(),
                 new RemoveStreamSortedMutator(), new StrictRemoveStreamSortedMutator(),
@@ -43,7 +43,7 @@ class RemoveStreamStageGroupTest {
                 "bradley.REMOVE_STREAM_SORTED"), ids);
         for (final String id : ids) {
             assertFalse(id.endsWith("_STRICT"),
-                    "the strict forms buffer and cannot share a run, so they must not be alias members");
+                    "the strict forms delete the argument expression too, so they must not be alias members");
         }
     }
 }

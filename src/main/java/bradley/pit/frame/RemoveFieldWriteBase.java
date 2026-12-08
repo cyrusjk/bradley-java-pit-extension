@@ -23,8 +23,7 @@ import org.pitest.reloc.asm.Type;
  * produced the value, so a side-effecting value expression is not evaluated either; the object
  * (target) expression always runs — it is the address of the write, not the value written.
  *
- * <p>Both modes stream to the delegate and mutate inline, so neither buffers the whole method and
- * delays a downstream mutator's instruction index (the "one buffering mutator per run" collision).
+ * <p>Both modes stream to the delegate and mutate inline, so neither buffers the whole method.
  * STRICT holds only a bounded window of the current value expression — everything older streams — and
  * flushes it at the {@code PUTFIELD} site, deleting the value when the site is the rewrite target.
  */

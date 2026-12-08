@@ -32,9 +32,10 @@ import org.pitest.reloc.asm.Type;
  * refused rather than guessed.
  *
  * <p>Subclasses supply the site predicate and the rewrite; this class supplies the simulation, the
- * buffered recording, and the argument-extent lookup. An operator that needs no lookbehind may
- * override {@link #record} to stream instead of buffer — streaming is what lets frame-neutral
- * rewrites chain in one run without the "one buffering mutator per run" collision.
+ * buffered recording, and the argument-extent lookup. Every mutator registers at a self-counted
+ * instruction index (see {@link #register}), so a buffering mutator shares a run with any other
+ * mutator without the index collision that once forced the "one buffering mutator per run" rule. An
+ * operator that needs no lookbehind may still override {@link #record} to stream instead of buffer.
  */
 public abstract class AbstractFrameMutator extends MethodVisitor {
 
@@ -456,7 +457,7 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
     /**
      * Record one instruction into a bounded window, streaming the oldest once it exceeds
      * {@code window}. The bounded form lets a lookbehind mutator stream to the delegate without
-     * buffering the whole method (the "one buffering mutator per run" collision).
+     * buffering the whole method into memory.
      */
     protected final void recordBounded(final String sig, final Consumer<MethodVisitor> replay,
             final int window) {

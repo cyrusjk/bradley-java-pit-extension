@@ -80,18 +80,20 @@ pattern in `fixture-swap-params` (`bradley.SWAP_PARAMS`) and `fixture-swap-all-m
 shares the removal family's swap/strict split: the swap id streams, `REMOVE_CHAINED_CALL_STRICT`
 buffers to delete the argument expression.
 
-**One id per run.** Selecting both fails with `RUN_ERROR`: PIT gives each mutator its own instruction
-counter, and a buffering mutator replays a method into the next mutator, so the replay is counted
-twice and the mutation id no longer matches. The swap-removal and `SWAP_ALL_MATCH` operators stream,
-so they were never the source; the strict-removal and `SWAP_PARAMS` operators buffer — the strict one
-to delete the argument expression, `SWAP_PARAMS` to compare the two argument expressions for the
-`f(x, x)` no-op refusal.
+**One id per fixture.** Each fixture selects a single operator, so its baseline records exactly that
+operator's mutants. Buffering operators — the `_STRICT` removals (which delete the argument expression)
+and `SWAP_PARAMS` (which compares the two argument expressions for the `f(x, x)` no-op refusal) — once
+could not share a run: PIT decorates each mutator with its own instruction counter, and a buffering
+mutator's method replay was counted again, so the id recorded at discovery no longer matched at
+rewrite. The self-counted instruction index (`AbstractFrameMutator.register`) removed that limit —
+every mutator registers at its own index, so buffering operators now share a run. Fixtures stay
+one-id-per-fixture purely to keep each baseline attributable to a single operator.
 
-The family alias `bradley.REMOVE_STREAM_STAGE` therefore selects only the swap forms (which stream and
-chain); the `_STRICT` forms are individually selectable but cannot share a run. `SWAP_PARAMS` is the
-same: selectable alone, not alongside another buffering operator.
+The family alias `bradley.REMOVE_STREAM_STAGE` selects only the swap forms because the `_STRICT` forms
+are a different, opt-in semantic (they also delete the argument expression), not because they cannot
+share a run.
 
-The argument-count operators (`REMOVE_LAST_VARARG`, `ADD_LAST_VARARG`) also buffer, so they are two
-fixtures — `fixture-vararg-remove` and `fixture-vararg-add`, one id each — rather than one shared
-fixture. Each baseline is three KILLED mutants (reference varargs, primitive varargs, an explicit
-trailing array literal) with the scalar and by-reference noise sites absent.
+The argument-count operators (`REMOVE_LAST_VARARG`, `ADD_LAST_VARARG`) are two fixtures —
+`fixture-vararg-remove` and `fixture-vararg-add`, one id each — rather than one shared fixture. Each
+baseline is three KILLED mutants (reference varargs, primitive varargs, an explicit trailing array
+literal) with the scalar and by-reference noise sites absent.

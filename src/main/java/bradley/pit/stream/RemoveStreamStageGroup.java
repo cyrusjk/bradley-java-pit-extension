@@ -14,8 +14,8 @@ public final class RemoveStreamStageGroup implements MutatorGroup {
 
     @Override
     public void register(final Map<String, List<MethodMutatorFactory>> mutators) {
-        // Swap forms only: the strict forms buffer the method to delete the argument expression and
-        // cannot share a run (P1.5 Amendment 3), so the family alias selects the default removal.
+        // Swap forms only: the strict forms delete the argument expression too, which is a different,
+        // opt-in semantic, so the family alias selects the default (swap) removal.
         mutators.put("bradley.REMOVE_STREAM_STAGE", gather(mutators,
                 RemoveStreamFilterMutator.ID,
                 RemoveStreamSortedMutator.ID,
