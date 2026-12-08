@@ -419,6 +419,27 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
         events.add(new Ev(sig, replay, depth()));
     }
 
+    /**
+     * Record one instruction into a bounded window, streaming the oldest once it exceeds
+     * {@code window}. The bounded form lets a lookbehind mutator stream to the delegate without
+     * buffering the whole method (the "one buffering mutator per run" collision).
+     */
+    protected final void recordBounded(final String sig, final Consumer<MethodVisitor> replay,
+            final int window) {
+        events.add(new Ev(sig, replay, depth()));
+        while (events.size() > window) {
+            events.remove(0).replay.accept(delegate);
+        }
+    }
+
+    /** Stream every held instruction and empty the window. */
+    protected final void flushWindow() {
+        for (final Ev ev : events) {
+            ev.replay.accept(delegate);
+        }
+        events.clear();
+    }
+
     /** A buffered instruction: its identity (for expression comparison), its replay, and its depth. */
     protected static final class Ev {
         final String sig;

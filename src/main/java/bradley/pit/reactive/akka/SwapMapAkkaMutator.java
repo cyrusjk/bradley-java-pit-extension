@@ -4,13 +4,8 @@
  */
 package bradley.pit.reactive.akka;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.util.function.Consumer;
 import java.util.logging.Logger;
 
 import org.pitest.mutationtest.engine.MutationIdentifier;
@@ -87,17 +82,27 @@ public final class SwapMapAkkaMutator implements MethodMutatorFactory {
         return SOURCE.equals(owner) ? CONCAT_SRC : CONCAT_FLOW;
     }
 
-    /** Buffered: locates the leading {@code int} argument's extent to insert or drop it. */
+    /**
+     * Streams with a bounded window: locates the leading {@code int} argument's extent to insert or
+     * drop it, then flushes inline at the site, never buffering the whole method.
+     */
     private static final class SwapMapAkkaVisitor extends AbstractFrameMutator {
 
         private static final Logger LOG = Logger.getLogger("bradley.pit.reactive.akka");
 
-        private final List<Site> sites = new ArrayList<>();
+        /** Upper bound on the argument window held before it must flush. */
+        private static final int WINDOW = 256;
+
         private boolean needsExtraSlot;
 
         SwapMapAkkaVisitor(final MethodMutatorFactory factory, final MutationContext context,
                 final MethodInfo methodInfo, final MethodVisitor delegate) {
             super(factory, context, methodInfo, delegate);
+        }
+
+        @Override
+        protected void record(final String sig, final Consumer<MethodVisitor> replay) {
+            recordBounded(sig, replay, WINDOW);
         }
 
         @Override
@@ -113,7 +118,7 @@ public final class SwapMapAkkaMutator implements MethodMutatorFactory {
 
         @Override
         public void visitEnd() {
-            emit();
+            flushWindow();
             // The insert direction pushes one extra slot at its site's peak.
             delegate.visitMaxs(needsExtraSlot ? maxStack + 1 : maxStack, maxLocals);
             delegate.visitEnd();
@@ -143,58 +148,44 @@ public final class SwapMapAkkaMutator implements MethodMutatorFactory {
                         "bradley.pit: %s.%s — the parallelism argument spans a jump target, so it"
                                 + " cannot be dropped cleanly; the site is left unmutated",
                         context.getClassInfo().getName(), methodInfo.getName()));
+                flushWindow();
                 return;
             }
             final String newName = dir > 0 ? "flatMapMerge" : "flatMapConcat";
             final String newDesc = dir > 0 ? mergeDesc(owner) : concatDesc(owner);
             final MutationIdentifier id = context.registerMutation(factory,
                     "swapped " + name + " for " + newName);
-            sites.add(new Site(eventIndex, dir, intStart, funcStart, owner, newName, newDesc,
-                    context.shouldMutate(id)));
+            if (context.shouldMutate(id)) {
+                emitMutated(eventIndex, dir, intStart, funcStart, owner, newName, newDesc);
+            } else {
+                flushWindow();
+            }
         }
 
-        private void emit() {
-            if (!shapeKnown) {
-                warnSkipped();
-                replayAll();
-                return;
+        /** Emit up to the int/Function, drop or insert the int, then emit the Function and rewrite the call. */
+        private void emitMutated(final int event, final int dir, final int intStart,
+                final int funcStart, final String owner, final String newName,
+                final String newDesc) {
+            final int emitTo = dir < 0 ? intStart : funcStart;
+            for (int i = 0; i < emitTo; i++) {
+                replayOne(i);
             }
-            final Set<Integer> deleted = new HashSet<>();
-            final Map<Integer, Site> insertions = new HashMap<>();
-            final Map<Integer, Site> rewrites = new HashMap<>();
-            for (final Site site : sites) {
-                if (!site.mutate) {
-                    continue;
-                }
-                rewrites.put(site.event, site);
-                if (site.dir < 0) {
-                    // Delete only the int's instructions; the Function (from funcStart) stays.
-                    for (int j = site.intStart; j < site.funcStart; j++) {
-                        deleted.add(j);
-                    }
-                } else {
-                    insertions.put(site.funcStart, site);
-                    needsExtraSlot = true;
-                }
-            }
-            for (int i = 0; i < events.size(); i++) {
-                if (deleted.contains(i)) {
-                    if (labelOf(i) != null) {
+            if (dir < 0) {
+                // Delete only the int's instructions; the Function (from funcStart) stays.
+                for (int i = intStart; i < funcStart; i++) {
+                    if (null != labelOf(i)) {
                         replayOne(i);
                     }
-                    continue;
                 }
-                if (insertions.containsKey(i)) {
-                    delegate.visitInsn(Opcodes.ICONST_1);
-                }
-                final Site site = rewrites.get(i);
-                if (site != null) {
-                    delegate.visitMethodInsn(Opcodes.INVOKEVIRTUAL, site.owner, site.newName,
-                            site.newDesc, false);
-                } else {
-                    replayOne(i);
-                }
+            } else {
+                delegate.visitInsn(Opcodes.ICONST_1);
+                needsExtraSlot = true;
             }
+            for (int i = funcStart; i < event; i++) {
+                replayOne(i);
+            }
+            delegate.visitMethodInsn(Opcodes.INVOKEVIRTUAL, owner, newName, newDesc, false);
+            events.subList(0, event + 1).clear();
         }
 
         private boolean jumpsInto(final int from, final int to) {
@@ -205,30 +196,6 @@ public final class SwapMapAkkaMutator implements MethodMutatorFactory {
                 }
             }
             return false;
-        }
-
-        private static final class Site {
-            final int event;
-            final int dir; // +1 insert int, -1 drop int
-            final int intStart; // first instruction of the int argument (drop only)
-            final int funcStart; // first instruction of the Function argument (both)
-            final String owner;
-            final String newName;
-            final String newDesc;
-            final boolean mutate;
-
-            Site(final int event, final int dir, final int intStart, final int funcStart,
-                    final String owner, final String newName, final String newDesc,
-                    final boolean mutate) {
-                this.event = event;
-                this.dir = dir;
-                this.intStart = intStart;
-                this.funcStart = funcStart;
-                this.owner = owner;
-                this.newName = newName;
-                this.newDesc = newDesc;
-                this.mutate = mutate;
-            }
         }
     }
 }
