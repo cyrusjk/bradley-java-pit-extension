@@ -22,15 +22,13 @@ import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
 import org.pitest.mutationtest.engine.gregor.MutationEngineConfiguration;
 
 /**
- * Regression for the "one buffering mutator per run" collision: every mutant found by the full
- * operator set must regenerate individually in {@code getMutation}, where PIT runs a single mutator.
- * A mutator that buffers the whole method and replays it through the next mutator inflates the
- * instruction index, so the index recorded alongside every other mutator no longer matches the index
- * recorded alone, and {@code getMutation} returns an empty mutant. Spec: P5.4 (dogfood) and P2.2.
- *
- * <p>The dogfood set has a single buffering mutator (FIELD_WRITES_STRICT) whose site coincides with
- * the streaming FIELD_WRITES site, so the inline flush keeps the index aligned. Two buffering
- * mutators with different sites still drift — see the "one buffering mutator per run" notes.
+ * Regression for the buffering-mutator index collision: every mutant found by the full operator set
+ * must regenerate individually in {@code getMutation}, where PIT runs a single mutator. A mutator
+ * that buffers the method and replays it through the next mutator inflates PIT's shared instruction
+ * index, so the index recorded alongside every other mutator no longer matches the index recorded
+ * alone, and {@code getMutation} returns an empty mutant. The fix is a self-counted index
+ * ({@code AbstractFrameMutator.register} and {@code ChainIndex}), so the full set — several
+ * buffering deletion mutators included — chains in one run. Spec: P5.4 (dogfood).
  */
 class MultiMutatorReproTest {
 
