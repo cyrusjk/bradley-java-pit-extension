@@ -27,6 +27,10 @@ import org.pitest.mutationtest.engine.gregor.MutationEngineConfiguration;
  * A mutator that buffers the whole method and replays it through the next mutator inflates the
  * instruction index, so the index recorded alongside every other mutator no longer matches the index
  * recorded alone, and {@code getMutation} returns an empty mutant. Spec: P5.4 (dogfood) and P2.2.
+ *
+ * <p>The dogfood set has a single buffering mutator (FIELD_WRITES_STRICT) whose site coincides with
+ * the streaming FIELD_WRITES site, so the inline flush keeps the index aligned. Two buffering
+ * mutators with different sites still drift — see the "one buffering mutator per run" notes.
  */
 class MultiMutatorReproTest {
 
