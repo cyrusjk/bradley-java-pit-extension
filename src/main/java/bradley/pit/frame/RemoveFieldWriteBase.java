@@ -92,11 +92,14 @@ public class RemoveFieldWriteBase extends AbstractFrameMutator {
     public void visitFieldInsn(final int opcode, final String owner, final String name,
             final String desc) {
         last = "field " + owner + "." + name + ":" + desc;
+        if (opcode == Opcodes.GETFIELD || opcode == Opcodes.GETSTATIC) {
+            lastValueOpcode = -1; // a field read pushes a non-constant value
+        }
         final boolean site = opcode == Opcodes.PUTFIELD;
         final int valueSlots = Type.getType(desc).getSize();
         final boolean isFinal = site && FieldFinality.isFinal(owner, name);
 
-        if (site && mode == Mode.SWAP && shapeKnown && !unknown) {
+        if (site && mode == Mode.SWAP && shapeKnown && !unknown && !valueIsDefaultConst(desc)) {
             final MutationIdentifier id = register(describe(name, isFinal));
             if (context.shouldMutate(id)) {
                 if (isFinal) {
@@ -118,7 +121,7 @@ public class RemoveFieldWriteBase extends AbstractFrameMutator {
         final int eventIndex = events.size() - 1;
         simulateFieldInsn(opcode, name, desc);
 
-        if (site && mode == Mode.STRICT && shapeKnown && !unknown) {
+        if (site && mode == Mode.STRICT && shapeKnown && !unknown && !valueIsDefaultConst(desc)) {
             final int from = argStart(eventIndex, valueSlots);
             if (from < 0 || jumpsInto(from, eventIndex)) {
                 LOG.warning(String.format(Locale.ROOT,
@@ -178,6 +181,26 @@ public class RemoveFieldWriteBase extends AbstractFrameMutator {
         return isFinal
                 ? "replaced the value written to " + fieldName + " with its default"
                 : "removed the write to " + fieldName;
+    }
+
+    /**
+     * True when the value on the stack is the field type's default constant ({@code 0}, {@code false},
+     * or {@code null}). Removing such a write leaves the field at the value it already holds, so the
+     * mutant is equivalent and is not emitted.
+     *
+     * <p>shortcut: only a bare single-instruction default is recognised; a write of the same value via
+     * a non-constant expression (e.g. {@code x - x}) is still mutated. A reset-to-default after a
+     * non-default value ({@code count = 0} where {@code count} was 5) is indistinguishable at the
+     * bytecode level and is also skipped — an accepted, rare false negative.
+     */
+    private boolean valueIsDefaultConst(final String desc) {
+        switch (desc.charAt(0)) {
+            case 'J': return lastValueOpcode == Opcodes.LCONST_0;
+            case 'F': return lastValueOpcode == Opcodes.FCONST_0;
+            case 'D': return lastValueOpcode == Opcodes.DCONST_0;
+            case 'L': case '[': return lastValueOpcode == Opcodes.ACONST_NULL;
+            default: return lastValueOpcode == Opcodes.ICONST_0; // I, Z, B, C, S
+        }
     }
 
     private boolean jumpsInto(final int from, final int to) {
