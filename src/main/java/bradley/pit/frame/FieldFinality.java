@@ -29,6 +29,7 @@ final class FieldFinality {
         return fields.getOrDefault(fieldName, false);
     }
 
+    @SuppressWarnings("PMD.EmptyCatchBlock") // unreadable bytecode means non-final, not an error
     private static Map<String, Boolean> load(String owner) {
         Map<String, Boolean> fields = new HashMap<>();
         ClassLoader loader = Thread.currentThread().getContextClassLoader();

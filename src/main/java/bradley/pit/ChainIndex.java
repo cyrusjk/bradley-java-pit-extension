@@ -38,7 +38,8 @@ public final class ChainIndex {
 
     /** Register a mutation at the next self-counted index, returning its identifier. */
     public MutationIdentifier register(final String description) {
-        final MutationIdentifier id = new MutationIdentifier(location, ++index,
+        index++;
+        final MutationIdentifier id = new MutationIdentifier(location, index,
                 factory.getGloballyUniqueId());
         context.registerMutation(id, description);
         return id;

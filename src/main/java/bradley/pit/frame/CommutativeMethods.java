@@ -55,6 +55,7 @@ public final class CommutativeMethods {
         return BUILT_IN.contains(key) || USER_DEFINED.contains(key);
     }
 
+    @SuppressWarnings("PMD.UseProperClassLoader") // the resource ships on the plugin's own classpath
     private static Set<String> load(final String resource) {
         final Set<String> entries = new HashSet<>();
         final ClassLoader loader = CommutativeMethods.class.getClassLoader();
@@ -74,7 +75,11 @@ public final class CommutativeMethods {
     private static void read(final URL url, final Set<String> entries) {
         try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(url.openStream(), StandardCharsets.UTF_8))) {
-            for (String line; (line = reader.readLine()) != null; ) {
+            while (true) {
+                final String line = reader.readLine();
+                if (line == null) {
+                    break;
+                }
                 final String entry = line.trim();
                 if (entry.isEmpty() || entry.startsWith("#")) {
                     continue;
