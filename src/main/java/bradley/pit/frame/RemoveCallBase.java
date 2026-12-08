@@ -4,10 +4,7 @@
  */
 package bradley.pit.frame;
 
-import java.util.HashMap;
-import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.function.Consumer;
 import org.pitest.mutationtest.engine.MutationIdentifier;
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
@@ -24,19 +21,25 @@ import org.pitest.reloc.asm.Type;
  * and every frame are unchanged in shape. {@link Mode#STRICT} also deletes the instructions that
  * produced the argument, so a side-effecting argument is not evaluated either.
  *
+ * <p>Both modes stream to the delegate and mutate inline, so neither buffers the whole method and
+ * delays a downstream mutator's instruction index (the "one buffering mutator per run" collision).
+ * STRICT holds only a bounded window of the current argument expression — everything older streams —
+ * and flushes it at the call site, deleting the argument when the site is the rewrite target.
+ *
  * <p>Registration still happens during the visit, because PIT takes the source line and instruction
- * index from the state at that moment. A defect discovered at a join therefore only suppresses the
- * sites that come after it; a site registered earlier keeps its identity but is emitted unmutated.
+ * index from the state at that moment.
  */
 public class RemoveCallBase extends AbstractFrameMutator {
 
     /** How much of the original call is removed. */
     public enum Mode { SWAP, STRICT }
 
+    /** Upper bound on the argument-expression window STRICT holds before it must flush. */
+    private static final int WINDOW = 256;
+
     private final Mode mode;
     private final CallMatcher matcher;
     private final String description;
-    private final List<Site> sites = new java.util.ArrayList<>();
 
     public RemoveCallBase(final MethodMutatorFactory factory, final MutationContext context,
             final MethodInfo methodInfo, final MethodVisitor delegate, final Mode mode,
@@ -49,15 +52,17 @@ public class RemoveCallBase extends AbstractFrameMutator {
 
     @Override
     protected void record(final String sig, final Consumer<MethodVisitor> replay) {
-        // Streaming, not buffered, in SWAP mode. PIT wraps each mutator in its own instruction
-        // counter, so a buffering mutator replays instructions through the next mutator and inflates
-        // the counter. Two chained buffers then disagree about an instruction's index, and PIT
-        // reports RUN_ERROR. The swap needs no lookbehind, so it never buffers at all.
+        // Streaming in SWAP mode: the swap needs no lookbehind, so it never buffers at all.
         if (mode == Mode.SWAP) {
             replay.accept(delegate);
             return;
         }
-        super.record(sig, replay);
+        // STRICT: hold a bounded window of the argument expression, streaming the oldest once it
+        // grows past the bound.
+        events.add(new Ev(sig, replay, depth()));
+        while (events.size() > WINDOW) {
+            events.remove(0).replay.accept(delegate);
+        }
     }
 
     @Override
@@ -71,8 +76,8 @@ public class RemoveCallBase extends AbstractFrameMutator {
             delegate.visitMaxs(stackSize, localsSize);
             return;
         }
-        // Held back: the writer must not see a maximum before it has seen the instructions, and the
-        // instructions only reach it once the whole method has been buffered.
+        // STRICT holds the argument expression, so the writer must not see a maximum before the
+        // held instructions are flushed at visitEnd.
         this.maxStack = stackSize;
         this.maxLocals = localsSize;
     }
@@ -86,7 +91,7 @@ public class RemoveCallBase extends AbstractFrameMutator {
             delegate.visitEnd();
             return;
         }
-        emit();
+        flushAll();
         delegate.visitMaxs(maxStack, maxLocals);
         delegate.visitEnd();
     }
@@ -127,62 +132,37 @@ public class RemoveCallBase extends AbstractFrameMutator {
                         "bradley.pit: %s.%s — the argument spans a jump target, so deleting it would"
                                 + " break the method; the site is left unmutated",
                         context.getClassInfo().getName(), methodInfo.getName()));
+                flushAll();
                 return;
             }
             final MutationIdentifier id = context.registerMutation(factory, describe());
-            sites.add(new Site(eventIndex, context.shouldMutate(id), argSlots(desc)));
+            if (context.shouldMutate(id)) {
+                emitMutated(from, eventIndex);
+            } else {
+                flushAll();
+            }
         }
     }
 
-    private static final class Site {
-        private final int event;
-        private final boolean mutate;
-        private final int argSlots;
-
-        Site(final int event, final boolean mutate, final int argSlots) {
-            this.event = event;
-            this.mutate = mutate;
-            this.argSlots = argSlots;
-        }
-    }
-
-    private void emit() {
-        if (!shapeKnown) {
-            warnSkipped();
-            replayAll();
-            return;
-        }
-
-        final Map<Integer, Site> byEvent = new HashMap<>();
-        for (final Site site : sites) {
-            if (site.mutate) {
-                byEvent.put(site.event, site);
-            }
-        }
-
-        // Decided before emitting: a deletion range starts before the site, so it cannot be applied
-        // once the earlier instructions have already been written.
-        final java.util.Set<Integer> deleted = new java.util.HashSet<>();
-        for (final Map.Entry<Integer, Site> entry : byEvent.entrySet()) {
-            final int index = entry.getKey();
-            final int from = argStart(index, entry.getValue().argSlots);
-            if (from < 0) {
-                continue;
-            }
-            for (int j = from; j <= index; j++) {
-                deleted.add(j);
-            }
-        }
-
-        for (int i = 0; i < events.size(); i++) {
-            if (deleted.contains(i)) {
-                if (null != events.get(i).label) {
-                    events.get(i).replay.accept(delegate);
-                }
-                continue;
-            }
+    /** Emit the window up to the argument's start, then delete the argument and the call itself. */
+    private void emitMutated(final int from, final int eventIndex) {
+        for (int i = 0; i < from; i++) {
             events.get(i).replay.accept(delegate);
         }
+        for (int i = from; i <= eventIndex; i++) {
+            if (null != events.get(i).label) {
+                events.get(i).replay.accept(delegate);
+            }
+        }
+        events.subList(0, eventIndex + 1).clear();
+    }
+
+    /** Emit every held instruction and empty the window. */
+    private void flushAll() {
+        for (final Ev ev : events) {
+            ev.replay.accept(delegate);
+        }
+        events.clear();
     }
 
     private String describe() {
