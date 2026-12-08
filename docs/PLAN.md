@@ -4,7 +4,7 @@
 **Companion:** `docs/DESIGN.md` (concepts, kill list, SPI map, spike backlog) — the source of truth
 for *what* and *why*. This document covers *in what order* and *under what controls*.
 **Author:** Project maintainer
-**Last updated:** 2026-12-03
+**Last updated:** 2026-12-08
 
 ---
 
@@ -528,6 +528,22 @@ itself).
 
 **G4**: would this be used on the maintainer's own repository tomorrow? If no, the gap is named and
 becomes Phase 6's first item instead of an unspoken debt.
+
+### Phase 5 — checkpoint (2026-12-08)
+
+**G4 — signed.** The maintainer answered the gate question affirmatively. Evidence behind the
+signature, current as of this session:
+
+- **Viability 1.000** on three external codebases (jsoup.nodes, commons-lang3.math, jimfs),
+  re-verified against the post-adversarial-review build (`docs/G4-evaluation.md`).
+- **Zero NON_VIABLE / RUN_ERROR / MEMORY_ERROR** across those runs — the engine fixes did not
+  break bytecode generation on real code.
+- The **dogfood gate now actually ratchets** (P1#7): it fails on a KILLED→non-KILLED regression,
+  proven in both directions.
+- The **adversarial review** (P1/P2/P3) findings are fixed and regression-tested.
+
+The Phase 4–5 contracts (P4.1, P4.2, P5.1–P5.6) were flipped to `approved` in the same session.
+Phase 6 (incremental analysis) is unblocked.
 
 ### Phase 6 — Incremental analysis (5–8 S)
 
