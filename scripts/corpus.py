@@ -19,11 +19,11 @@ import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RUNTIME = ROOT / "build" / "pitest-runtime"
-JAVA_HOME = os.environ.get("JAVA_HOME")
-if not JAVA_HOME:
-    sys.exit("corpus: JAVA_HOME is not set")
-JAVAC = pathlib.Path(JAVA_HOME) / "bin" / "javac"
-JAVA = pathlib.Path(JAVA_HOME) / "bin" / "java"
+# Prefer JAVA_HOME, but fall back to PATH (subprocess resolves a bare "javac"/"java") so the gate
+# does not fail just because Gradle did not export JAVA_HOME into this child process.
+_JAVA_HOME = os.environ.get("JAVA_HOME")
+JAVAC = pathlib.Path(_JAVA_HOME, "bin", "javac") if _JAVA_HOME else pathlib.Path("javac")
+JAVA = pathlib.Path(_JAVA_HOME, "bin", "java") if _JAVA_HOME else pathlib.Path("java")
 JUNIT = "org.junit.jupiter:junit-jupiter"
 
 

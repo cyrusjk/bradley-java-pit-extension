@@ -28,6 +28,12 @@ public final class DeltaLog {
 
     public static DeltaLog append(
             Path path, RunHeader header, List<Transition> transitions, List<IntroducedMutant> newMutants) {
+        return append(path, header, transitions, newMutants, List.of());
+    }
+
+    public static DeltaLog append(
+            Path path, RunHeader header, List<Transition> transitions, List<IntroducedMutant> newMutants,
+            List<MutantKey> removed) {
         String configHash = header.configHash();
         if (configHash == null || configHash.isBlank()) {
             throw new IllegalArgumentException("configHash is required in the run header");
@@ -40,6 +46,9 @@ public final class DeltaLog {
         }
         if (!newMutants.isEmpty()) {
             lines.add(newMutantsLine(newMutants));
+        }
+        if (!removed.isEmpty()) {
+            lines.add(removedLine(removed));
         }
 
         try {
@@ -100,6 +109,21 @@ public final class DeltaLog {
                     .append(Json.quote(mutant.result().status().name()))
                     .append(",\"test\":")
                     .append(test)
+                    .append('}');
+        }
+        return sb.append("]}").toString();
+    }
+
+    private static String removedLine(List<MutantKey> removed) {
+        StringBuilder sb = new StringBuilder("{\"removed\":[");
+        for (int i = 0; i < removed.size(); i++) {
+            if (i > 0) {
+                sb.append(',');
+            }
+            MutantKey key = removed.get(i);
+            sb.append("{\"h\":").append(Json.quote(key.methodContentHash()))
+                    .append(",\"op\":").append(Json.quote(key.operatorId()))
+                    .append(",\"d\":").append(Json.quote(key.deltaSignature()))
                     .append('}');
         }
         return sb.append("]}").toString();

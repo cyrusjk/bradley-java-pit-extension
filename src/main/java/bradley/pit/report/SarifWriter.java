@@ -5,6 +5,7 @@
 package bradley.pit.report;
 
 import bradley.pit.history.MutantStatus;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -60,7 +61,24 @@ public final class SarifWriter {
                 + ",\"level\":" + Json.quote(level)
                 + ",\"message\":{\"text\":" + Json.quote(finding.description()) + "}"
                 + ",\"locations\":[{\"physicalLocation\":{\"artifactLocation\":{\"uri\":"
-                + Json.quote(finding.file())
+                + Json.quote(encodeUri(finding.file()))
                 + "},\"region\":{\"startLine\":" + finding.line() + "}}}]}";
     }
+
+    /** Percent-encodes a relative path into a SARIF URI-reference (RFC 3986 unreserved kept). */
+    private static String encodeUri(String path) {
+        StringBuilder sb = new StringBuilder(path.length());
+        for (byte b : path.getBytes(StandardCharsets.UTF_8)) {
+            int c = b & 0xFF;
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
+                    || c == '-' || c == '.' || c == '_' || c == '~' || c == '/') {
+                sb.append((char) c);
+            } else {
+                sb.append('%').append(HEX[(c >> 4) & 0xF]).append(HEX[c & 0xF]);
+            }
+        }
+        return sb.toString();
+    }
+
+    private static final char[] HEX = "0123456789ABCDEF".toCharArray();
 }

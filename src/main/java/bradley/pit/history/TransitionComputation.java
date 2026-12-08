@@ -35,6 +35,7 @@ public final class TransitionComputation {
 
         List<Transition> transitions = new ArrayList<>();
         List<IntroducedMutant> newMutants = new ArrayList<>();
+        List<MutantKey> removed = new ArrayList<>();
         for (Map.Entry<MutantKey, MutantResult> entry : current.entrySet()) {
             MutantKey key = entry.getKey();
             MutantResult curr = entry.getValue();
@@ -54,7 +55,12 @@ public final class TransitionComputation {
             }
             // else: unchanged status (and unchanged killing test) — no transition.
         }
-        return RunDelta.delta(transitions, newMutants);
+        for (Map.Entry<MutantKey, MutantResult> entry : previous.entrySet()) {
+            if (!current.containsKey(entry.getKey())) {
+                removed.add(entry.getKey());
+            }
+        }
+        return RunDelta.delta(transitions, newMutants, removed);
     }
 
     /** A mutant's key plus its address; a current mutant without an address is a precondition breach. */

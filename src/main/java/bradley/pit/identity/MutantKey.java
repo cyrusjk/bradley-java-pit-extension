@@ -9,8 +9,9 @@ import java.util.Objects;
 /**
  * A mutant's refactor-stable identity. Content-addressed: the key carries neither a class name,
  * method name, nor line number, so a rename leaves it unchanged while the {@link MutantAddress}
- * moves. The {@code methodContentHash} is the source-text hash of the enclosing method (C7), never
- * bytecode.
+ * moves. The {@code methodContentHash} is the SHA-256 of the enclosing method's canonical bytecode
+ * instruction stream (see {@code InstructionStream}), never source text — source text is not
+ * available to the collector, which works from class bytes.
  */
 public final class MutantKey {
 

@@ -53,4 +53,9 @@ java -cp "$RUNTIME_CP" org.pitest.mutationtest.commandline.MutationCoverageRepor
   --mutators "$MUTATORS" \
   "${CLASSPATH_ARGS[@]}"
 
-python3 scripts/dogfood_report.py "$BASELINE"
+# Gate on regressions against the committed baseline: a mutant non-KILLED now that was KILLED (or
+# absent) in the last known-good run fails the build, so a new or re-introduced survivor cannot
+# ship unexamined. After a deliberate change to the operator set or leaf logic, regenerate the
+# baseline by copying the fresh run: cp build/dogfood/baseline.jsonl docs/dogfood-baseline.jsonl
+COMMITTED_BASELINE=docs/dogfood-baseline.jsonl
+python3 scripts/dogfood_report.py "$BASELINE" "$COMMITTED_BASELINE"

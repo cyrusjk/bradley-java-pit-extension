@@ -97,6 +97,49 @@ class InstructionStreamTest {
                 "the failure must name the missing method");
     }
 
+    @Test
+    void jumpTargetPositionIsPartOfTheStream() {
+        // spec: P5.6#O8 — the target of a jump (and the label's position) is part of the canonical
+        // stream; dropping it lets two methods with the same instruction list but a branch landing at
+        // a different point collide on the hash.
+        byte[] labelEarly = branchToLabel("com.example.Early", true);
+        byte[] labelLate = branchToLabel("com.example.Late", false);
+
+        assertNotEquals(InstructionStream.extract(labelEarly, "run", "()I"),
+                InstructionStream.extract(labelLate, "run", "()I"));
+    }
+
+    /**
+     * A method {@code run()I} = {@code ICONST_0; GOTO L; ICONST_1; IRETURN; [ICONST_2;] L: IRETURN},
+     * with the label placed before ({@code labelEarly=true}) or after ({@code false}) the dead
+     * {@code ICONST_2}. Both variants share the identical instruction list; only the label's position
+     * in the stream differs.
+     */
+    private static byte[] branchToLabel(String className, boolean labelEarly) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, "run", "()I", null, null);
+        mv.visitCode();
+        mv.visitInsn(Opcodes.ICONST_0);
+        Label target = new Label();
+        mv.visitJumpInsn(Opcodes.GOTO, target);
+        mv.visitInsn(Opcodes.ICONST_1);
+        mv.visitInsn(Opcodes.IRETURN);
+        if (labelEarly) {
+            mv.visitLabel(target);
+        }
+        mv.visitInsn(Opcodes.ICONST_2);
+        if (!labelEarly) {
+            mv.visitLabel(target);
+        }
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(1, 1);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
     /** A class whose only member is {@code methodName()I} returning {@code returnOpcode}. */
     private static byte[] runOnly(String className, String methodName, int returnOpcode) {
         ClassWriter cw = new ClassWriter(0);

@@ -199,6 +199,22 @@ class TransitionComputationTest {
     }
 
     @Test
+    void mutantOnlyInPreviousIsRemoved() {
+        // spec: P4.2#O7 — a mutant present in previous but absent in current is a removal, reported so
+        // the reconstructed state shrinks; it is neither a transition nor a new mutant.
+        Map<MutantKey, MutantResult> previous =
+                Map.of(key("10"), MutantResult.of(MutantStatus.KILLED, TEST_A));
+        Map<MutantKey, MutantResult> current = Map.of();
+
+        RunDelta delta =
+                TransitionComputation.compute(CONFIG_A, CONFIG_A, previous, current, addresses());
+
+        assertTrue(delta.transitions().isEmpty(), "no transition");
+        assertTrue(delta.newMutants().isEmpty(), "no new mutant");
+        assertEquals(List.of(key("10")), delta.removed(), "the removed mutant is reported");
+    }
+
+    @Test
     void nonKilledToStateHasNullKillingTest() {
         // spec: P4.2#I4 — the killing test is present iff the current status is KILLED; a
         // SURVIVED -> TIMED_OUT transition carries a null killing test.

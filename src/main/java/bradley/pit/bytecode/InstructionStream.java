@@ -4,6 +4,8 @@
  */
 package bradley.pit.bytecode;
 
+import java.util.HashMap;
+import java.util.Map;
 import org.pitest.reloc.asm.ClassReader;
 import org.pitest.reloc.asm.ClassVisitor;
 import org.pitest.reloc.asm.Handle;
@@ -53,9 +55,19 @@ public final class InstructionStream {
         @SuppressWarnings("PMD.AvoidStringBufferField")
         private final StringBuilder stream;
 
+        // Stable, order-of-first-reference label ids so jump/switch targets join the canonical
+        // stream: two methods whose control flow differs only in where a branch lands must not
+        // collide on the hash. The id is assigned on first reference, so it is independent of
+        // byte offset and pool order.
+        private final Map<Label, Integer> labelIds = new HashMap<>();
+
         StreamMethodVisitor(StringBuilder stream) {
             super(Opcodes.ASM9);
             this.stream = stream;
+        }
+
+        private int labelId(Label label) {
+            return labelIds.computeIfAbsent(label, k -> labelIds.size());
         }
 
         private void emit(String instruction) {
@@ -104,8 +116,17 @@ public final class InstructionStream {
         }
 
         @Override
+        public void visitLabel(Label label) {
+            // The label's position in the stream is part of the control-flow topology: two methods
+            // with the same instruction list but a branch landing at a different point must not
+            // collide. Emitting the label at its definition point captures that position; the jump's
+            // `->L<n>` reference then names which label it lands on.
+            emit("L" + labelId(label) + ":");
+        }
+
+        @Override
         public void visitJumpInsn(int opcode, Label label) {
-            emit(String.valueOf(opcode));
+            emit(opcode + " ->L" + labelId(label));
         }
 
         @Override
@@ -120,14 +141,21 @@ public final class InstructionStream {
 
         @Override
         public void visitTableSwitchInsn(int min, int max, Label dflt, Label... labels) {
-            emit(Opcodes.TABLESWITCH + " " + min + " " + max);
+            StringBuilder sb = new StringBuilder(String.valueOf(Opcodes.TABLESWITCH))
+                    .append(' ').append(min).append(' ').append(max)
+                    .append(" d->L").append(labelId(dflt));
+            for (Label label : labels) {
+                sb.append(" ->L").append(labelId(label));
+            }
+            emit(sb.toString());
         }
 
         @Override
         public void visitLookupSwitchInsn(Label dflt, int[] keys, Label[] labels) {
-            StringBuilder sb = new StringBuilder(String.valueOf(Opcodes.LOOKUPSWITCH));
-            for (int key : keys) {
-                sb.append(' ').append(key);
+            StringBuilder sb = new StringBuilder(String.valueOf(Opcodes.LOOKUPSWITCH))
+                    .append(" d->L").append(labelId(dflt));
+            for (int i = 0; i < keys.length; i++) {
+                sb.append(' ').append(keys[i]).append("->L").append(labelId(labels[i]));
             }
             emit(sb.toString());
         }

@@ -34,10 +34,9 @@ import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RUNTIME = ROOT / "build" / "pitest-runtime"
-JAVA_HOME = os.environ.get("JAVA_HOME")
-if not JAVA_HOME:
-    sys.exit("eval_external: JAVA_HOME is not set")
-JAVA = pathlib.Path(JAVA_HOME) / "bin" / "java"
+# Prefer JAVA_HOME, fall back to PATH (subprocess resolves a bare "java").
+_JAVA_HOME = os.environ.get("JAVA_HOME")
+JAVA = pathlib.Path(_JAVA_HOME, "bin", "java") if _JAVA_HOME else pathlib.Path("java")
 
 # The full Bradley mutator set (the same list check_dogfood.sh runs).
 DEFAULT_MUTATORS = ",".join([

@@ -35,7 +35,7 @@ public final class DefaultMutantIdentity implements MutantIdentity {
         sorted.sort(
                 Comparator.comparingInt(MutationDetails::getLineNumber)
                         .thenComparing(MutationDetails::getMutator)
-                        .thenComparingInt(DefaultMutantIdentity::firstIndex));
+                        .thenComparing(DefaultMutantIdentity::compareIndexes));
 
         List<MutantAddress> result = new ArrayList<>(sorted.size());
         int ordinal = 1;
@@ -70,9 +70,18 @@ public final class DefaultMutantIdentity implements MutantIdentity {
                 canonicalIndexes(mutant.getId().getIndexes()));
     }
 
-    private static int firstIndex(MutationDetails mutant) {
-        List<Integer> indexes = mutant.getId().getIndexes();
-        return indexes.isEmpty() ? 0 : indexes.get(0);
+    /** Compares two mutants by their full instruction-index lists, element by element. */
+    private static int compareIndexes(MutationDetails a, MutationDetails b) {
+        List<Integer> ai = a.getId().getIndexes();
+        List<Integer> bi = b.getId().getIndexes();
+        int n = Math.min(ai.size(), bi.size());
+        for (int i = 0; i < n; i++) {
+            int c = Integer.compare(ai.get(i), bi.get(i));
+            if (c != 0) {
+                return c;
+            }
+        }
+        return Integer.compare(ai.size(), bi.size());
     }
 
     private static String canonicalIndexes(List<Integer> indexes) {

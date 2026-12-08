@@ -19,13 +19,22 @@ CACHE = pathlib.Path(os.environ.get("TMPDIR", "/tmp")) / "sarif-2.1.0.schema.jso
 
 def load_schema():
     if CACHE.exists():
-        return json.loads(CACHE.read_text())
+        try:
+            schema = json.loads(CACHE.read_text())
+        except (OSError, json.JSONDecodeError):
+            schema = None
+        if isinstance(schema, dict) and ("$schema" in schema or "$id" in schema):
+            return schema
+        # cache is corrupt/truncated or a permissive stub (e.g. "{}") — refetch rather than trust it
     req = urllib.request.Request(SCHEMA_URL, headers={"User-Agent": "bradley-check-sarif"})
     try:
         schema = json.load(urllib.request.urlopen(req, timeout=20))
     except Exception as e:
         raise SystemExit(f"check_sarif: cannot fetch schema and no cache at {CACHE}: {e}")
-    CACHE.write_text(json.dumps(schema))
+    # atomic write: temp file then rename, so an interrupted run never leaves a truncated cache
+    tmp = CACHE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(schema))
+    tmp.replace(CACHE)
     return schema
 
 

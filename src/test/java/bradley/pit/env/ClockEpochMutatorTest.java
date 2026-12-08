@@ -154,6 +154,16 @@ class ClockEpochMutatorTest {
         }
     }
 
+    @Test
+    void aSuperConstructorCallYieldsNoMutant() throws Exception {
+        // spec: P2.5#O17 — a subclass constructor's super() compiles to INVOKESPECIAL <init> with no
+        // matching `new`; it is constructor delegation, not a `new Date()` clock read, and must not
+        // mutate (a mutant here would corrupt the stack and fail verification).
+        final List<MutationDetails> found = mutantsOf(ClockEpochDateSubclassFixture.class);
+
+        assertTrue(found.isEmpty(), "super() is not a new Date() clock site, got: " + found);
+    }
+
     // ---------------------------------------------------------------- harness
 
     private static Mutater mutater(final ClassByteArraySource source) {
@@ -349,5 +359,16 @@ final class ClockEpochBridgeFixture implements ClockBridgeBox<Instant> {
     @Override
     public Instant value() {
         return Instant.now();
+    }
+}
+
+/** A {@code java.util.Date} subclass whose constructor delegates via {@code super()}, not {@code new}. */
+@SuppressWarnings("JavaUtilDate")
+final class ClockEpochDateSubclassFixture extends java.util.Date {
+
+    private static final long serialVersionUID = 1L;
+
+    private ClockEpochDateSubclassFixture() {
+        super();
     }
 }

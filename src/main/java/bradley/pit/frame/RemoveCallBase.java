@@ -92,6 +92,9 @@ public class RemoveCallBase extends AbstractFrameMutator {
             return;
         }
         flushAll();
+        if (!shapeKnown) {
+            warnSkipped();
+        }
         delegate.visitMaxs(maxStack, maxLocals);
         delegate.visitEnd();
     }

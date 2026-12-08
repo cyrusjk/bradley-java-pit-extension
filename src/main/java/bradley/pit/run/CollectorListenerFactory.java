@@ -72,21 +72,23 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
         return "bradley mutant result collector";
     }
 
-    /** Searches the classpath's directories (not jars) for a class's bytes. */
+    /** Searches the classpath's directories and jars for a class's bytes. */
     private static Function<String, byte[]> classBytes(Collection<String> classpath) {
-        List<ClassByteSource> sources = new ArrayList<>();
+        List<Function<String, byte[]>> sources = new ArrayList<>();
         for (String element : classpath) {
             Path path = Path.of(element);
             if (Files.isDirectory(path)) {
                 sources.add(new ClassByteSource(path));
+            } else if (Files.isRegularFile(path) && (element.endsWith(".jar") || element.endsWith(".zip"))) {
+                sources.add(new JarClassByteSource(path));
             }
         }
         return className -> {
-            for (ClassByteSource source : sources) {
+            for (Function<String, byte[]> source : sources) {
                 try {
                     return source.apply(className);
                 } catch (IllegalArgumentException missing) {
-                    // not under this directory; try the next classpath entry
+                    // not under this entry; try the next classpath element
                 }
             }
             return null;

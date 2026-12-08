@@ -5,8 +5,14 @@ leaf logic and demands that every surviving mutant be *killed by a new test* or 
 a reason*. This file is the second half of that obligation: the survivors that were examined and
 deliberately left un-killed, with the reason.
 
-**Current state** (last run): 433 mutants, **374 killed (86.4%)**, 26 SURVIVED, 30 NO_COVERAGE,
-3 TIMED_OUT. Test strength 94%.
+**Current state** (last run): 473 mutants, **383 killed (81.0%)**, 25 SURVIVED, 62 NO_COVERAGE,
+3 TIMED_OUT. Test strength 93%.
+
+> **Change (2026-12-08):** the `valueIsDefaultConst` heuristic was removed — it skipped a
+> reset-to-default field write (`count = 0`, `ref = null`) *unconditionally*, missing the killable
+> case where the field previously held a non-default value. Removing it surfaced ~40 mutants
+> (mostly `FIELD_WRITES`/`FIELD_WRITES_STRICT` reset-to-default sites), ~34 of them `NO_COVERAGE`
+> (writes in leaf code no test reaches) and ~10 `SURVIVED` (reset-over-default, equivalent — below).
 
 ## What the triage killed
 
@@ -58,7 +64,7 @@ bug.
 |---|---|---|
 | `MutantRef.hashCode`, `RunHeader.hashCode`, `Transition.hashCode`, `MutantAddress.hashCode`, `MutantKey.hashCode` | `SCREENING_ZERO` | hashCode value unobserved; constant-zero is degenerate-but-valid, contract already tested |
 | `MutantKey.toString`, `MutantFacts.toString` | `SCREENING_EMPTY` | toString is diagnostic only; unobserved by design |
-| `DefaultMutantIdentity.firstIndex:74` | `SCREENING_ZERO` | the empty-indexes branch is covered; the non-empty branch's *value* is only an internal sort key |
+| `DefaultMutantIdentity.compareIndexes` | `SCREENING_ZERO` | the empty-indexes branch is covered; the non-empty branch's *value* is only an internal sort key |
 
 ### Private helpers, indirectly exercised
 

@@ -86,6 +86,10 @@ public final class HistoryStore {
                     state.put(newMutant.ref().key(), newMutant.result());
                     refs.put(newMutant.ref().key(), newMutant.ref());
                 }
+            } else if (obj.containsKey("removed")) {
+                for (MutantKey key : parseRemoved(obj)) {
+                    state.remove(key);
+                }
             } else {
                 throw new IllegalArgumentException(
                         "unrecognized record at " + logPath + " line " + (lineNo + 1));
@@ -142,6 +146,16 @@ public final class HistoryStore {
                                     nullableString(entry.get("test")))));
         }
         return newMutants;
+    }
+
+    private static List<MutantKey> parseRemoved(Map<String, Object> obj) {
+        List<Object> arr = listField(obj, "removed");
+        List<MutantKey> keys = new ArrayList<>(arr.size());
+        for (Object element : arr) {
+            Map<String, Object> entry = asMap(element);
+            keys.add(MutantKey.of(str(entry, "h"), str(entry, "op"), str(entry, "d")));
+        }
+        return keys;
     }
 
     private static MutantRef parseRef(Map<String, Object> m) {

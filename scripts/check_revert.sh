@@ -27,7 +27,7 @@ if ./gradlew test --console=plain >/tmp/check_revert.log 2>&1; then
   exit 1
 fi
 
-if grep -qE "compileJava FAILED|cannot find symbol|error: package .* does not exist" /tmp/check_revert.log; then
+if grep -qE "compileJava FAILED|compileTestJava FAILED|Compilation failed" /tmp/check_revert.log; then
   echo "check_revert: INCONCLUSIVE — removing the implementation broke compilation, so the tests" >&2
   echo "  were never executed. This gate cannot grade a new type; use check_mutation for that." >&2
   exit 2

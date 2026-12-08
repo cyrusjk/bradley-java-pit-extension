@@ -28,8 +28,10 @@ from pathlib import Path
 ANN = re.compile(r"@(Test|ParameterizedTest|RepeatedTest)\b")
 SPEC = re.compile(r"\bspec:", re.IGNORECASE)
 COMMENTISH = re.compile(r"^\s*(//|/\*|\*|@)")
-# A machine-checkable reference: contract-id '#' O/I + ordinal, e.g. P1.5#O3, P1.5#I4.
-REF = re.compile(r"\b([A-Za-z0-9][A-Za-z0-9.]*)#([OI])(\d+)\b")
+# A machine-checkable reference: contract-id '#' O/I + ordinal, e.g. P1.5#O3, P1.5#I4. The O/I is
+# matched case-insensitively so a mistyped `#o1` still resolves (and is caught if it names nothing)
+# instead of silently passing as unchecked prose.
+REF = re.compile(r"\b([A-Za-z0-9][A-Za-z0-9.]*)#([oOiI])(\d+)\b")
 CONTRACTS_DIR = Path("docs/contracts")
 
 
@@ -43,14 +45,53 @@ def spec_window(lines, ann_idx):
     return first
 
 
+def _strip_strings_and_comments(line):
+    """The line with string/char literals and comments blanked, so brace counting ignores them.
+
+    A brace inside a comment or string literal is not a block boundary: `// note the brace {` must
+    not swallow the rest of the method and hand a spec-less test the next sibling's `spec:` line.
+    """
+    out = []
+    i = 0
+    n = len(line)
+    while i < n:
+        c = line[i]
+        if c == "/" and i + 1 < n and line[i + 1] == "/":
+            break  # line comment runs to end of line
+        if c == "/" and i + 1 < n and line[i + 1] == "*":
+            i += 2
+            while i + 1 < n and not (line[i] == "*" and line[i + 1] == "/"):
+                i += 1
+            i += 2
+            out.append(" ")
+            continue
+        if c in "\"'":
+            quote = c
+            i += 1
+            while i < n:
+                if line[i] == "\\":
+                    i += 2
+                elif line[i] == quote:
+                    i += 1
+                    break
+                else:
+                    i += 1
+            out.append(" ")
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
 def method_end(lines, start_idx):
     j = start_idx
-    while j < len(lines) and "{" not in lines[j]:
+    while j < len(lines) and "{" not in _strip_strings_and_comments(lines[j]):
         j += 1
     depth, started = 0, False
     for k in range(j, len(lines)):
-        depth += lines[k].count("{") - lines[k].count("}")
-        started = started or "{" in lines[k]
+        cleaned = _strip_strings_and_comments(lines[k])
+        depth += cleaned.count("{") - cleaned.count("}")
+        started = started or "{" in cleaned
         if started and depth == 0:
             return k
     return len(lines) - 1
@@ -108,7 +149,7 @@ def check(path):
             continue
         for l in window:
             for m in REF.finditer(l):
-                ns, kind, num = m.group(1), m.group(2), m.group(3)
+                ns, kind, num = m.group(1), m.group(2).upper(), m.group(3)
                 fid = kind + num
                 cpath = CONTRACTS_DIR / (ns + ".md")
                 if not cpath.exists():
@@ -130,7 +171,7 @@ def references(files):
             last = method_end(lines, i)
             for l in lines[first:last + 1]:
                 for m in REF.finditer(l):
-                    key = (m.group(1), m.group(2) + m.group(3))
+                    key = (m.group(1), m.group(2).upper() + m.group(3))
                     refs.setdefault(key, set()).add((str(path), i + 1))
     return refs
 

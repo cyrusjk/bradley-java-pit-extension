@@ -69,13 +69,6 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
     protected int maxLocals;
     protected String last = "?";
 
-    /**
-     * Opcode of the most recent value-producing instruction, or -1 when that instruction was not a
-     * bare constant push. A field-write operator uses this to recognise a write of the field type's
-     * default ({@code ICONST_0}, {@code ACONST_NULL}, ...), which is an equivalent mutant.
-     */
-    protected int lastValueOpcode = -1;
-
     protected static final Logger LOG = Logger.getLogger("bradley.pit.frame");
 
     protected AbstractFrameMutator(final MethodMutatorFactory factory, final MutationContext context,
@@ -329,19 +322,12 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
                 final char v1 = stack.remove(stack.size() - 1);
                 final char v2 = stack.remove(stack.size() - 1);
                 if (size(v1) == 2) {
-                    if (size(v2) == 2) {
-                        // Form 4: v1, v2 two-slot. [v2, v1] -> [v1, v2, v1].
-                        push(v1);
-                        push(v2);
-                        push(v1);
-                    } else {
-                        // Form 3: v1 two-slot, v2/v3 one-slot. [v3, v2, v1] -> [v1, v3, v2, v1].
-                        final char v3 = stack.remove(stack.size() - 1);
-                        push(v1);
-                        push(v3);
-                        push(v2);
-                        push(v1);
-                    }
+                    // Forms 3 and 4: v1 is two-slot. [v2, v1] -> [v1, v2, v1] whether v2 is one- or
+                    // two-slot (JVMS §6.5 dup2_x2). The element sequence is identical; only v2's
+                    // slot width differs, which the kind already carries.
+                    push(v1);
+                    push(v2);
+                    push(v1);
                 } else {
                     final char v3 = stack.remove(stack.size() - 1);
                     if (size(v3) == 2) {
@@ -508,11 +494,29 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
         if (awaitingFrame && null != pendingLabel) {
             stack.clear();
             for (int i = 0; i < numStack; i++) {
-                stack.add('T');
+                stack.add(frameKind(stackTypes[i]));
             }
             joins.put(pendingLabel, toChars(stack));
             awaitingFrame = false;
         }
+    }
+
+    /** Kind of one ASM stack-map element: long/double are two-slot, everything else one slot. */
+    private static char frameKind(final Object stackType) {
+        if (stackType instanceof Integer) {
+            final int v = (Integer) stackType;
+            if (v == Opcodes.LONG) {
+                return 'J';
+            }
+            if (v == Opcodes.DOUBLE) {
+                return 'D';
+            }
+            if (v == Opcodes.FLOAT) {
+                return 'F';
+            }
+            return 'I'; // INTEGER, BOOLEAN, BYTE, CHAR, SHORT, TOP, NULL
+        }
+        return 'R'; // String (reference/array type) or Label (uninitialized)
     }
 
     @Override
@@ -540,7 +544,6 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
     public void visitInsn(final int opcode) {
         record("I" + opcode, mv -> mv.visitInsn(opcode));
         simulate(opcode);
-        lastValueOpcode = opcode;
         if (opcode == Opcodes.ATHROW || (opcode >= Opcodes.IRETURN && opcode <= Opcodes.RETURN)) {
             reachable = false;
             stack.clear();
@@ -550,7 +553,6 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
     @Override
     public void visitIntInsn(final int opcode, final int operand) {
         record("II" + opcode + ":" + operand, mv -> mv.visitIntInsn(opcode, operand));
-        lastValueOpcode = -1;
         if (opcode == Opcodes.NEWARRAY) {
             popN(1, 'I');
             push('R');
@@ -562,7 +564,6 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
     @Override
     public void visitVarInsn(final int opcode, final int var) {
         record("V" + opcode + ":" + var, mv -> mv.visitVarInsn(opcode, var));
-        lastValueOpcode = -1;
         switch (opcode) {
             case Opcodes.ILOAD: push('I'); break;
             case Opcodes.LLOAD: push('J'); break;
@@ -582,7 +583,6 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
     @Override
     public void visitTypeInsn(final int opcode, final String type) {
         record("T" + opcode + ":" + type, mv -> mv.visitTypeInsn(opcode, type));
-        lastValueOpcode = -1;
         switch (opcode) {
             case Opcodes.NEW: push('R'); break;
             case Opcodes.ANEWARRAY: popN(1, 'I'); push('R'); break;
@@ -618,7 +618,6 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
         last = "invoke " + owner + "." + name + desc;
         record("M" + opcode + ":" + owner + "." + name + ":" + desc,
                 mv -> mv.visitMethodInsn(opcode, owner, name, desc, itf));
-        lastValueOpcode = -1;
         simulateInvoke(opcode, desc);
     }
 
@@ -627,7 +626,6 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
             final Handle bootstrap, final Object... bootstrapArgs) {
         record("D" + name + ":" + descriptor,
                 mv -> mv.visitInvokeDynamicInsn(name, descriptor, bootstrap, bootstrapArgs));
-        lastValueOpcode = -1;
         popArgs(argKinds(descriptor));
         final char ret = retKind(descriptor);
         if (ret != 'T') {
@@ -683,7 +681,6 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
             kind = 'R';
         }
         record("L:" + value, mv -> mv.visitLdcInsn(value));
-        lastValueOpcode = -1;
         push(kind);
     }
 
@@ -719,7 +716,6 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
     public void visitMultiANewArrayInsn(final String descriptor, final int numDimensions) {
         record("MANA:" + descriptor + ":" + numDimensions,
                 mv -> mv.visitMultiANewArrayInsn(descriptor, numDimensions));
-        lastValueOpcode = -1;
         for (int i = 0; i < numDimensions; i++) {
             popN(1, 'I');
         }
