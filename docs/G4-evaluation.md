@@ -155,8 +155,26 @@ The precision problem is therefore **domain-dependent and now understood**:
 | `FIELD_WRITES` on a field initialiser equal to the Java default (`size = 0`, `outline = false`) | any | skip writes of the type's default value |
 | `SWAP_PARAMS` on a commutative method (`gcd`, `Math.max/min`, `*`, `+`, `Objects.equals`) | math/utility-heavy | skip known-commutative methods |
 
-Both are operator-level, one-list changes — not redesigns. Applying them is expected to cut the
-equivalent rate to single digits on both codebases.
+Both are operator-level, one-list changes — not redesigns. Both are now implemented and shipped
+(P2.2 Amendment A2 for the commutative skip), each with a corpus fixture.
+
+## Refinements applied — the honest re-run
+
+Re-running both codebases after the two refinements:
+
+| | jsoup.nodes | commons-lang3.math |
+|---|---|---|
+| Survivors before | 74 | 46 |
+| Survivors after | **65** | **40** |
+| Removed | 9 (8 default-value writes, 1 `Objects.equals`) | 6 (`Math.max`/`Math.min`) |
+| Viability | 1.000 | 1.000 |
+
+The reduction is **real but modest**, not "single digits" as first predicted. The dominant
+equivalent sources remain because they are *user-defined* commutative methods, which the JDK-only
+skip list does not cover: `Fraction.greatestCommonDivisor`, `Fraction.mulAndCheck`/`addAndCheck`,
+`IEEE754rUtils.max`/`min`, `NumberUtils.isZero`. Closing those needs a configurable
+commutative-method list — a real feature, not a one-line fix — and is the one remaining gap in the
+precision story.
 
 ## Third codebase — jimfs (done)
 
@@ -172,8 +190,10 @@ No generics or interface-hierarchy bug surfaced — viability held at 1.000 acro
 
 ## Remaining G4 work
 
-- The two operator refinements (skip default-value `FIELD_WRITES`, skip commutative `SWAP_PARAMS`),
-  then re-run to confirm the equivalent rate drops.
+- A configurable commutative-method list, so a user can mark their own commutative methods
+  (`Fraction.greatestCommonDivisor`, `IEEE754rUtils.max`, ...) and reclaim the ~25% of survivors
+  those still cost on math-heavy code. This is the one open precision item; everything else G4
+  raised is shipped.
 
 
 
