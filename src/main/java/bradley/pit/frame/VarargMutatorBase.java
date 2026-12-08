@@ -5,13 +5,9 @@
 package bradley.pit.frame;
 
 import java.util.ArrayList;
-
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.util.function.Consumer;
 import java.util.logging.Logger;
 
 import org.jspecify.annotations.Nullable;
@@ -31,6 +27,10 @@ import org.pitest.reloc.asm.Type;
  * constant and drop ({@link Direction#REMOVE}) or duplicate ({@link Direction#ADD}) the last element's
  * store block. Both rewrites are frame-neutral, so no frame adjustment is needed. Contract:
  * {@code docs/contracts/P2.9.md}.
+ *
+ * <p>Streams with a bounded window of the current trailing array literal, so it never buffers the
+ * whole method and delays a downstream mutator's instruction index (the "one buffering mutator per
+ * run" collision).
  */
 public final class VarargMutatorBase extends AbstractFrameMutator {
 
@@ -39,13 +39,20 @@ public final class VarargMutatorBase extends AbstractFrameMutator {
 
     private static final Logger LOG = Logger.getLogger("bradley.pit.vararg");
 
+    /** Upper bound on the trailing-array window held before it must flush. */
+    private static final int WINDOW = 256;
+
     private final Direction direction;
-    private final List<Site> sites = new ArrayList<>();
 
     public VarargMutatorBase(final MethodMutatorFactory factory, final MutationContext context,
             final MethodInfo methodInfo, final MethodVisitor delegate, final Direction direction) {
         super(factory, context, methodInfo, delegate);
         this.direction = direction;
+    }
+
+    @Override
+    protected void record(final String sig, final Consumer<MethodVisitor> replay) {
+        recordBounded(sig, replay, WINDOW);
     }
 
     @Override
@@ -58,17 +65,21 @@ public final class VarargMutatorBase extends AbstractFrameMutator {
             final String desc, final boolean itf) {
         record("M" + opcode + ":" + owner + "." + name + ":" + desc,
                 mv -> mv.visitMethodInsn(opcode, owner, name, desc, itf));
+        final int eventIndex = events.size() - 1;
         simulateInvoke(opcode, desc);
         if (!shapeKnown || unknown || !isCall(opcode)) {
             return;
         }
-        final Site site = detect(events.size() - 1, desc);
+        final Site site = detect(eventIndex, desc);
         if (null == site) {
             return;
         }
         final MutationIdentifier id = context.registerMutation(factory, factory.description());
-        site.mutate = context.shouldMutate(id);
-        sites.add(site);
+        if (context.shouldMutate(id)) {
+            emitMutated(site, eventIndex);
+        } else {
+            flushWindow();
+        }
     }
 
     @Override
@@ -79,7 +90,7 @@ public final class VarargMutatorBase extends AbstractFrameMutator {
 
     @Override
     public void visitEnd() {
-        emit();
+        flushWindow();
         delegate.visitMaxs(maxStack, maxLocals);
         delegate.visitEnd();
     }
@@ -167,50 +178,30 @@ public final class VarargMutatorBase extends AbstractFrameMutator {
         return blocks;
     }
 
-    private void emit() {
-        if (!shapeKnown) {
-            warnSkipped();
-            replayAll();
-            return;
+    /** Emit up to the length constant, then the new length, the blocks, and the call itself. */
+    private void emitMutated(final Site site, final int eventIndex) {
+        for (int i = 0; i < site.lenIdx; i++) {
+            replayOne(i);
         }
-        final Map<Integer, Integer> newLens = new HashMap<>();
-        final Set<Integer> deleted = new HashSet<>();
-        final Map<Integer, Site> appends = new HashMap<>();
-        for (final Site site : sites) {
-            if (!site.mutate) {
+        delegate.visitLdcInsn(site.newLen);
+        for (int i = site.lenIdx + 1; i < eventIndex; i++) {
+            if (direction == Direction.REMOVE && i >= site.last.dupIdx && i <= site.last.storeIdx) {
                 continue;
             }
-            newLens.put(site.lenIdx, site.newLen);
-            if (direction == Direction.REMOVE) {
-                for (int j = site.last.dupIdx; j <= site.last.storeIdx; j++) {
-                    deleted.add(j);
-                }
-            } else {
-                appends.put(site.last.storeIdx, site);
+            replayOne(i);
+            if (direction == Direction.ADD && i == site.last.storeIdx) {
+                emitAppend(site);
             }
         }
-        for (int i = 0; i < events.size(); i++) {
-            if (deleted.contains(i)) {
-                continue;
-            }
-            final Integer newLen = newLens.get(i);
-            if (newLen != null) {
-                delegate.visitLdcInsn(newLen);
-            } else {
-                events.get(i).replay.accept(delegate);
-            }
-            final Site append = appends.get(i);
-            if (append != null) {
-                emitAppend(append);
-            }
-        }
+        replayOne(eventIndex);
+        events.subList(0, eventIndex + 1).clear();
     }
 
     private void emitAppend(final Site site) {
         delegate.visitInsn(Opcodes.DUP);
         delegate.visitLdcInsn(site.newIndex);
         for (int i = site.last.valueStart; i <= site.last.valueEnd; i++) {
-            events.get(i).replay.accept(delegate);
+            replayOne(i);
         }
         delegate.visitInsn(site.last.storeOpcode);
     }
@@ -236,7 +227,6 @@ public final class VarargMutatorBase extends AbstractFrameMutator {
         final int newLen;
         final int newIndex;
         final Block last;
-        boolean mutate;
 
         Site(final int lenIdx, final int newLen, final int newIndex, final Block last) {
             this.lenIdx = lenIdx;
@@ -322,7 +312,7 @@ public final class VarargMutatorBase extends AbstractFrameMutator {
 
     private boolean hasJumpTarget(final int from, final int to) {
         for (int i = from + 1; i < to; i++) {
-            final Label label = events.get(i).label;
+            final Label label = labelOf(i);
             if (label != null && (jumpTargets.contains(label) || handlers.contains(label))) {
                 return true;
             }
