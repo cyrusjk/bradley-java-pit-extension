@@ -110,14 +110,11 @@ public class SwapParamsBase extends AbstractFrameMutator {
 
     /**
      * True when the callee's result is symmetric in its two leading arguments, so swapping them is an
-     * equivalent mutant. The well-known commutative JDK methods are skipped; a user-defined commutative
-     * method (e.g. a {@code greatestCommonDivisor}) is still mutated unless added here later.
+     * equivalent mutant. The well-known commutative JDK methods are skipped, plus any the user lists
+     * in {@code META-INF/bradley/commutative.txt} (see {@link CommutativeMethods}).
      */
     private static boolean isCommutative(final String owner, final String name) {
-        if ("java/lang/Math".equals(owner)) {
-            return "max".equals(name) || "min".equals(name);
-        }
-        return "java/util/Objects".equals(owner) && "equals".equals(name);
+        return CommutativeMethods.isCommutative(owner, name);
     }
 
     /** True when the last two argument expressions are byte-for-byte identical — {@code f(x, x)}. */

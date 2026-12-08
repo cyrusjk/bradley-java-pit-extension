@@ -190,10 +190,11 @@ No generics or interface-hierarchy bug surfaced — viability held at 1.000 acro
 
 ## Remaining G4 work
 
-- A configurable commutative-method list, so a user can mark their own commutative methods
-  (`Fraction.greatestCommonDivisor`, `IEEE754rUtils.max`, ...) and reclaim the ~25% of survivors
-  those still cost on math-heavy code. This is the one open precision item; everything else G4
-  raised is shipped.
+None. The configurable commutative-method list shipped as a classpath resource
+(`META-INF/bradley/commutative.txt`, one `owner.name` per line, every copy merged) — a user marks
+their own commutative methods (`Fraction.greatestCommonDivisor`, `IEEE754rUtils.max`, ...) there and
+`SWAP_PARAMS` skips them, reclaiming the ~25% of survivors those cost on math-heavy code. Everything
+G4 raised is now shipped.
 
 
 
