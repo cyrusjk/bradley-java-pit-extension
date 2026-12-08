@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import bradley.pit.identity.MutantAddress;
 import bradley.pit.identity.MutantKey;
+import java.io.StringReader;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -154,6 +155,25 @@ class HistoryStoreTest {
                 first.snapshot(0).results(),
                 second.snapshot(0).results(),
                 "snapshot(0) is stable across loads");
+    }
+
+    @Test
+    void loadFromReaderMatchesLoadFromPath() throws java.io.IOException {
+        // spec: P4.3#I3 — loading from a stream yields the same store as loading from a path for
+        // the same bytes. The reuse engine reads the SPI's Reader, so the two entry points must
+        // agree, or reuse would key against a different snapshot than the file actually holds.
+        Path log = tempDir.resolve("reader.jsonl");
+        DeltaLog.append(log, header("run-1", "c1", "c0"), List.of(),
+                List.of(nm("1", MutantStatus.SURVIVED, null)));
+
+        HistoryStore fromPath = HistoryStore.load(log);
+        HistoryStore fromReader = HistoryStore.load(new StringReader(java.nio.file.Files.readString(log)));
+
+        assertEquals(fromPath.runs(), fromReader.runs(), "same headers from both entry points");
+        assertEquals(
+                fromPath.snapshot(0).results(),
+                fromReader.snapshot(0).results(),
+                "same snapshot from both entry points");
     }
 
     @Test

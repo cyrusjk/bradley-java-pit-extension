@@ -12,6 +12,8 @@ import bradley.pit.history.MutantResult;
 import bradley.pit.history.MutantStatus;
 import bradley.pit.identity.MutantKey;
 import java.io.IOException;
+import java.io.StringReader;
+import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
@@ -75,6 +77,26 @@ class BaselinePersistenceTest {
         assertTrue(lines.get(0).contains("\"aaa\""), "smallest hash first: " + lines.get(0));
         assertTrue(lines.get(1).contains("\"bbb\""), "middle hash second: " + lines.get(1));
         assertTrue(lines.get(2).contains("\"ccc\""), "largest hash last: " + lines.get(2));
+    }
+
+    @Test
+    void streamEntryPointsMatchPathEntryPoints() throws IOException {
+        // spec: P5.3#I1 — the reuse engine reads/writes through the SPI's Reader/Writer, so the
+        // stream entry points must agree with the path entry points for the same bytes, or reuse
+        // would key against a different snapshot than the file holds.
+        Map<MutantKey, MutantResult> m = Map.of(key("a"), killed(), key("b"), survived());
+        Baseline baseline = Baseline.of(m);
+        Path path = tempDir.resolve("stream.jsonl");
+        baseline.write(path);
+
+        assertEquals(
+                Baseline.load(path).results(),
+                Baseline.load(new StringReader(Files.readString(path))).results(),
+                "load(Reader) == load(Path)");
+
+        StringWriter sw = new StringWriter();
+        baseline.write(sw);
+        assertEquals(Files.readString(path), sw.toString(), "write(Writer) == write(Path)");
     }
 
     @Test

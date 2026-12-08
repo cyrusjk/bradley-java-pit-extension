@@ -8,7 +8,10 @@ import bradley.pit.history.Json;
 import bradley.pit.history.MutantResult;
 import bradley.pit.history.MutantStatus;
 import bradley.pit.identity.MutantKey;
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,6 +20,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * The prior run's mutant→result map: the single source of truth for "what was covered last time".
@@ -34,9 +38,20 @@ public final class Baseline {
         return new Baseline(results);
     }
 
-    @SuppressWarnings("unchecked")
     public static Baseline load(Path path) throws IOException {
-        List<String> lines = Files.readAllLines(path, StandardCharsets.UTF_8);
+        return parse(Files.readAllLines(path, StandardCharsets.UTF_8), path.toString());
+    }
+
+    /**
+     * Reads the baseline from a stream — the reuse engine's SPI input is a {@link Reader}, so the
+     * loader must not assume a {@link Path}.
+     */
+    public static Baseline load(Reader reader) throws IOException {
+        return parse(new BufferedReader(reader).lines().collect(Collectors.toList()), "<baseline reader>");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Baseline parse(List<String> lines, String source) throws IOException {
         Map<MutantKey, MutantResult> results = new LinkedHashMap<>();
         try {
             for (String line : lines) {
@@ -61,12 +76,21 @@ public final class Baseline {
                 results.put(key, result);
             }
         } catch (IllegalArgumentException | ClassCastException e) {
-            throw new IOException("malformed baseline " + path + ": " + e.getMessage(), e);
+            throw new IOException("malformed baseline " + source + ": " + e.getMessage(), e);
         }
         return Baseline.of(results);
     }
 
     public void write(Path path) throws IOException {
+        Files.writeString(path, render(), StandardCharsets.UTF_8);
+    }
+
+    /** Writes the baseline to a stream — the reuse engine's SPI output is a {@link PrintWriter}. */
+    public void write(Writer writer) throws IOException {
+        writer.write(render());
+    }
+
+    private String render() {
         // Deterministic line order: results is Map.copyOf, whose iteration order is salted per-JVM,
         // so echoing it would churn a committed baseline on every regeneration. Sort by the key
         // tuple (hash, operator, delta) — a total order, since the tuple is unique per key.
@@ -88,7 +112,7 @@ public final class Baseline {
                     .append(killingTest == null ? "null" : Json.quote(killingTest))
                     .append("}\n");
         }
-        Files.writeString(path, sb.toString(), StandardCharsets.UTF_8);
+        return sb.toString();
     }
 
     public Map<MutantKey, MutantResult> results() {

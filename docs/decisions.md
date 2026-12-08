@@ -95,3 +95,53 @@ semantics as closely as the clean-room constraint allows, diverging only where f
 when faithfulness becomes a requirement") — those triggers are now moot, divergence is the default.
 Environment mutants (P2.5) are a domain Arcmutate has no operators in: that is now a feature (the
 "comprehensive" goal), not a grounding gap.
+
+---
+
+## 2026-12-08 — P6.1 reuse store: one store, conservative reuse, retention by run count
+
+**Decision.** The reuse engine reads and writes the *same* delta log as P4/P5 — no second cache
+file, no opaque blob. Reuse is conservative: only a stable verdict (`KILLED`/`SURVIVED`/`TIMED_OUT`)
+on a matching `MutantKey` is reused; anything uncertain re-runs. Correctness is *empirically
+verified* (P6.5 re-runs a sample and fails on mismatch), not *proven*. The log is retained by **run
+count, default 10 runs**, not by bytes.
+
+**Why.** PIT's history plugin used a separate, opaque Base64 cache and its own docs called the reuse
+assumption "unproven"; a duplicated cache drifts from the record. The "unchanged ⇒ same verdict"
+assumption is not provable in general — environment, cross-method, and test changes all break it —
+so the honest posture is fail-safe plus measured, not guaranteed. Retention is *storage*, not
+*compute*: reuse needs only the last run, so the knob serves longitudinal analysis alone, and run
+count is the semantically meaningful unit (a run's byte size is unpredictable, and the CI cache
+already enforces its own byte budget).
+
+**The alternative that lost.** (a) A separate reuse cache file; (b) treating reuse as provable
+rather than bounded; (c) byte-based retention with a default cap.
+
+**Cost.** One store means compaction writes a "base snapshot" record — a format addition designed
+now so retention is a truncate-and-prepend, not a later redesign. Conservative reuse skips fewer
+runs than a more aggressive engine would (the skip is bounded by P6.5's measurement).
+
+**Revisit when.** A real project hits a real CI-cache eviction problem — the signal to add the
+deferred byte ceiling as an override, and the point at which the deferred P3.3 config file (a
+`[history]` section) becomes warranted rather than "reuse PIT's location params".
+
+---
+
+## 2026-12-08 — Author attribution resolved at report time, not stored
+
+**Decision.** The mutation log stores only stable references — `commit`/`baseCommit` in `RunHeader`,
+the `MutantAddress` line, the killing-test name. Author/email are resolved *at report generation*
+via `git blame` against the commit, and resolve to "unknown" when git history is absent. Not built
+until there is a second contributor (Phase 8/9).
+
+**Why.** Commits already map to authors in git; storing author in the log duplicates data git owns
+and drifts on rebase/amend. Runtime resolution is lazy (paid only when a blame report is generated),
+never stale, and keeps the log single-purpose. It must degrade gracefully rather than gate, because
+shallow CI clones and rewritten history make the commit unresolvable — "git is gravy" (P3.1): it
+enriches but never gates.
+
+**The alternative that lost.** Storing author/email in the log at write time; building the blame
+report now.
+
+**Revisit when.** A second contributor or public release exists — then it is a query over the
+existing `commit` field, not a schema change.

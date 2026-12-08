@@ -1,0 +1,63 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ * Copyright 2026 the Bradley authors.
+ */
+package bradley.pit.reuse;
+
+import bradley.pit.baseline.Baseline;
+import bradley.pit.bytecode.BytecodeKeyer;
+import bradley.pit.history.MutantResult;
+import bradley.pit.identity.DefaultMutantIdentity;
+import bradley.pit.identity.MutantKey;
+import bradley.pit.run.ClassPathBytes;
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.Reader;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import org.pitest.mutationtest.History;
+import org.pitest.mutationtest.HistoryFactory;
+import org.pitest.mutationtest.HistoryParams;
+import org.pitest.mutationtest.engine.MutationDetails;
+import org.pitest.mutationtest.incremental.WriterFactory;
+import org.pitest.plugin.Feature;
+
+/**
+ * The SPI factory for {@link ReuseHistory}: wires the shared keyer to the C3 identity, reads the
+ * prior snapshot from the SPI's {@code Reader}, and hands the engine the SPI's {@code WriterFactory}
+ * for the read-modify-write. A missing or malformed prior degrades to "reuse nothing" — reuse is an
+ * optimisation, so its failure mode is slower, never wrong.
+ */
+public final class ReuseHistoryFactory implements HistoryFactory {
+
+    @Override
+    public History makeHistory(HistoryParams params, WriterFactory output, Optional<Reader> input) {
+        Function<String, byte[]> classBytes = ClassPathBytes.fromClasspath(params.data().getClassPathElements());
+        Function<MutationDetails, MutantKey> keyer =
+                new BytecodeKeyer(classBytes, new DefaultMutantIdentity());
+        Map<MutantKey, MutantResult> prior = input.map(ReuseHistoryFactory::readPrior).orElseGet(Map::of);
+        return new ReuseHistory(keyer, new ReuseDecider(), prior, output.create());
+    }
+
+    private static Map<MutantKey, MutantResult> readPrior(Reader reader) {
+        try {
+            return Baseline.load(reader).results();
+        } catch (IOException e) {
+            // A malformed prior means "reuse nothing", never a crashed run.
+            return Map.of();
+        }
+    }
+
+    @Override
+    public String description() {
+        return "bradley incremental reuse on the C3 identity";
+    }
+
+    @Override
+    public Feature provides() {
+        return Feature.named("bradley-reuse")
+                .withOnByDefault(false)
+                .withDescription("reuse unchanged mutants from the prior run's history");
+    }
+}

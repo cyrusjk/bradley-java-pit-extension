@@ -10,11 +10,7 @@ import bradley.pit.collect.ResultCollector;
 import bradley.pit.identity.DefaultMutantIdentity;
 import bradley.pit.identity.MutantKey;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
 import java.util.Properties;
 import java.util.function.Function;
 import org.pitest.mutationtest.ClassMutationResults;
@@ -31,7 +27,7 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
 
     @Override
     public MutationResultListener getListener(Properties props, ListenerArguments args) {
-        Function<String, byte[]> classBytes = classBytes(args.data().getClassPathElements());
+        Function<String, byte[]> classBytes = ClassPathBytes.fromClasspath(args.data().getClassPathElements());
         Function<MutationDetails, MutantKey> keyer =
                 new BytecodeKeyer(classBytes, new DefaultMutantIdentity());
         ResultCollector collector = new ResultCollector(keyer);
@@ -70,28 +66,5 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
     @Override
     public String description() {
         return "bradley mutant result collector";
-    }
-
-    /** Searches the classpath's directories and jars for a class's bytes. */
-    private static Function<String, byte[]> classBytes(Collection<String> classpath) {
-        List<Function<String, byte[]>> sources = new ArrayList<>();
-        for (String element : classpath) {
-            Path path = Path.of(element);
-            if (Files.isDirectory(path)) {
-                sources.add(new ClassByteSource(path));
-            } else if (Files.isRegularFile(path) && (element.endsWith(".jar") || element.endsWith(".zip"))) {
-                sources.add(new JarClassByteSource(path));
-            }
-        }
-        return className -> {
-            for (Function<String, byte[]> source : sources) {
-                try {
-                    return source.apply(className);
-                } catch (IllegalArgumentException missing) {
-                    // not under this entry; try the next classpath element
-                }
-            }
-            return null;
-        };
     }
 }

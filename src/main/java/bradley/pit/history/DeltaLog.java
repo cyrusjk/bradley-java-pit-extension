@@ -7,6 +7,7 @@ package bradley.pit.history;
 import bradley.pit.identity.MutantAddress;
 import bradley.pit.identity.MutantKey;
 import java.io.IOException;
+import java.io.PrintWriter;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -34,6 +35,36 @@ public final class DeltaLog {
     public static DeltaLog append(
             Path path, RunHeader header, List<Transition> transitions, List<IntroducedMutant> newMutants,
             List<MutantKey> removed) {
+        List<String> lines = render(header, transitions, newMutants, removed);
+        try {
+            Files.write(
+                    path,
+                    lines,
+                    StandardCharsets.UTF_8,
+                    StandardOpenOption.CREATE,
+                    StandardOpenOption.APPEND);
+        } catch (IOException e) {
+            throw new UncheckedIOException("failed to append to " + path, e);
+        }
+        return new DeltaLog();
+    }
+
+    /**
+     * Writes this run's records to a stream — the SPI hands the incremental-history output as a
+     * {@link PrintWriter}, so the writer must not assume a {@link Path}.
+     */
+    public static DeltaLog write(
+            PrintWriter out, RunHeader header, List<Transition> transitions,
+            List<IntroducedMutant> newMutants, List<MutantKey> removed) {
+        for (String line : render(header, transitions, newMutants, removed)) {
+            out.println(line);
+        }
+        return new DeltaLog();
+    }
+
+    private static List<String> render(
+            RunHeader header, List<Transition> transitions, List<IntroducedMutant> newMutants,
+            List<MutantKey> removed) {
         String configHash = header.configHash();
         if (configHash == null || configHash.isBlank()) {
             throw new IllegalArgumentException("configHash is required in the run header");
@@ -50,18 +81,7 @@ public final class DeltaLog {
         if (!removed.isEmpty()) {
             lines.add(removedLine(removed));
         }
-
-        try {
-            Files.write(
-                    path,
-                    lines,
-                    StandardCharsets.UTF_8,
-                    StandardOpenOption.CREATE,
-                    StandardOpenOption.APPEND);
-        } catch (IOException e) {
-            throw new UncheckedIOException("failed to append to " + path, e);
-        }
-        return new DeltaLog();
+        return lines;
     }
 
     private static String headerLine(RunHeader header) {

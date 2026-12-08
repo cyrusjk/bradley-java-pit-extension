@@ -6,7 +6,9 @@ package bradley.pit.history;
 
 import bradley.pit.identity.MutantAddress;
 import bradley.pit.identity.MutantKey;
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,6 +16,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -43,7 +46,19 @@ public final class HistoryStore {
         } catch (IOException e) {
             throw new UncheckedIOException("failed to read " + logPath, e);
         }
+        return parse(lines, logPath.toString());
+    }
 
+    /**
+     * Reads the log from a stream — the SPI hands the incremental-history input as a {@link Reader},
+     * so the loader must not assume a {@link Path}.
+     */
+    public static HistoryStore load(Reader reader) {
+        List<String> lines = new BufferedReader(reader).lines().collect(Collectors.toList());
+        return parse(lines, "<history reader>");
+    }
+
+    private static HistoryStore parse(List<String> lines, String source) {
         List<RunHeader> headers = new ArrayList<>();
         List<Map<MutantKey, MutantResult>> snaps = new ArrayList<>();
         Map<MutantKey, MutantRef> refs = new LinkedHashMap<>();
@@ -62,7 +77,7 @@ public final class HistoryStore {
                 obj = asMap(Json.parse(line));
             } catch (IllegalArgumentException e) {
                 throw new IllegalArgumentException(
-                        "malformed log " + logPath + " line " + (lineNo + 1) + ": " + e.getMessage(), e);
+                        "malformed log " + source + " line " + (lineNo + 1) + ": " + e.getMessage(), e);
             }
 
             if (obj.containsKey("run")) {
@@ -92,7 +107,7 @@ public final class HistoryStore {
                 }
             } else {
                 throw new IllegalArgumentException(
-                        "unrecognized record at " + logPath + " line " + (lineNo + 1));
+                        "unrecognized record at " + source + " line " + (lineNo + 1));
             }
         }
         if (currentHeader != null) {
