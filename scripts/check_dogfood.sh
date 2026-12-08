@@ -28,11 +28,24 @@ for jar in "$RUNTIME"/*.jar; do
   CLASSPATH_ARGS+=(--classPath "$jar")
 done
 
+# Dogfood the application logic, not the mutation engine. Mutating the engine (frame, field, swap,
+# chain, predicate, stream, screening, reactive, vararg, env) is self-referential: those classes are
+# the base of every mutator, so a mutant there breaks the very harness PIT uses to run the other
+# mutants (cascading RUN_ERROR). The leaf packages are pure data/logic whose tests never re-enter
+# PIT, so a mutant there is a genuine, testable defect.
+TARGET_PACKAGES='bradley.pit.baseline.*,bradley.pit.bytecode.*,bradley.pit.collect.*,bradley.pit.history.*,bradley.pit.identity.*,bradley.pit.report.*,bradley.pit.run.*,bradley.pit.scope.*'
+TARGET_TESTS='bradley.pit.baseline.*Test,bradley.pit.bytecode.*Test,bradley.pit.collect.*Test,bradley.pit.history.*Test,bradley.pit.identity.*Test,bradley.pit.report.*Test,bradley.pit.run.*Test,bradley.pit.scope.*Test'
+# The test classes share their package with the production classes and sit on the classpath, so a
+# bare package glob would mutate them too. Mutating a test helper to null throws an unexpected NPE
+# (RUN_ERROR, not a clean kill) and a crashing minion poisons the siblings in its batch. Exclude the
+# tests (and the one non-*Test test helper) from mutation.
+EXCLUDED_CLASSES="$TARGET_TESTS,bradley.pit.report.Json"
+
 java -cp "$RUNTIME_CP" org.pitest.mutationtest.commandline.MutationCoverageReport \
   --reportDir "$REPORT" \
-  --targetClasses 'bradley.pit.*' \
-  --targetTests 'bradley.pit.*Test' \
-  --excludedTestClasses 'bradley.pit.reactive.SwapMapAkkaMutatorTest,bradley.pit.reactive.SwapMapMutatorTest,bradley.pit.screening.ScreeningMutatorTest' \
+  --targetClasses "$TARGET_PACKAGES" \
+  --targetTests "$TARGET_TESTS" \
+  --excludedClasses "$EXCLUDED_CLASSES" \
   --sourceDirs src/main/java \
   --outputFormats bradley,XML \
   --timestampedReports false \
