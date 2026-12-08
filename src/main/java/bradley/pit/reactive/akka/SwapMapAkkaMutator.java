@@ -153,8 +153,7 @@ public final class SwapMapAkkaMutator implements MethodMutatorFactory {
             }
             final String newName = dir > 0 ? "flatMapMerge" : "flatMapConcat";
             final String newDesc = dir > 0 ? mergeDesc(owner) : concatDesc(owner);
-            final MutationIdentifier id = context.registerMutation(factory,
-                    "swapped " + name + " for " + newName);
+            final MutationIdentifier id = register("swapped " + name + " for " + newName);
             if (context.shouldMutate(id)) {
                 emitMutated(eventIndex, dir, intStart, funcStart, owner, newName, newDesc);
             } else {

@@ -74,7 +74,7 @@ public final class VarargMutatorBase extends AbstractFrameMutator {
         if (null == site) {
             return;
         }
-        final MutationIdentifier id = context.registerMutation(factory, factory.description());
+        final MutationIdentifier id = register(factory.description());
         if (context.shouldMutate(id)) {
             emitMutated(site, eventIndex);
         } else {

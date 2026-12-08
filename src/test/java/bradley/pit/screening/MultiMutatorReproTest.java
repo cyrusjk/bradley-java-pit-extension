@@ -57,10 +57,15 @@ class MultiMutatorReproTest {
         assertFalse(found.isEmpty(), "the fixture must yield mutants");
 
         for (final MutationDetails details : found) {
-            final Mutant mutant = mutater.getMutation(details.getId());
-            assertNotNull(mutant, "getMutation returned no mutant for " + details.getId());
-            assertTrue(mutant.getBytes().length > 0,
-                    "empty mutant for " + details.getId());
+            try {
+                final Mutant mutant = mutater.getMutation(details.getId());
+                assertNotNull(mutant, "getMutation returned no mutant for " + details.getId());
+                assertTrue(mutant.getBytes().length > 0,
+                        "empty mutant for " + details.getId());
+            } catch (final RuntimeException e) {
+                throw new AssertionError("getMutation failed for " + details.getId()
+                        + " (mutator=" + details.getMutator() + ")", e);
+            }
         }
     }
 
@@ -74,6 +79,7 @@ class MultiMutatorReproTest {
                     "bradley.pit.swap.SwapParamsMutator",
                     "bradley.pit.swap.SwapAllMatchMutator",
                     "bradley.pit.chain.RemoveChainedCallMutator",
+                    "bradley.pit.chain.StrictRemoveChainedCallMutator",
                     "bradley.pit.predicate.RemovePredicateAndMutator",
                     "bradley.pit.predicate.RemovePredicateOrMutator",
                     "bradley.pit.predicate.RemovePredicateNegationMutator",
@@ -84,6 +90,9 @@ class MultiMutatorReproTest {
                     "bradley.pit.stream.RemoveStreamLimitMutator",
                     "bradley.pit.stream.RemoveStreamSortedMutator",
                     "bradley.pit.stream.RemoveStreamSkipMutator",
+                    "bradley.pit.vararg.RemoveLastVarargMutator",
+                    "bradley.pit.vararg.AddLastVarargMutator",
+                    "bradley.pit.reactive.akka.SwapMapAkkaMutator",
                     "bradley.pit.screening.ScreeningNullMutator",
                     "bradley.pit.screening.ScreeningZeroMutator",
                     "bradley.pit.screening.ScreeningEmptyMutator",
@@ -121,6 +130,24 @@ class MultiMutatorReproTest {
 
         int swap(final int a, final int b) {
             return a - b;
+        }
+
+        @SuppressWarnings("UnnecessaryStringBuilder")
+        String chained() {
+            return new StringBuilder("a").append("b").toString();
+        }
+
+        int varargs() {
+            return count(1, 2, 3);
+        }
+
+        static int count(final int... xs) {
+            return xs.length;
+        }
+
+        Object akka() {
+            return akka.stream.javadsl.Source.single(1)
+                    .flatMapConcat(x -> akka.stream.javadsl.Source.single(x));
         }
     }
 }

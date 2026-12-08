@@ -4,6 +4,7 @@
  */
 package bradley.pit.swap;
 
+import bradley.pit.ChainIndex;
 import org.pitest.mutationtest.engine.MutationIdentifier;
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
@@ -27,7 +28,7 @@ public final class SwapAllMatchMutator implements MethodMutatorFactory {
     @Override
     public MethodVisitor create(final MutationContext context, final MethodInfo methodInfo,
             final MethodVisitor methodVisitor) {
-        return new SwapAllMatchVisitor(this, context, methodVisitor);
+        return new SwapAllMatchVisitor(this, context, methodInfo, methodVisitor);
     }
 
     @Override
@@ -48,14 +49,14 @@ public final class SwapAllMatchMutator implements MethodMutatorFactory {
     /** Rewrites {@code allMatch} ⇄ {@code anyMatch} at every matched interface call site. */
     private static final class SwapAllMatchVisitor extends MethodVisitor {
 
-        private final MethodMutatorFactory factory;
         private final MutationContext context;
+        private final ChainIndex index;
 
         SwapAllMatchVisitor(final MethodMutatorFactory factory, final MutationContext context,
-                final MethodVisitor delegate) {
+                final MethodInfo methodInfo, final MethodVisitor delegate) {
             super(Opcodes.ASM9, delegate);
-            this.factory = factory;
             this.context = context;
+            this.index = new ChainIndex(context, factory, methodInfo);
         }
 
         @Override
@@ -64,7 +65,7 @@ public final class SwapAllMatchMutator implements MethodMutatorFactory {
             final String other = other(name);
             if (Opcodes.INVOKEINTERFACE == opcode && itf && OWNER.equals(owner) && DESC.equals(desc)
                     && null != other) {
-                final MutationIdentifier id = context.registerMutation(factory,
+                final MutationIdentifier id = index.register(
                         "swapped Stream." + name + " for Stream." + other);
                 if (context.shouldMutate(id)) {
                     super.visitMethodInsn(opcode, owner, other, desc, itf);

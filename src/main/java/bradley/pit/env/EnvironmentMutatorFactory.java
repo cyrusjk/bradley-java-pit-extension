@@ -38,7 +38,7 @@ abstract class EnvironmentMutatorFactory implements MethodMutatorFactory {
     @Override
     public MethodVisitor create(final MutationContext context, final MethodInfo methodInfo,
             final MethodVisitor methodVisitor) {
-        return new EnvironmentVisitor(this, context, methodVisitor);
+        return new EnvironmentVisitor(this, context, methodInfo, methodVisitor);
     }
 
     @Override

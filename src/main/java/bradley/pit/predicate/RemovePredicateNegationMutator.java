@@ -5,6 +5,8 @@
 package bradley.pit.predicate;
 
 import org.jspecify.annotations.Nullable;
+
+import bradley.pit.ChainIndex;
 import org.pitest.mutationtest.engine.MutationIdentifier;
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
@@ -28,7 +30,7 @@ public final class RemovePredicateNegationMutator implements MethodMutatorFactor
     @Override
     public MethodVisitor create(final MutationContext context, final MethodInfo methodInfo,
             final MethodVisitor methodVisitor) {
-        return new NegationVisitor(this, context, methodVisitor);
+        return new NegationVisitor(this, context, methodInfo, methodVisitor);
     }
 
     @Override
@@ -53,14 +55,14 @@ public final class RemovePredicateNegationMutator implements MethodMutatorFactor
      */
     private static final class NegationVisitor extends MethodVisitor {
 
-        private final MethodMutatorFactory factory;
         private final MutationContext context;
+        private final ChainIndex index;
 
         NegationVisitor(final MethodMutatorFactory factory, final MutationContext context,
-                final MethodVisitor delegate) {
+                final MethodInfo methodInfo, final MethodVisitor delegate) {
             super(Opcodes.ASM9, delegate);
-            this.factory = factory;
             this.context = context;
+            this.index = new ChainIndex(context, factory, methodInfo);
         }
 
         @Override
@@ -71,7 +73,7 @@ public final class RemovePredicateNegationMutator implements MethodMutatorFactor
                 super.visitMethodInsn(opcode, owner, name, desc, itf);
                 return;
             }
-            final MutationIdentifier id = context.registerMutation(factory, "removed " + form);
+            final MutationIdentifier id = index.register("removed " + form);
             if (!context.shouldMutate(id)) {
                 super.visitMethodInsn(opcode, owner, name, desc, itf);
             }

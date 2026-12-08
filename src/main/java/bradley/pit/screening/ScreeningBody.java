@@ -6,6 +6,8 @@ package bradley.pit.screening;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import bradley.pit.ChainIndex;
 import org.pitest.mutationtest.engine.MutationIdentifier;
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.mutationtest.engine.gregor.MutationContext;
@@ -30,6 +32,7 @@ final class ScreeningBody extends MethodVisitor {
     private final String description;
     private final Type returnType;
     private final List<Runnable> pending = new ArrayList<>();
+    private final ChainIndex index;
 
     private boolean decided;
     private boolean replaced;
@@ -42,6 +45,7 @@ final class ScreeningBody extends MethodVisitor {
         this.delegate = delegate;
         this.description = description;
         this.returnType = methodInfo.getReturnType();
+        this.index = new ChainIndex(context, factory, methodInfo);
     }
 
     /** True for an ordinary method with a body: not a constructor, initialiser, or synthetic/native/abstract. */
@@ -60,7 +64,7 @@ final class ScreeningBody extends MethodVisitor {
         }
         decided = true;
         delegate.visitCode();
-        final MutationIdentifier id = context.registerMutation(factory, description);
+        final MutationIdentifier id = index.register(description);
         replaced = context.shouldMutate(id);
         if (replaced) {
             factory.emitConstant(returnType, delegate);

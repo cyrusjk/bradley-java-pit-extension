@@ -12,6 +12,9 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.logging.Logger;
 import org.jspecify.annotations.Nullable;
+import org.pitest.classinfo.ClassName;
+import org.pitest.mutationtest.engine.Location;
+import org.pitest.mutationtest.engine.MutationIdentifier;
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
 import org.pitest.mutationtest.engine.gregor.MutationContext;
@@ -47,6 +50,15 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
     protected final List<Ev> events = new ArrayList<>();
 
     protected boolean shapeKnown = true;
+
+    /**
+     * The mutator's own instruction index, counted once per event it sees. PIT's shared index is
+     * incremented by the outermost visitor, so a buffering mutator upstream of this one inflates it
+     * and this mutator registers at the wrong index; a self-counted index is the same in
+     * {@code findMutations} and {@code getMutation} regardless of what sits upstream.
+     */
+    private int instructionIndex = 0;
+
     private boolean reachable = true;
     private boolean awaitingFrame;
     @Nullable private Label pendingLabel;
@@ -414,8 +426,30 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
 
     // ---------------------------------------------------------------- recording
 
+    /** Advance the self-counted instruction index: once per event, before it is recorded. */
+    protected final void tick() {
+        instructionIndex++;
+    }
+
+    /**
+     * Register a mutation with the mutator's own index instead of PIT's shared, upstream-inflated
+     * one, so the identifier is identical whether this mutator runs alone or behind a buffering one.
+     */
+    protected final MutationIdentifier register(final String description) {
+        final MutationIdentifier id = new MutationIdentifier(
+                Location.location(
+                        ClassName.fromString(context.getClassInfo().getName()),
+                        methodInfo.getName(),
+                        methodInfo.getMethodDescriptor()),
+                instructionIndex,
+                factory.getGloballyUniqueId());
+        context.registerMutation(id, description);
+        return id;
+    }
+
     /** Buffer one instruction. Overridden by streaming operators to emit immediately instead. */
     protected void record(final String sig, final Consumer<MethodVisitor> replay) {
+        tick();
         events.add(new Ev(sig, replay, depth()));
     }
 
@@ -426,6 +460,7 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
      */
     protected final void recordBounded(final String sig, final Consumer<MethodVisitor> replay,
             final int window) {
+        tick();
         events.add(new Ev(sig, replay, depth()));
         while (events.size() > window) {
             events.remove(0).replay.accept(delegate);

@@ -39,6 +39,7 @@ public class SwapParamsBase extends AbstractFrameMutator {
     /** Stream the instruction to the delegate, keeping a bounded copy for the argument comparison. */
     @Override
     protected void record(final String sig, final Consumer<MethodVisitor> replay) {
+        tick();
         replay.accept(delegate);
         hold(new Ev(sig, replay, depth()));
     }
@@ -72,6 +73,7 @@ public class SwapParamsBase extends AbstractFrameMutator {
     public void visitMethodInsn(final int opcode, final String owner, final String name,
             final String desc, final boolean itf) {
         last = "invoke " + owner + "." + name + desc;
+        tick();
         // Hold the call long enough to insert a SWAP before it, then replay it; the hold also puts it
         // in the lookbehind window for a later chained call's argument comparison.
         final Ev call = new Ev("M" + opcode + ":" + owner + "." + name + ":" + desc,
@@ -81,7 +83,7 @@ public class SwapParamsBase extends AbstractFrameMutator {
         simulateInvoke(opcode, desc);
 
         if (isSwappable(desc) && shapeKnown && !unknown && !sameParameter(callIndex, desc)) {
-            final MutationIdentifier id = context.registerMutation(factory,
+            final MutationIdentifier id = register(
                     "swapped the last two arguments of " + owner + "." + name);
             if (context.shouldMutate(id)) {
                 // The two argument values exchange places immediately before the call; the receiver

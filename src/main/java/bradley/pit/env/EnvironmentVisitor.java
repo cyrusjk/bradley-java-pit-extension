@@ -5,7 +5,10 @@
 package bradley.pit.env;
 
 import java.util.function.Consumer;
+
+import bradley.pit.ChainIndex;
 import org.pitest.mutationtest.engine.MutationIdentifier;
+import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.mutationtest.engine.gregor.MutationContext;
 import org.pitest.reloc.asm.MethodVisitor;
 import org.pitest.reloc.asm.Opcodes;
@@ -20,13 +23,15 @@ final class EnvironmentVisitor extends MethodVisitor {
     private final EnvironmentMutatorFactory factory;
     private final MutationContext context;
     private final MethodVisitor delegate;
+    private final ChainIndex index;
 
     EnvironmentVisitor(final EnvironmentMutatorFactory factory, final MutationContext context,
-            final MethodVisitor delegate) {
+            final MethodInfo methodInfo, final MethodVisitor delegate) {
         super(Opcodes.ASM9, delegate);
         this.factory = factory;
         this.context = context;
         this.delegate = delegate;
+        this.index = new ChainIndex(context, factory, methodInfo);
     }
 
     @Override
@@ -37,7 +42,7 @@ final class EnvironmentVisitor extends MethodVisitor {
             delegate.visitMethodInsn(opcode, owner, name, desc, itf);
             return;
         }
-        final MutationIdentifier id = context.registerMutation(factory, factory.description());
+        final MutationIdentifier id = index.register(factory.description());
         if (context.shouldMutate(id)) {
             boundary.accept(delegate);
         } else {

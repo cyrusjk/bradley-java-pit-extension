@@ -48,6 +48,7 @@ public class RemoveFieldWriteBase extends AbstractFrameMutator {
 
     @Override
     protected void record(final String sig, final Consumer<MethodVisitor> replay) {
+        tick();
         if (mode == Mode.SWAP) {
             replay.accept(delegate);
             return;
@@ -97,7 +98,7 @@ public class RemoveFieldWriteBase extends AbstractFrameMutator {
         final boolean isFinal = site && FieldFinality.isFinal(owner, name);
 
         if (site && mode == Mode.SWAP && shapeKnown && !unknown) {
-            final MutationIdentifier id = context.registerMutation(factory, describe(name, isFinal));
+            final MutationIdentifier id = register(describe(name, isFinal));
             if (context.shouldMutate(id)) {
                 if (isFinal) {
                     emitDefaultWrite(opcode, owner, name, desc, valueSlots);
@@ -137,7 +138,7 @@ public class RemoveFieldWriteBase extends AbstractFrameMutator {
                 flushAll();
                 return;
             }
-            final MutationIdentifier id = context.registerMutation(factory, describe(name, isFinal));
+            final MutationIdentifier id = register(describe(name, isFinal));
             if (context.shouldMutate(id)) {
                 emitMutated(from, eventIndex, isFinal, owner, name, desc);
             } else {

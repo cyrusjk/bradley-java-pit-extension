@@ -52,6 +52,7 @@ public class RemoveCallBase extends AbstractFrameMutator {
 
     @Override
     protected void record(final String sig, final Consumer<MethodVisitor> replay) {
+        tick();
         // Streaming in SWAP mode: the swap needs no lookbehind, so it never buffers at all.
         if (mode == Mode.SWAP) {
             replay.accept(delegate);
@@ -103,7 +104,7 @@ public class RemoveCallBase extends AbstractFrameMutator {
         final boolean site = matcher.matches(opcode, owner, name, desc, itf);
 
         if (site && mode == Mode.SWAP && shapeKnown && !unknown) {
-            final MutationIdentifier id = context.registerMutation(factory, describe());
+            final MutationIdentifier id = register(describe());
             if (context.shouldMutate(id)) {
                 emitSwap(desc);
                 simulateInvoke(opcode, desc);
@@ -135,7 +136,7 @@ public class RemoveCallBase extends AbstractFrameMutator {
                 flushAll();
                 return;
             }
-            final MutationIdentifier id = context.registerMutation(factory, describe());
+            final MutationIdentifier id = register(describe());
             if (context.shouldMutate(id)) {
                 emitMutated(from, eventIndex);
             } else {

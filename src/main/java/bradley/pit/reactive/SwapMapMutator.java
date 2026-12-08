@@ -4,6 +4,7 @@
  */
 package bradley.pit.reactive;
 
+import bradley.pit.ChainIndex;
 import org.pitest.mutationtest.engine.MutationIdentifier;
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
@@ -33,7 +34,7 @@ public final class SwapMapMutator implements MethodMutatorFactory {
     @Override
     public MethodVisitor create(final MutationContext context, final MethodInfo methodInfo,
             final MethodVisitor methodVisitor) {
-        return new SwapMapVisitor(this, context, methodVisitor);
+        return new SwapMapVisitor(this, context, methodInfo, methodVisitor);
     }
 
     @Override
@@ -54,14 +55,14 @@ public final class SwapMapMutator implements MethodMutatorFactory {
     /** Renames a matched combinator call to each of the other two names; frame-neutral. */
     private static final class SwapMapVisitor extends MethodVisitor {
 
-        private final MethodMutatorFactory factory;
         private final MutationContext context;
+        private final ChainIndex index;
 
         SwapMapVisitor(final MethodMutatorFactory factory, final MutationContext context,
-                final MethodVisitor delegate) {
+                final MethodInfo methodInfo, final MethodVisitor delegate) {
             super(Opcodes.ASM9, delegate);
-            this.factory = factory;
             this.context = context;
+            this.index = new ChainIndex(context, factory, methodInfo);
         }
 
         @Override
@@ -70,14 +71,10 @@ public final class SwapMapMutator implements MethodMutatorFactory {
             final String[] alts = alternatives(name);
             if ((opcode == Opcodes.INVOKEVIRTUAL || opcode == Opcodes.INVOKEINTERFACE)
                     && alts.length == 2 && descMatches(owner, desc)) {
-                // PIT keys a mutation by (location, instruction index, factory), so two mutants at
-                // one call site need distinct indexes; the second borrows the next index through the
-                // low-level registerMutation(id, description) overload.
-                final MutationIdentifier first = context.registerMutation(factory,
-                        "swapped " + name + " for " + alts[0]);
-                final MutationIdentifier second = new MutationIdentifier(first.getLocation(),
-                        first.getFirstIndex() + 1, factory.getGloballyUniqueId());
-                context.registerMutation(second, "swapped " + name + " for " + alts[1]);
+                // Two mutants at one call site need distinct indexes; each register reserves the
+                // next, so the two-way swap is just two calls.
+                final MutationIdentifier first = index.register("swapped " + name + " for " + alts[0]);
+                final MutationIdentifier second = index.register("swapped " + name + " for " + alts[1]);
                 final String emitted;
                 if (context.shouldMutate(first)) {
                     emitted = alts[0];

@@ -4,6 +4,7 @@
  */
 package bradley.pit.reactive.mutiny;
 
+import bradley.pit.ChainIndex;
 import org.pitest.mutationtest.engine.MutationIdentifier;
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
@@ -25,7 +26,7 @@ public final class SwapMapMutinyMutator implements MethodMutatorFactory {
     @Override
     public MethodVisitor create(final MutationContext context, final MethodInfo methodInfo,
             final MethodVisitor methodVisitor) {
-        return new SwapMapMutinyVisitor(this, context, methodVisitor);
+        return new SwapMapMutinyVisitor(this, context, methodInfo, methodVisitor);
     }
 
     @Override
@@ -46,14 +47,14 @@ public final class SwapMapMutinyMutator implements MethodMutatorFactory {
     /** Renames a matched {@code Multi} combinator to the one other name; frame-neutral, streams. */
     private static final class SwapMapMutinyVisitor extends MethodVisitor {
 
-        private final MethodMutatorFactory factory;
         private final MutationContext context;
+        private final ChainIndex index;
 
         SwapMapMutinyVisitor(final MethodMutatorFactory factory, final MutationContext context,
-                final MethodVisitor delegate) {
+                final MethodInfo methodInfo, final MethodVisitor delegate) {
             super(Opcodes.ASM9, delegate);
-            this.factory = factory;
             this.context = context;
+            this.index = new ChainIndex(context, factory, methodInfo);
         }
 
         @Override
@@ -62,7 +63,7 @@ public final class SwapMapMutinyMutator implements MethodMutatorFactory {
             if (opcode == Opcodes.INVOKEINTERFACE && MULTI.equals(owner) && DESC.equals(desc)
                     && ("flatMap".equals(name) || "concatMap".equals(name))) {
                 final String other = "flatMap".equals(name) ? "concatMap" : "flatMap";
-                final MutationIdentifier id = context.registerMutation(factory,
+                final MutationIdentifier id = index.register(
                         "swapped " + name + " for " + other);
                 super.visitMethodInsn(opcode, owner, context.shouldMutate(id) ? other : name, desc, itf);
             } else {

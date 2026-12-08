@@ -4,6 +4,7 @@
  */
 package bradley.pit.predicate;
 
+import bradley.pit.ChainIndex;
 import org.pitest.mutationtest.engine.MutationIdentifier;
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
@@ -25,7 +26,7 @@ public final class SwapPredicateAndMutator implements MethodMutatorFactory {
     @Override
     public MethodVisitor create(final MutationContext context, final MethodInfo methodInfo,
             final MethodVisitor methodVisitor) {
-        return new SwapVisitor(this, context, "and", "or", methodVisitor);
+        return new SwapVisitor(this, context, methodInfo, "and", "or", methodVisitor);
     }
 
     @Override
@@ -46,16 +47,17 @@ public final class SwapPredicateAndMutator implements MethodMutatorFactory {
     /** Rewrites {@code from} to {@code to} at every matched interface call site; frame-neutral. */
     private static final class SwapVisitor extends MethodVisitor {
 
-        private final MethodMutatorFactory factory;
         private final MutationContext context;
+        private final ChainIndex index;
         private final String from;
         private final String to;
 
         SwapVisitor(final MethodMutatorFactory factory, final MutationContext context,
-                final String from, final String to, final MethodVisitor delegate) {
+                final MethodInfo methodInfo, final String from, final String to,
+                final MethodVisitor delegate) {
             super(Opcodes.ASM9, delegate);
-            this.factory = factory;
             this.context = context;
+            this.index = new ChainIndex(context, factory, methodInfo);
             this.from = from;
             this.to = to;
         }
@@ -65,7 +67,7 @@ public final class SwapPredicateAndMutator implements MethodMutatorFactory {
                 final String desc, final boolean itf) {
             if (opcode == Opcodes.INVOKEINTERFACE && itf && OWNER.equals(owner)
                     && from.equals(name) && DESC.equals(desc)) {
-                final MutationIdentifier id = context.registerMutation(factory,
+                final MutationIdentifier id = index.register(
                         "swapped Predicate." + from + " for Predicate." + to);
                 if (context.shouldMutate(id)) {
                     super.visitMethodInsn(opcode, owner, to, desc, itf);
