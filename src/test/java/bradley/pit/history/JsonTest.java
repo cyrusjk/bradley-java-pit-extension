@@ -1,0 +1,60 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ * Copyright 2026 the Bradley authors.
+ */
+package bradley.pit.history;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/**
+ * The delta-log wire format is JSONL; a field value containing a reserved or control character must
+ * escape so the log parses back to the same string (a lossless record). {@link Json#quote} is the
+ * single writer-side escaper (Baseline, DeltaLog and SarifWriter all delegate to it), and
+ * {@link Json#parse} is its inverse.
+ */
+class JsonTest {
+
+    @Test
+    void quoteEscapesReservedAndControlCharacters() {
+        // spec: P4.1#I2 — a record is delta-encoded JSON; a field value with a quote, backslash or
+        // control character must be escaped on write or the log line is no longer parseable JSON.
+        assertEquals("\"\"", Json.quote(""));
+        assertEquals("\"abc\"", Json.quote("abc"));
+        assertEquals("\"a\\\"b\"", Json.quote("a\"b"));
+        assertEquals("\"a\\\\b\"", Json.quote("a\\b"));
+        assertEquals("\"a\\nb\"", Json.quote("a\nb"));
+        assertEquals("\"a\\rb\"", Json.quote("a\rb"));
+        assertEquals("\"a\\tb\"", Json.quote("a\tb"));
+        assertEquals("\"a\\u0001b\"", Json.quote("a\u0001b"));
+        assertEquals("\"\\u001f\"", Json.quote("\u001f"));
+    }
+
+    @Test
+    void parseUnescapesEveryEscapeQuoteEmits() {
+        // spec: P4.1#I2 — the reader must decode each escape the writer emits, so the same string
+        // survives a write→read cycle.
+        assertEquals("a\"b", Json.parse("\"a\\\"b\""));
+        assertEquals("a\\b", Json.parse("\"a\\\\b\""));
+        assertEquals("a\nb", Json.parse("\"a\\nb\""));
+        assertEquals("a\rb", Json.parse("\"a\\rb\""));
+        assertEquals("a\tb", Json.parse("\"a\\tb\""));
+        assertEquals("a\u0001b", Json.parse("\"a\\u0001b\""));
+        assertEquals("\u001f", Json.parse("\"\\u001f\""));
+    }
+
+    @Test
+    void quoteThenParseRoundTrips() {
+        // spec: P4.1#I2 — for any field value the writer emits, parsing it back must recover the
+        // original string; a lossy escape would corrupt the historical record.
+        List<String> values = List.of(
+                "", "plain", "quo\"te", "back\\slash", "new\nline", "ret\rurn", "tab\there",
+                "ctrl\u0000\u0001\u001f", "uni\u00e9code", "both\"and\\slash");
+        for (String value : values) {
+            assertEquals(value, Json.parse(Json.quote(value)),
+                    "round-trip failed for " + value);
+        }
+    }
+}

@@ -57,27 +57,27 @@ public final class DeltaLog {
 
     private static String headerLine(RunHeader header) {
         return "{\"run\":"
-                + quote(header.runId())
+                + Json.quote(header.runId())
                 + ",\"commit\":"
-                + quote(header.commit())
+                + Json.quote(header.commit())
                 + ",\"base\":"
-                + quote(header.baseCommit())
+                + Json.quote(header.baseCommit())
                 + ",\"configHash\":"
-                + quote(header.configHash())
+                + Json.quote(header.configHash())
                 + ",\"schema\":"
                 + header.schema()
                 + ",\"tool\":"
-                + quote(header.tool())
+                + Json.quote(header.tool())
                 + "}";
     }
 
     private static String transitionLine(Transition transition) {
         String killingTest = transition.killingTest();
-        String test = killingTest == null ? "null" : quote(killingTest);
+        String test = killingTest == null ? "null" : Json.quote(killingTest);
         return "{\"from\":"
-                + quote(transition.from().name())
+                + Json.quote(transition.from().name())
                 + ",\"to\":"
-                + quote(transition.to().name())
+                + Json.quote(transition.to().name())
                 + ",\"m\":"
                 + refJson(transition.mutant())
                 + ",\"test\":"
@@ -93,11 +93,11 @@ public final class DeltaLog {
             }
             IntroducedMutant mutant = newMutants.get(i);
             String killingTest = mutant.result().killingTest();
-            String test = killingTest == null ? "null" : quote(killingTest);
+            String test = killingTest == null ? "null" : Json.quote(killingTest);
             sb.append("{\"m\":")
                     .append(refJson(mutant.ref()))
                     .append(",\"status\":")
-                    .append(quote(mutant.result().status().name()))
+                    .append(Json.quote(mutant.result().status().name()))
                     .append(",\"test\":")
                     .append(test)
                     .append('}');
@@ -110,54 +110,21 @@ public final class DeltaLog {
         MutantKey key = ref.key();
         MutantAddress address = ref.address();
         return "{\"h\":"
-                + quote(key.methodContentHash())
+                + Json.quote(key.methodContentHash())
                 + ",\"op\":"
-                + quote(key.operatorId())
+                + Json.quote(key.operatorId())
                 + ",\"d\":"
-                + quote(key.deltaSignature())
+                + Json.quote(key.deltaSignature())
                 + ",\"class\":"
-                + quote(address.className())
+                + Json.quote(address.className())
                 + ",\"method\":"
-                + quote(address.methodName())
+                + Json.quote(address.methodName())
                 + ",\"desc\":"
-                + quote(address.methodDesc())
+                + Json.quote(address.methodDesc())
                 + ",\"line\":"
                 + address.sourceLine()
                 + ",\"ordinal\":"
                 + address.ordinalWithinLine()
                 + "}";
-    }
-
-    private static String quote(String s) {
-        StringBuilder sb = new StringBuilder(s.length() + 2).append('"');
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            switch (c) {
-                case '"':
-                    sb.append("\\\"");
-                    break;
-                case '\\':
-                    sb.append("\\\\");
-                    break;
-                case '\n':
-                    sb.append("\\n");
-                    break;
-                case '\r':
-                    sb.append("\\r");
-                    break;
-                case '\t':
-                    sb.append("\\t");
-                    break;
-                default:
-                    if (c < 0x20) {
-                        sb.append("\\u00");
-                        sb.append(Character.forDigit((c >> 4) & 0xF, 16));
-                        sb.append(Character.forDigit(c & 0xF, 16));
-                    } else {
-                        sb.append(c);
-                    }
-            }
-        }
-        return sb.append('"').toString();
     }
 }
