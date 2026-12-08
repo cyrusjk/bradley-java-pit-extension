@@ -158,10 +158,23 @@ The precision problem is therefore **domain-dependent and now understood**:
 Both are operator-level, one-list changes — not redesigns. Applying them is expected to cut the
 equivalent rate to single digits on both codebases.
 
+## Third codebase — jimfs (done)
+
+`com.google.common.jimfs.*` (Google's in-memory NIO filesystem — heavy generics, interface
+hierarchies, anonymous classes): 1589 mutants, 1187 KILLED (74.7%), 241 SURVIVED,
+144 NO_COVERAGE, 17 TIMED_OUT, **viability 1.000**. Also exercised the JUnit 4 test path (PIT
+detected it from the classpath with no config).
+
+The survivor mix confirms finding #1 as the dominant noise source: 112 of 241 are
+`FIELD_WRITES`/`FIELD_WRITES_STRICT`, and the sampled ones are `Configuration$Builder` writes of
+the type default (`blockSize`, `maxSize`, `maxCacheSize`, the normalization/path-equality flags).
+No generics or interface-hierarchy bug surfaced — viability held at 1.000 across all three.
+
 ## Remaining G4 work
 
-- jimfs (third codebase) for the generics/interface-hierarchy stress and a third viability point.
-- The two operator refinements above, then a re-run to confirm the equivalent rate drops.
+- The two operator refinements (skip default-value `FIELD_WRITES`, skip commutative `SWAP_PARAMS`),
+  then re-run to confirm the equivalent rate drops.
+
 
 
 
