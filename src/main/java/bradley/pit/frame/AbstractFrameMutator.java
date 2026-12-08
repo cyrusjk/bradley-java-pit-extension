@@ -73,7 +73,7 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
         return kind == 'J' || kind == 'D' ? 2 : 1;
     }
 
-    private int depth() {
+    protected int depth() {
         int total = 0;
         for (final char kind : stack) {
             total += size(kind);

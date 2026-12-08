@@ -4,12 +4,7 @@
  */
 package bradley.pit.frame;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.logging.Logger;
+import java.util.function.Consumer;
 import org.pitest.mutationtest.engine.MutationIdentifier;
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
@@ -22,20 +17,37 @@ import org.pitest.reloc.asm.Type;
  * {@code SWAP_PARAMS}: the last two arguments of a method call exchange values, when they share an
  * erased type and are not the same parameter.
  *
- * <p>The method is buffered and its operand stack simulated in order by {@link AbstractFrameMutator},
- * so a method whose shape cannot be established yields no mutants and one diagnostic. The buffer also
- * records each instruction's identity, so the two argument expressions can be compared to refuse the
- * no-op {@code f(x, x)}.
+ * <p>The operand stack is simulated in order by {@link AbstractFrameMutator}, so a method whose shape
+ * cannot be established yields no mutants and one diagnostic. The operator streams every instruction
+ * to the delegate as it arrives and inserts the swap inline, so it never buffers the whole method and
+ * does not collide with other mutators in the same run (see {@link RemoveCallBase} for the constraint
+ * it was written to avoid). It keeps only a bounded window of the most recent instructions' identities
+ * and depths, so the two argument expressions can still be compared to refuse the no-op {@code f(x, x)}
+ * (P2.2 O3); an argument expression longer than the window degrades to emitting the swap, never to a
+ * wrong refusal.
  */
 public class SwapParamsBase extends AbstractFrameMutator {
 
-    private static final Logger LOG = Logger.getLogger("bradley.pit.frame");
-
-    private final List<Site> sites = new ArrayList<>();
+    /** Upper bound on the lookbehind window for the {@code f(x, x)} refusal. */
+    private static final int WINDOW = 256;
 
     public SwapParamsBase(final MethodMutatorFactory factory, final MutationContext context,
             final MethodInfo methodInfo, final MethodVisitor delegate) {
         super(factory, context, methodInfo, delegate);
+    }
+
+    /** Stream the instruction to the delegate, keeping a bounded copy for the argument comparison. */
+    @Override
+    protected void record(final String sig, final Consumer<MethodVisitor> replay) {
+        replay.accept(delegate);
+        hold(new Ev(sig, replay, depth()));
+    }
+
+    private void hold(final Ev ev) {
+        events.add(ev);
+        if (events.size() > WINDOW) {
+            events.remove(0);
+        }
     }
 
     @Override
@@ -45,14 +57,14 @@ public class SwapParamsBase extends AbstractFrameMutator {
 
     @Override
     public void visitMaxs(final int stackSize, final int localsSize) {
-        this.maxStack = stackSize;
-        this.maxLocals = localsSize;
+        delegate.visitMaxs(stackSize, localsSize);
     }
 
     @Override
     public void visitEnd() {
-        emit();
-        delegate.visitMaxs(maxStack, maxLocals);
+        if (!shapeKnown) {
+            warnSkipped();
+        }
         delegate.visitEnd();
     }
 
@@ -60,54 +72,24 @@ public class SwapParamsBase extends AbstractFrameMutator {
     public void visitMethodInsn(final int opcode, final String owner, final String name,
             final String desc, final boolean itf) {
         last = "invoke " + owner + "." + name + desc;
-        record("M" + opcode + ":" + owner + "." + name + ":" + desc,
-                mv -> mv.visitMethodInsn(opcode, owner, name, desc, itf));
-        final int eventIndex = events.size() - 1;
+        // Hold the call long enough to insert a SWAP before it, then replay it; the hold also puts it
+        // in the lookbehind window for a later chained call's argument comparison.
+        final Ev call = new Ev("M" + opcode + ":" + owner + "." + name + ":" + desc,
+                mv -> mv.visitMethodInsn(opcode, owner, name, desc, itf), depth());
+        hold(call);
+        final int callIndex = events.size() - 1;
         simulateInvoke(opcode, desc);
 
-        if (isSwappable(desc) && shapeKnown && !unknown && !sameParameter(eventIndex, desc)) {
+        if (isSwappable(desc) && shapeKnown && !unknown && !sameParameter(callIndex, desc)) {
             final MutationIdentifier id = context.registerMutation(factory,
                     "swapped the last two arguments of " + owner + "." + name);
-            sites.add(new Site(eventIndex, context.shouldMutate(id)));
-        }
-    }
-
-    private static final class Site {
-        private final int event;
-        private final boolean mutate;
-
-        Site(final int event, final boolean mutate) {
-            this.event = event;
-            this.mutate = mutate;
-        }
-    }
-
-    private void emit() {
-        if (!shapeKnown) {
-            LOG.warning(String.format(Locale.ROOT,
-                    "bradley.pit: skipping %s.%s — %s; no mutants from this method",
-                    context.getClassInfo().getName(), methodInfo.getName(),
-                    null == why ? "the stack shape could not be established" : why));
-            replayAll();
-            return;
-        }
-
-        final Map<Integer, Site> byEvent = new HashMap<>();
-        for (final Site site : sites) {
-            if (site.mutate) {
-                byEvent.put(site.event, site);
-            }
-        }
-
-        for (int i = 0; i < events.size(); i++) {
-            final Site site = byEvent.get(i);
-            if (null != site) {
-                // Insert a SWAP immediately before the call: the two argument values exchange places,
-                // the receiver and every earlier argument are untouched below them.
+            if (context.shouldMutate(id)) {
+                // The two argument values exchange places immediately before the call; the receiver
+                // and any earlier argument are untouched below them.
                 delegate.visitInsn(Opcodes.SWAP);
             }
-            events.get(i).replay.accept(delegate);
         }
+        call.replay.accept(delegate);
     }
 
     // ---------------------------------------------------------------- site decision
