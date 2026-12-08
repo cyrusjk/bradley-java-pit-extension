@@ -1,0 +1,89 @@
+# G4 evaluation — accuracy on real code
+
+G4 asks: *would I use this on my own repository tomorrow?* The corpus fixtures answer "do the
+operators work on the cases we thought of" — they cannot answer "do they work on real code" (the
+messy generics, lambdas, anonymous classes, inheritance, and overloads the fixtures do not
+contain). This document defines how G4 is answered with evidence instead of a gut check.
+
+## What "accuracy" means for a mutation tool
+
+Three dimensions, each measurable per codebase:
+
+1. **Viability — do the mutants actually compile and run?** A mutant is *non-viable* when it cannot
+   be built or crashes before a test can judge it: `NON_VIABLE`, `RUN_ERROR`, `MEMORY_ERROR`. A
+   real codebase stresses the operators in ways no fixture does; a pile of these is an operator
+   bug, objectively wrong, and a hard "not ready". Metric: `1 − (NON_VIABLE + RUN_ERROR +
+   MEMORY_ERROR) / total`, target ≈ 1.0.
+
+2. **Precision — are the survivors real test gaps?** A SURVIVED mutant is either a *real gap* (the
+   tests fail to detect a genuine behaviour change — the tool's value) or an *equivalent mutant*
+   (the bytecode changed but no observable behaviour did — a false alarm). The equivalent-mutant
+   rate is the accuracy question mutation testing is judged on. Measured by sampling SURVIVED
+   mutants and classifying each: real gap vs equivalent vs needs-human-eyes.
+
+3. **Recall — does Bradley find at least what stock PIT finds?** Bradley's premise is *more and
+   better* mutations, so on the same code it should be a superset of stock PIT. A mutant stock PIT
+   produces that Bradley's corresponding operator misses is a recall gap; a survivor both tools
+   report is likely a real gap (cross-validation).
+
+## Codebases
+
+Three, chosen for diversity of the constructs each stresses, small enough to mutate in minutes, and
+well-tested enough that a survivor means something:
+
+| Codebase | Stresses | Deps |
+|---|---|---|
+| jsoup (HTML parser) | string/parse code, tree traversal, `Stream` pipelines | none |
+| jimfs (in-memory filesystem) | interface hierarchies, generics, `Provider`/factory patterns | Guava |
+| commons-lang3 (utilities) | overloads, null-handling, reflection, enums | none |
+
+The reactive operators (`SWAP_MAP` etc.) are *not* re-proven here: their owners are third-party
+frameworks, and they are already exercised against the real Reactor/RxJava/Mutiny/Akka classes in
+the corpus (P2.10/P2.12). G4 treats them as covered-by-corpus; a reactive *application* codebase
+would be a Phase-6 nicety, not a gate blocker.
+
+## Harness
+
+`scripts/eval_external.py` — the same PIT command-line invocation as `check_dogfood.sh` and
+`corpus.py`, but pointed at an arbitrary codebase's classes, tests, and classpath, emitting:
+
+- the status breakdown (all eight statuses), total and per-mutator;
+- the viability score (dimension 1);
+- a `--sample N` of SURVIVED mutants with class/method/line/mutator/description, for the
+  human classification pass (dimension 2);
+- optional `--baseline` to diff two runs (dimension 3 against a stock-PIT run).
+
+Per-codebase build (Maven/Gradle/javac) is done once by hand; the harness consumes the result and
+is reusable.
+
+## G4 verdict
+
+G4 passes when, across the three codebases: viability ≈ 1.0 (no systematic `NON_VIABLE`/`RUN_ERROR`),
+the equivalent-mutant rate is low enough that a survivor is worth reading, and Bradley is a
+superset of stock PIT. The specific thresholds are set after the first run, not guessed now —
+the first run is the baseline that tells us what "normal" is.
+
+## First run — jsoup (done)
+
+Maven lives at `~/.local/apache-maven-3.9.9` (downloaded, no sudo; set `JAVA_HOME` to the project
+JDK). jsoup was built from source so its test classes exist:
+
+    cd build/eval
+    git clone --depth 1 --branch jsoup-1.21.1 https://github.com/jhy/jsoup.git jsoup-src
+    cd jsoup-src && ~/.local/apache-maven-3.9.9/bin/mvn -q -DskipTests test-compile \
+        dependency:build-classpath -Dmdep.includeScope=test -Dmdep.outputFile=cp.txt
+
+Then the harness (from the repo root):
+
+    python3 scripts/eval_external.py --name jsoup-nodes \
+        --classes build/eval/jsoup-src/target/classes \
+        --tests   build/eval/jsoup-src/target/test-classes \
+        --target 'org.jsoup.nodes.*' \
+        --source-dirs build/eval/jsoup-src/src/main/java \
+        --classpath "$(cat build/eval/jsoup-src/cp.txt)"
+
+**Result** (org.jsoup.nodes): 948 mutants, 760 KILLED (80.2%), 74 SURVIVED, 84 NO_COVERAGE,
+30 TIMED_OUT, **viability 1.000** — every mutant built and ran. No operator emitted broken
+bytecode on jsoup's real generics, lambdas, inheritance, and anonymous classes. That is the first
+evidence for the G4 verdict; the precision pass (dimension 2) is next.
+
