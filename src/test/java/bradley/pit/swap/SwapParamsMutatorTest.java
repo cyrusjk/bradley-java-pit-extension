@@ -79,17 +79,14 @@ class SwapParamsMutatorTest {
     }
 
     @Test
-    void aCommutativeCallLeavesTheMutantIndistinguishable() throws Exception {
-        // spec: P2.2#O2 — Math.max(a, b) equals Math.max(b, a), so no input can kill the mutant.
+    void aCommutativeCallYieldsNoMutant() throws Exception {
+        // spec: P2.2#O2 — Math.max(a, b) equals Math.max(b, a), so swapping its operands would only
+        // ever be an equivalent mutant; the operator skips the call rather than emit noise.
         final int baseline = (Integer) call(SwapRow2Fixture.class, "run");
         assertEquals(5, baseline);
 
         final List<MutationDetails> found = mutantsOf(SwapRow2Fixture.class);
-        assertEquals(1, found.size(), "the site is still a matched site, got: " + found);
-
-        final int mutated = (Integer) call(mutantClass(SwapRow2Fixture.class, only(found)), "run");
-
-        assertEquals(baseline, mutated, "a commutative swap cannot be distinguished by behaviour");
+        assertEquals(0, found.size(), "a commutative call is not mutated, got: " + found);
     }
 
     @Test

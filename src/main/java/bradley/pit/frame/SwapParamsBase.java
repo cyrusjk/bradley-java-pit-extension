@@ -82,7 +82,8 @@ public class SwapParamsBase extends AbstractFrameMutator {
         final int callIndex = events.size() - 1;
         simulateInvoke(opcode, desc);
 
-        if (isSwappable(desc) && shapeKnown && !unknown && !sameParameter(callIndex, desc)) {
+        if (isSwappable(desc) && shapeKnown && !unknown && !sameParameter(callIndex, desc)
+                && !isCommutative(owner, name)) {
             final MutationIdentifier id = register(
                     "swapped the last two arguments of " + owner + "." + name);
             if (context.shouldMutate(id)) {
@@ -105,6 +106,18 @@ public class SwapParamsBase extends AbstractFrameMutator {
         final Type last = args[args.length - 1];
         final Type secondLast = args[args.length - 2];
         return last.equals(secondLast) && last.getSize() == 1;
+    }
+
+    /**
+     * True when the callee's result is symmetric in its two leading arguments, so swapping them is an
+     * equivalent mutant. The well-known commutative JDK methods are skipped; a user-defined commutative
+     * method (e.g. a {@code greatestCommonDivisor}) is still mutated unless added here later.
+     */
+    private static boolean isCommutative(final String owner, final String name) {
+        if ("java/lang/Math".equals(owner)) {
+            return "max".equals(name) || "min".equals(name);
+        }
+        return "java/util/Objects".equals(owner) && "equals".equals(name);
     }
 
     /** True when the last two argument expressions are byte-for-byte identical — {@code f(x, x)}. */
