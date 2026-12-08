@@ -4,11 +4,9 @@
  */
 package bradley.pit.frame;
 
-import java.util.HashMap;
-import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.function.Consumer;
+import java.util.logging.Logger;
 import org.pitest.mutationtest.engine.MutationIdentifier;
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
@@ -24,14 +22,23 @@ import org.pitest.reloc.asm.Type;
  * value while both expressions still run. {@link Mode#STRICT} also deletes the instructions that
  * produced the value, so a side-effecting value expression is not evaluated either; the object
  * (target) expression always runs — it is the address of the write, not the value written.
+ *
+ * <p>Both modes stream to the delegate and mutate inline, so neither buffers the whole method and
+ * delays a downstream mutator's instruction index (the "one buffering mutator per run" collision).
+ * STRICT holds only a bounded window of the current value expression — everything older streams — and
+ * flushes it at the {@code PUTFIELD} site, deleting the value when the site is the rewrite target.
  */
 public class RemoveFieldWriteBase extends AbstractFrameMutator {
 
     /** How much of the original write is removed. */
     public enum Mode { SWAP, STRICT }
 
+    private static final Logger LOG = Logger.getLogger("bradley.pit.frame");
+
+    /** Upper bound on the value-expression window STRICT holds before it must flush. */
+    private static final int WINDOW = 256;
+
     private final Mode mode;
-    private final List<Site> sites = new java.util.ArrayList<>();
 
     public RemoveFieldWriteBase(final MethodMutatorFactory factory, final MutationContext context,
             final MethodInfo methodInfo, final MethodVisitor delegate, final Mode mode) {
@@ -41,13 +48,15 @@ public class RemoveFieldWriteBase extends AbstractFrameMutator {
 
     @Override
     protected void record(final String sig, final Consumer<MethodVisitor> replay) {
-        // Streaming in SWAP mode: the swap needs no lookbehind, so it never buffers (see the
-        // one-buffering-mutator-per-run constraint in RemoveCallBase).
         if (mode == Mode.SWAP) {
             replay.accept(delegate);
             return;
         }
-        super.record(sig, replay);
+        // STRICT: hold a bounded window of the value expression, streaming the oldest once it grows.
+        events.add(new Ev(sig, replay, depth()));
+        while (events.size() > WINDOW) {
+            events.remove(0).replay.accept(delegate);
+        }
     }
 
     @Override
@@ -61,21 +70,21 @@ public class RemoveFieldWriteBase extends AbstractFrameMutator {
             delegate.visitMaxs(stackSize, localsSize);
             return;
         }
+        // STRICT holds the value expression, so the writer must not see a maximum before the held
+        // instructions are flushed at visitEnd.
         this.maxStack = stackSize;
         this.maxLocals = localsSize;
     }
 
     @Override
     public void visitEnd() {
-        if (mode == Mode.SWAP) {
-            if (!shapeKnown) {
-                warnSkipped();
-            }
-            delegate.visitEnd();
-            return;
+        if (mode == Mode.STRICT) {
+            flushAll();
+            delegate.visitMaxs(maxStack, maxLocals);
         }
-        emit();
-        delegate.visitMaxs(maxStack, maxLocals);
+        if (!shapeKnown) {
+            warnSkipped();
+        }
         delegate.visitEnd();
     }
 
@@ -110,14 +119,13 @@ public class RemoveFieldWriteBase extends AbstractFrameMutator {
         simulateFieldInsn(opcode, name, desc);
 
         if (site && mode == Mode.STRICT && shapeKnown && !unknown) {
-            // Deleting the value's instructions only breaks the method if a jump can enter the range
-            // midway; the object reference (pushed earlier) is kept and popped at emission.
             final int from = argStart(eventIndex, valueSlots);
             if (from < 0 || jumpsInto(from, eventIndex)) {
                 LOG.warning(String.format(Locale.ROOT,
                         "bradley.pit: %s.%s — the value of the write to %s spans a jump target, so"
                                 + " deleting it would break the method; the site is left unmutated",
                         context.getClassInfo().getName(), methodInfo.getName(), name));
+                flushAll();
                 return;
             }
             if (sharedValueStart(from) || containsNestedWrite(from, eventIndex)) {
@@ -126,12 +134,44 @@ public class RemoveFieldWriteBase extends AbstractFrameMutator {
                                 + " assignment, so deleting it would break the sibling write;"
                                 + " the site is left unmutated",
                         context.getClassInfo().getName(), methodInfo.getName(), name));
+                flushAll();
                 return;
             }
             final MutationIdentifier id = context.registerMutation(factory, describe(name, isFinal));
-            sites.add(new Site(eventIndex, context.shouldMutate(id), valueSlots, isFinal, owner, name,
-                    desc));
+            if (context.shouldMutate(id)) {
+                emitMutated(from, eventIndex, isFinal, owner, name, desc);
+            } else {
+                flushAll();
+            }
         }
+    }
+
+    /** Emit the window up to the value's start, delete the value, and replace the write. */
+    private void emitMutated(final int from, final int eventIndex, final boolean isFinal,
+            final String owner, final String name, final String desc) {
+        for (int i = 0; i < from; i++) {
+            events.get(i).replay.accept(delegate);
+        }
+        for (int i = from; i < eventIndex; i++) {
+            if (null != events.get(i).label) {
+                events.get(i).replay.accept(delegate);
+            }
+        }
+        if (isFinal) {
+            pushDefault(desc);
+            delegate.visitFieldInsn(Opcodes.PUTFIELD, owner, name, desc);
+        } else {
+            delegate.visitInsn(Opcodes.POP);
+        }
+        events.subList(0, eventIndex + 1).clear();
+    }
+
+    /** Emit every held instruction and empty the window. */
+    private void flushAll() {
+        for (final Ev ev : events) {
+            ev.replay.accept(delegate);
+        }
+        events.clear();
     }
 
     private String describe(final String fieldName, final boolean isFinal) {
@@ -152,20 +192,13 @@ public class RemoveFieldWriteBase extends AbstractFrameMutator {
 
     /**
      * True when {@code argStart} landed on a DUP/SWAP stack-shuffle rather than the value's first
-     * instruction. That happens in a chained assignment ({@code this.x = this.y = v}), where javac
-     * shares the one value across both writes with a {@code DUP_X1}/{@code DUP2_X1}; the shuffle sits
-     * at the value's floor depth, so the depth-based walk returns it as the "start". Deleting from
-     * there leaves the shared value to corrupt the sibling write.
+     * instruction — the chained-assignment case {@code this.x = this.y = v} shares the one value.
      */
     private boolean sharedValueStart(final int from) {
         return isShuffle(events.get(from).sig);
     }
 
-    /**
-     * True when the value expression itself writes a field — the outer write of a chained assignment
-     * ({@code this.x = this.y = v}) or a nested assignment. Deleting the value would also delete the
-     * nested write, which is a separate mutation site, so the site is refused instead.
-     */
+    /** True when the value expression itself writes a field — a nested or sibling write. */
     private boolean containsNestedWrite(final int from, final int to) {
         for (int j = from; j < to; j++) {
             if (events.get(j).sig.startsWith("F" + Opcodes.PUTFIELD + ":")) {
@@ -187,80 +220,6 @@ public class RemoveFieldWriteBase extends AbstractFrameMutator {
             return false;
         }
         return opcode >= Opcodes.DUP && opcode <= Opcodes.SWAP;
-    }
-
-    private static final class Site {
-        private final int event;
-        private final boolean mutate;
-        private final int valueSlots;
-        private final boolean isFinal;
-        private final String owner;
-        private final String name;
-        private final String desc;
-
-        Site(final int event, final boolean mutate, final int valueSlots, final boolean isFinal,
-                final String owner, final String name, final String desc) {
-            this.event = event;
-            this.mutate = mutate;
-            this.valueSlots = valueSlots;
-            this.isFinal = isFinal;
-            this.owner = owner;
-            this.name = name;
-            this.desc = desc;
-        }
-    }
-
-    private void emit() {
-        if (!shapeKnown) {
-            warnSkipped();
-            replayAll();
-            return;
-        }
-
-        final Map<Integer, Site> byEvent = new HashMap<>();
-        for (final Site site : sites) {
-            if (site.mutate) {
-                byEvent.put(site.event, site);
-            }
-        }
-
-        // Delete the value's instructions; the object reference (pushed before the value) stays and
-        // is discarded by a POP emitted in place of the write.
-        final java.util.Set<Integer> deleted = new java.util.HashSet<>();
-        for (final Map.Entry<Integer, Site> entry : byEvent.entrySet()) {
-            final int index = entry.getKey();
-            final int from = argStart(index, entry.getValue().valueSlots);
-            if (from < 0) {
-                continue;
-            }
-            for (int j = from; j < index; j++) {
-                deleted.add(j);
-            }
-        }
-
-        for (int i = 0; i < events.size(); i++) {
-            if (deleted.contains(i)) {
-                if (null != events.get(i).label) {
-                    events.get(i).replay.accept(delegate);
-                }
-                continue;
-            }
-            if (byEvent.containsKey(i)) {
-                final Site site = byEvent.get(i);
-                if (site.isFinal) {
-                    // A final field cannot be left unassigned: the value's instructions are already
-                    // deleted, so push the default and write it — the field holds the wrong value.
-                    pushDefault(site.desc);
-                    delegate.visitFieldInsn(Opcodes.PUTFIELD, site.owner, site.name, site.desc);
-                } else {
-                    // The write itself becomes a POP: the object reference is still on the stack and
-                    // is discarded, leaving the field untouched and the stack balanced.
-                    delegate.visitInsn(Opcodes.POP);
-                }
-                continue;
-            }
-            events.get(i).replay.accept(delegate);
-        }
     }
 
     /** Swap emission: drop the value (sized by its width), then the object reference. */
