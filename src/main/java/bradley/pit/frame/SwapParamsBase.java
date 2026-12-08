@@ -83,7 +83,7 @@ public class SwapParamsBase extends AbstractFrameMutator {
         simulateInvoke(opcode, desc);
 
         if (isSwappable(desc) && shapeKnown && !unknown && !sameParameter(callIndex, desc)
-                && !isCommutative(owner, name)) {
+                && !isCommutative(owner, name, desc)) {
             final MutationIdentifier id = register(
                     "swapped the last two arguments of " + owner + "." + name);
             if (context.shouldMutate(id)) {
@@ -108,13 +108,12 @@ public class SwapParamsBase extends AbstractFrameMutator {
         return last.equals(secondLast) && last.getSize() == 1;
     }
 
-    /**
-     * True when the callee's result is symmetric in its two leading arguments, so swapping them is an
-     * equivalent mutant. The well-known commutative JDK methods are skipped, plus any the user lists
-     * in {@code META-INF/bradley/commutative.txt} (see {@link CommutativeMethods}).
-     */
-    private static boolean isCommutative(final String owner, final String name) {
-        return CommutativeMethods.isCommutative(owner, name);
+    /** True when the callee's result is symmetric in its two leading arguments, so swapping them is an
+     *  equivalent mutant. The well-known commutative JDK methods are skipped, plus any the user lists
+     *  in {@code META-INF/bradley/commutative.txt} (see {@link CommutativeMethods}). The descriptor
+     *  keeps overloads distinct: only the listed overload is skipped. */
+    private static boolean isCommutative(final String owner, final String name, final String desc) {
+        return CommutativeMethods.isCommutative(owner, name, desc);
     }
 
     /** True when the last two argument expressions are byte-for-byte identical — {@code f(x, x)}. */

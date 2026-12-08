@@ -92,6 +92,9 @@ public final class HistoryAnalyses {
     }
 
     private Map<MutantKey, MutantResult> latestResults() {
+        if (store.runs().isEmpty()) {
+            return Map.of();
+        }
         return store.snapshot(store.runs().size() - 1).results();
     }
 

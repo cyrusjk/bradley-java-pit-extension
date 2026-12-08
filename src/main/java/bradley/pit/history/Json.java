@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Minimal JSON parser for the delta-log wire format: objects, arrays, strings, ints and {@code null}.
@@ -190,6 +191,9 @@ public final class Json {
         }
     }
 
+    private static final Pattern NUMBER =
+            Pattern.compile("-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?");
+
     private Object number() {
         int start = i;
         while (i < s.length()) {
@@ -201,6 +205,11 @@ public final class Json {
             }
         }
         String num = s.substring(start, i);
+        // The scan is loose (it grabs any digit/sign/separator run); the grammar is strict, so a
+        // token like "+5" or "1-2" or an empty run is rejected here, not handed to parseInt.
+        if (!NUMBER.matcher(num).matches()) {
+            throw new IllegalArgumentException("invalid number at index " + start + ": '" + num + "'");
+        }
         if (num.indexOf('.') >= 0 || num.indexOf('e') >= 0 || num.indexOf('E') >= 0) {
             return Double.parseDouble(num);
         }

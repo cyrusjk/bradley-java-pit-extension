@@ -42,11 +42,19 @@ public final class Baseline {
                     continue;
                 }
                 Map<String, Object> entry = (Map<String, Object>) Json.parse(line);
-                MutantKey key = MutantKey.of(
-                        (String) entry.get("h"), (String) entry.get("op"), (String) entry.get("d"));
+                Object h = entry.get("h");
+                Object op = entry.get("op");
+                Object d = entry.get("d");
+                Object status = entry.get("s");
+                if (!(h instanceof String) || !(op instanceof String) || !(d instanceof String)
+                        || !(status instanceof String)) {
+                    throw new IllegalArgumentException(
+                            "mutant entry must carry string h/op/d/s fields; got " + entry);
+                }
+                MutantKey key = MutantKey.of((String) h, (String) op, (String) d);
                 Object killingTest = entry.get("t");
                 MutantResult result = MutantResult.of(
-                        MutantStatus.valueOf((String) entry.get("s")),
+                        MutantStatus.valueOf((String) status),
                         killingTest == null ? null : (String) killingTest);
                 results.put(key, result);
             }

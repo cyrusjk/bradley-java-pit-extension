@@ -83,9 +83,10 @@ class ResultCollectorTest {
     }
 
     @Test
-    void statusOfCollapsesIncompleteStates() {
-        // spec: P5.5#O3 — EQUIVALENT collapses to SURVIVED; NOT_STARTED/STARTED to RUN_ERROR.
-        assertEquals(MutantStatus.SURVIVED, ResultCollector.statusOf(DetectionStatus.EQUIVALENT));
+    void statusOfMapsEquivalentAndIncompleteStates() {
+        // spec: P5.5#O3 — EQUIVALENT maps to EQUIVALENT (a proven no-op, not a survivor);
+        // NOT_STARTED/STARTED to RUN_ERROR.
+        assertEquals(MutantStatus.EQUIVALENT, ResultCollector.statusOf(DetectionStatus.EQUIVALENT));
         assertEquals(MutantStatus.RUN_ERROR, ResultCollector.statusOf(DetectionStatus.NOT_STARTED));
         assertEquals(MutantStatus.RUN_ERROR, ResultCollector.statusOf(DetectionStatus.STARTED));
     }

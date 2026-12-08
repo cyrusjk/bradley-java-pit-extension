@@ -102,11 +102,12 @@ class HistoryValueObjectsTest {
     @Test
     void mutantStatusVocabularyIsComplete() {
         // spec: the full mutant-status vocabulary is first-class — every status is a transition
-        // worth recording, none is infra noise — and is exactly the eight named statuses.
+        // worth recording, none is infra noise — and is exactly the nine named statuses.
         assertArrayEquals(
                 new MutantStatus[] {
                     MutantStatus.KILLED,
                     MutantStatus.SURVIVED,
+                    MutantStatus.EQUIVALENT,
                     MutantStatus.NO_COVERAGE,
                     MutantStatus.TIMED_OUT,
                     MutantStatus.MEMORY_ERROR,
@@ -115,7 +116,7 @@ class HistoryValueObjectsTest {
                     MutantStatus.UNSTABLE_KILL
                 },
                 MutantStatus.values(),
-                "exactly eight statuses, in declaration order");
+                "exactly nine statuses, in declaration order");
     }
 
     @Test

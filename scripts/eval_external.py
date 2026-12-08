@@ -106,6 +106,9 @@ def report(name, xml, sample):
             survivors.append(m)
 
     total = len(muts)
+    if total == 0:
+        print(f"{name}: 0 mutants (empty targetClasses filter, or no mutators applied)")
+        return
     clean = sum(statuses.get(s, 0) for s in RAN_CLEAN)
     print(f"{name}: {total} mutants")
     print("  " + "  ".join(f"{k}={v}" for k, v in sorted(statuses.items())))

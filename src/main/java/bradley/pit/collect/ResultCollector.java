@@ -71,8 +71,9 @@ public final class ResultCollector implements MutationResultListener {
             case NO_COVERAGE:
                 return MutantStatus.NO_COVERAGE;
             case EQUIVALENT:
-                // Bradley has no equivalent-yet status; an equivalent mutant is a survivor.
-                return MutantStatus.SURVIVED;
+                // PIT detected the mutant as behaviorally equivalent: it is a proven no-op, not a
+                // missed test, so it must not read as a SURVIVED (which would deflate the score).
+                return MutantStatus.EQUIVALENT;
             case NOT_STARTED:
             case STARTED:
                 // The run did not reach a verdict for this mutant.

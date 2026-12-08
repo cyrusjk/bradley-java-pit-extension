@@ -1,12 +1,13 @@
 # Bradley commutative-method list.
 #
-# One entry per line: the JVM internal owner name (slash-separated) followed by '.' and the method
-# name. SWAP_PARAMS will not swap the last two arguments of a matching call, because the call is
-# commutative and the swap would be an equivalent (unkillable) mutant.
+# One entry per line: the JVM internal owner name (slash-separated), '.', the method name, a space,
+# and the JVM method descriptor. SWAP_PARAMS will not swap the last two arguments of a matching call,
+# because the call is commutative and the swap would be an equivalent (unkillable) mutant. The
+# descriptor keeps overloads distinct: only the listed overload is skipped.
 #
-#   org/apache/commons/lang3/math/Fraction.greatestCommonDivisor
-#   org/apache/commons/lang3/math/IEEE754rUtils.max
+#   org/apache/commons/lang3/math/Fraction.greatestCommonDivisor (II)I
+#   org/apache/commons/lang3/math/IEEE754rUtils.max (DD)D
 #
-# The well-known JDK commutative methods (Math.max, Math.min, Objects.equals) are built in and need
-# no entry here. Ship your own copy of this file (same path) on your classpath to add entries; every
-# copy found on the classpath is merged.
+# The well-known JDK commutative methods (Math.max, Math.min, Objects.equals, every overload) are
+# built in and need no entry here. Ship your own copy of this file (same path) on your classpath to
+# add entries; every copy found on the classpath is merged.

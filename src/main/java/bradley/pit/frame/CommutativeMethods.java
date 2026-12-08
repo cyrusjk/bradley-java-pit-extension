@@ -20,9 +20,11 @@ import java.util.logging.Logger;
  *
  * <p>The well-known JDK methods are built in. A user adds their own by shipping a
  * {@code META-INF/bradley/commutative.txt} resource on the classpath — one entry per line, the
- * JVM internal owner name (slashes) followed by {@code .} and the method name; {@code #} comments
- * and blank lines are ignored. Every copy of the resource on the classpath is merged, so the user's
- * list extends rather than replaces the built-in set.
+ * JVM internal owner name (slashes) followed by {@code .}, the method name, a space, and the JVM
+ * method descriptor, so overloads are distinguished ({@code Math.max(II)I} is skipped but a
+ * hypothetical non-commutative overload of the same name is not). {@code #} comments and blank
+ * lines are ignored. Every copy of the resource on the classpath is merged, so the user's list
+ * extends rather than replaces the built-in set.
  *
  * <p>The list is read once per JVM and is deterministic, which matters: PIT forks a minion process
  * per mutant, and the mutator must decide identically in the analysing and the test-running process.
@@ -33,17 +35,23 @@ public final class CommutativeMethods {
     private static final Logger LOG = Logger.getLogger("bradley.pit.frame");
 
     private static final Set<String> BUILT_IN = Set.of(
-            "java/lang/Math.max",
-            "java/lang/Math.min",
-            "java/util/Objects.equals");
+            "java/lang/Math.max(II)I",
+            "java/lang/Math.max(JJ)J",
+            "java/lang/Math.max(FF)F",
+            "java/lang/Math.max(DD)D",
+            "java/lang/Math.min(II)I",
+            "java/lang/Math.min(JJ)J",
+            "java/lang/Math.min(FF)F",
+            "java/lang/Math.min(DD)D",
+            "java/util/Objects.equals(Ljava/lang/Object;Ljava/lang/Object;)Z");
 
     private static final Set<String> USER_DEFINED = load("META-INF/bradley/commutative.txt");
 
     private CommutativeMethods() {
     }
 
-    public static boolean isCommutative(final String owner, final String name) {
-        final String key = owner + "." + name;
+    public static boolean isCommutative(final String owner, final String name, final String desc) {
+        final String key = owner + "." + name + desc;
         return BUILT_IN.contains(key) || USER_DEFINED.contains(key);
     }
 
@@ -71,7 +79,14 @@ public final class CommutativeMethods {
                 if (entry.isEmpty() || entry.startsWith("#")) {
                     continue;
                 }
-                entries.add(entry);
+                final int space = entry.indexOf(' ');
+                if (space < 0) {
+                    LOG.warning(
+                            "bradley.pit: commutative entry without a descriptor, skipping: "
+                                    + entry);
+                    continue;
+                }
+                entries.add(entry.substring(0, space).trim() + entry.substring(space).trim());
             }
         } catch (final IOException e) {
             LOG.warning("bradley.pit: cannot read " + url + " — " + e.getMessage());

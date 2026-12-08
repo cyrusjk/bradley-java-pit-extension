@@ -11,6 +11,7 @@ package bradley.pit.history;
 public enum MutantStatus {
     KILLED,
     SURVIVED,
+    EQUIVALENT,
     NO_COVERAGE,
     TIMED_OUT,
     MEMORY_ERROR,

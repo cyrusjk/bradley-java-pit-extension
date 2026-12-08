@@ -1,2 +1,2 @@
 # user-defined commutative method for the registry test
-com/example/commutative.symmetric
+com/example/commutative.symmetric (II)I
