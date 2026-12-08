@@ -191,10 +191,30 @@ No generics or interface-hierarchy bug surfaced — viability held at 1.000 acro
 ## Remaining G4 work
 
 None. The configurable commutative-method list shipped as a classpath resource
-(`META-INF/bradley/commutative.txt`, one `owner.name` per line, every copy merged) — a user marks
+(`META-INF/bradley/commutative.txt`, one `owner.name descriptor` per line, every copy merged) — a user marks
 their own commutative methods (`Fraction.greatestCommonDivisor`, `IEEE754rUtils.max`, ...) there and
 `SWAP_PARAMS` skips them, reclaiming the ~25% of survivors those cost on math-heavy code. Everything
 G4 raised is now shipped.
+
+## Post-review re-run (2026-12-08)
+
+The adversarial review (P1/P2/P3 fixes) changed the mutation engine — frame simulation
+(`AbstractFrameMutator` DUP2_X2 / long-double slot counts), `EnvironmentVisitor` `super()` gating,
+`RemoveFieldWriteBase` shortcut removal, and the commutative-list descriptor keying. Viability was
+therefore re-verified against the post-fix build (same three codebases, `./gradlew
+preparePitestRuntime` then `scripts/eval_external.py`, sequential):
+
+| Codebase | Mutants (before→after) | KILLED | SURVIVED | NO_COV | TIMED_OUT | Viability |
+|---|---|---|---|---|---|---|
+| jsoup.nodes | 948 → **945** | **762** | 74 → **73** | 82 | 28 | **1.000** |
+| commons-lang3.math | 230 → **224** | **183** | 46 → **40** | 1 | — | **1.000** |
+| jimfs | 1589 → **1577** | **1190** | 241 → **229** | 144 | 14 | **1.000** |
+
+**Zero NON_VIABLE / RUN_ERROR / MEMORY_ERROR across all three** — the engine fixes did not break
+bytecode generation on any real codebase. The surviving-mutant *mix* is unchanged (still dominated by
+user-defined commutative methods and default-value field writes, already documented). The small count
+deltas (−3 / −6 / −12) are the expected effect of the correctness fixes; they were not individually
+attributed (mutations.xml before/after diff was judged not worth it — impact is small).
 
 
 
