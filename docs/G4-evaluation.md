@@ -111,10 +111,58 @@ initialiser equals the Java default, producing pure noise. Skipping default-valu
 the equivalent rate from 15% to ~4% (the `Objects.equals` and already-empty cases remain). This is
 a candidate operator tightening, not a correctness bug.
 
+## Stock-PIT cross-check — jsoup.nodes (done)
+
+Same package, same test suite, stock PIT `DEFAULTS` mutators (via the harness, `--mutators DEFAULTS`):
+
+| | Bradley | Stock PIT |
+|---|---|---|
+| Mutants | 948 | 1217 |
+| Killed | 760 (**80.2%**) | 858 (70.5%) |
+| Survived | **74** (7.8%) | **237** (19.5%) |
+| NO_COVERAGE | 84 | 110 |
+| Viability | 1.000 | 1.000 |
+
+Two conclusions:
+
+1. **Complementary, not competing.** The mutator sets are disjoint — Bradley mutates field
+   writes, argument swaps, chained calls, screening, and stream/predicate stages; stock PIT mutates
+   conditionals, arithmetic, increments, void-calls, and return values. Neither subsumes the other,
+   so "recall" (dimension 3) is not "Bradley ⊇ PIT" but "Bradley covers classes of mutation stock
+   PIT has no mutator for." That is Bradley's value proposition, and it is confirmed: the 63 real
+   gaps on jsoup came from mutators stock PIT does not ship.
+2. **Lower triage load, higher precision.** Bradley yields ~3× fewer survivors (74 vs 237) at a
+   higher kill rate (80.2% vs 70.5%). Stock PIT's 237 survivors are dominated by `VOID_METHOD_CALL`
+   (88) and the `RemoveConditional` pair (94) — the mutators most notorious for equivalent mutants —
+   whereas Bradley's survivors are the field-write/screening/swaps already quantified at 85% real.
+
+## Second codebase — commons-lang3 math (done)
+
+`org.apache.commons.lang3.math.*` (Fraction, NumberUtils): 230 mutants, 183 KILLED (79.6%),
+46 SURVIVED, 1 NO_COVERAGE, **viability 1.000** — again no broken bytecode.
+
+Precision differs sharply from jsoup. Of the 46 survivors, 29 are `SWAP_PARAMS`, and 25 of those
+swap the arguments of a **commutative** function — `greatestCommonDivisor` (6), `Math.max` (6),
+`Math.min` (6), `mulAndCheck` (3), `mulPosAndCheck` (3), `addAndCheck` (1). Swapping the operands
+of `gcd`, `max`, `min`, multiply, or add changes nothing, so these are equivalent mutants. The
+math-domain equivalent rate is **≥ 54%** (25 commutative swaps confirmed, before the `isZero` and
+`REMOVE_CHAINED_CALL` sites are classified), against jsoup's 15%.
+
+The precision problem is therefore **domain-dependent and now understood**:
+
+| Equivalent-mutant source | Domain | Refinement |
+|---|---|---|
+| `FIELD_WRITES` on a field initialiser equal to the Java default (`size = 0`, `outline = false`) | any | skip writes of the type's default value |
+| `SWAP_PARAMS` on a commutative method (`gcd`, `Math.max/min`, `*`, `+`, `Objects.equals`) | math/utility-heavy | skip known-commutative methods |
+
+Both are operator-level, one-list changes — not redesigns. Applying them is expected to cut the
+equivalent rate to single digits on both codebases.
+
 ## Remaining G4 work
 
-- Two more codebases (jimfs, commons-lang3) for a viability/kill-rate spread and a second
-  equivalent-rate sample.
-- Stock-PIT cross-check (dimension 3) on jsoup.
+- jimfs (third codebase) for the generics/interface-hierarchy stress and a third viability point.
+- The two operator refinements above, then a re-run to confirm the equivalent rate drops.
+
+
 
 
