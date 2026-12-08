@@ -12,6 +12,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -65,8 +67,16 @@ public final class Baseline {
     }
 
     public void write(Path path) throws IOException {
+        // Deterministic line order: results is Map.copyOf, whose iteration order is salted per-JVM,
+        // so echoing it would churn a committed baseline on every regeneration. Sort by the key
+        // tuple (hash, operator, delta) — a total order, since the tuple is unique per key.
+        List<Map.Entry<MutantKey, MutantResult>> entries = new ArrayList<>(results.entrySet());
+        entries.sort(Comparator
+                .comparing((Map.Entry<MutantKey, MutantResult> e) -> e.getKey().methodContentHash())
+                .thenComparing(e -> e.getKey().operatorId())
+                .thenComparing(e -> e.getKey().deltaSignature()));
         StringBuilder sb = new StringBuilder();
-        for (Map.Entry<MutantKey, MutantResult> entry : results.entrySet()) {
+        for (Map.Entry<MutantKey, MutantResult> entry : entries) {
             MutantKey key = entry.getKey();
             MutantResult result = entry.getValue();
             String killingTest = result.killingTest();

@@ -14,6 +14,8 @@ import bradley.pit.identity.MutantKey;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -53,6 +55,26 @@ class BaselinePersistenceTest {
         Map<MutantKey, MutantResult> reloaded = Baseline.load(path).results();
 
         assertEquals(m, reloaded, "a baseline round-trips the map exactly");
+    }
+
+    @Test
+    void writeEmitsLinesInDeterministicKeyOrder() throws IOException {
+        // spec: P5.3#I4 — the baseline is byte-stable: write() sorts by the key tuple (hash,
+        // operator, delta) rather than echoing the JVM's salted Map.copyOf order, so a committed
+        // baseline does not churn on regeneration.
+        Map<MutantKey, MutantResult> m = new LinkedHashMap<>();
+        m.put(key("ccc"), killed());
+        m.put(key("aaa"), killed());
+        m.put(key("bbb"), survived());
+        Path path = tempDir.resolve("ordered.json");
+
+        Baseline.of(m).write(path);
+        List<String> lines = Files.readAllLines(path);
+
+        assertEquals(3, lines.size(), "three mutants, three lines");
+        assertTrue(lines.get(0).contains("\"aaa\""), "smallest hash first: " + lines.get(0));
+        assertTrue(lines.get(1).contains("\"bbb\""), "middle hash second: " + lines.get(1));
+        assertTrue(lines.get(2).contains("\"ccc\""), "largest hash last: " + lines.get(2));
     }
 
     @Test
