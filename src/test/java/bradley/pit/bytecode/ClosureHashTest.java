@@ -523,6 +523,54 @@ class ClosureHashTest {
         assertNotEquals(before, after, "a static method call must fold the owner's <clinit>");
     }
 
+    @Test
+    void deepSubtypeViaSuperclassChainFoldsTheLeaf() {
+        // spec: P6.2#O8 — Sub extends Mid, which implements Base; changing Sub's override of sort()
+        // must re-run M even though Sub is a subtype of Base only through Mid. Swapping the subtype
+        // check direction would walk up from the target instead of the candidate and silently drop Sub.
+        byte[] base = interfaceClass("com.example.Base");
+        byte[] mid = implClass("com.example.Mid", "com.example.Base", Opcodes.ICONST_1);
+        byte[] subBefore = deepSubclassClass("com.example.Sub", "com.example.Mid", Opcodes.ICONST_1);
+        byte[] subAfter = deepSubclassClass("com.example.Sub", "com.example.Mid", Opcodes.ICONST_2);
+        byte[] m = opaqueCallClass("com.example.M", "run", "com.example.Base");
+        Set<String> classNames = names("com.example.M", "com.example.Base", "com.example.Mid", "com.example.Sub");
+
+        String before = compute(
+                classes(mapOf("com.example.M", m, "com.example.Base", base,
+                        "com.example.Mid", mid, "com.example.Sub", subBefore)),
+                emptyJars(), classNames, "com.example.M", "run", "(Lcom/example/Base;)I");
+        String after = compute(
+                classes(mapOf("com.example.M", m, "com.example.Base", base,
+                        "com.example.Mid", mid, "com.example.Sub", subAfter)),
+                emptyJars(), classNames, "com.example.M", "run", "(Lcom/example/Base;)I");
+
+        assertNotEquals(before, after, "a deep subtype's override change must re-run the caller");
+    }
+
+    @Test
+    void deepSubtypeViaInterfaceChainFoldsTheLeaf() {
+        // spec: P6.2#O8 — Base extends SuperBase; Impl implements Base; changing Impl's sort() body
+        // must re-run M even though Impl is a subtype of SuperBase only through the interface chain.
+        // Swapping the subtype check direction would walk up from SuperBase and drop Impl.
+        byte[] superBase = interfaceClass("com.example.SuperBase");
+        byte[] base = extendsInterfaceClass("com.example.Base", "com.example.SuperBase");
+        byte[] implBefore = implClass("com.example.Impl", "com.example.Base", Opcodes.ICONST_1);
+        byte[] implAfter = implClass("com.example.Impl", "com.example.Base", Opcodes.ICONST_2);
+        byte[] m = opaqueCallClass("com.example.M", "run", "com.example.SuperBase");
+        Set<String> classNames = names("com.example.M", "com.example.SuperBase", "com.example.Base", "com.example.Impl");
+
+        String before = compute(
+                classes(mapOf("com.example.M", m, "com.example.SuperBase", superBase,
+                        "com.example.Base", base, "com.example.Impl", implBefore)),
+                emptyJars(), classNames, "com.example.M", "run", "(Lcom/example/SuperBase;)I");
+        String after = compute(
+                classes(mapOf("com.example.M", m, "com.example.SuperBase", superBase,
+                        "com.example.Base", base, "com.example.Impl", implAfter)),
+                emptyJars(), classNames, "com.example.M", "run", "(Lcom/example/SuperBase;)I");
+
+        assertNotEquals(before, after, "an interface-chain subtype's body change must re-run the caller");
+    }
+
     // ---- helpers ----
 
     private static Function<String, byte[]> classes(Map<String, byte[]> byName) {
@@ -676,6 +724,34 @@ class ClosureHashTest {
         ctor.visitMaxs(1, 1);
         ctor.visitEnd();
         emitConst(cw, "sort", sortOpcode);
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** A class extending a project superclass (and so inheriting its interfaces, none declared
+     * directly), overriding {@code sort()I} with a concrete body returning {@code sortOpcode}. */
+    private static byte[] deepSubclassClass(String className, String superName, int sortOpcode) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                superName.replace('.', '/'), null);
+        MethodVisitor ctor = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        ctor.visitCode();
+        ctor.visitVarInsn(Opcodes.ALOAD, 0);
+        ctor.visitMethodInsn(Opcodes.INVOKESPECIAL, superName.replace('.', '/'), "<init>", "()V", false);
+        ctor.visitInsn(Opcodes.RETURN);
+        ctor.visitMaxs(1, 1);
+        ctor.visitEnd();
+        emitConst(cw, "sort", sortOpcode);
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** An interface extending a super-interface, with no methods of its own. */
+    private static byte[] extendsInterfaceClass(String className, String superInterfaceName) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT | Opcodes.ACC_INTERFACE,
+                className.replace('.', '/'), null, "java/lang/Object",
+                new String[] { superInterfaceName.replace('.', '/') });
         cw.visitEnd();
         return cw.toByteArray();
     }

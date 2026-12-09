@@ -109,6 +109,86 @@ class InstructionStreamTest {
                 InstructionStream.extract(labelLate, "run", "()I"));
     }
 
+    @Test
+    void tableSwitchEmitsMinMaxAndPerCaseTargets() {
+        // spec: P5.6#O8 — a dense switch's min/max and each case's label target are part of the
+        // canonical stream; dropping a chained append would collide two switches with the same
+        // instruction list but different bounds, or lose the branch topology.
+        byte[] bytes = tableSwitch("com.example.T", "run");
+
+        String stream = InstructionStream.extract(bytes, "run", "()I");
+
+        assertTrue(stream.contains("170 0 1 d->L0 ->L1 ->L2"),
+                "the table switch emits its min/max and label targets, got: " + stream);
+    }
+
+    @Test
+    void lookupSwitchEmitsKeysAndTargets() {
+        // spec: P5.6#O8 — a sparse switch's keys and their label targets are part of the canonical
+        // stream; dropping the key or its arrow would collide two switches that differ only in which
+        // case value maps to which target.
+        byte[] bytes = lookupSwitch("com.example.L", "run");
+
+        String stream = InstructionStream.extract(bytes, "run", "()I");
+
+        assertTrue(stream.contains("171 d->L0 1->L1 3->L2"),
+                "the lookup switch emits its keys and label targets, got: " + stream);
+    }
+
+    /** A method {@code run()I} = {@code ILOAD_0; TABLESWITCH(0..1); L1:ICONST_1; L2:ICONST_2; L0:ICONST_0}. */
+    private static byte[] tableSwitch(String className, String methodName) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, methodName, "()I", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ILOAD, 0);
+        Label dflt = new Label();
+        Label c0 = new Label();
+        Label c1 = new Label();
+        mv.visitTableSwitchInsn(0, 1, dflt, c0, c1);
+        mv.visitLabel(c0);
+        mv.visitInsn(Opcodes.ICONST_1);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitLabel(c1);
+        mv.visitInsn(Opcodes.ICONST_2);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitLabel(dflt);
+        mv.visitInsn(Opcodes.ICONST_0);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(1, 1);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** A method {@code run()I} = {@code ILOAD_0; LOOKUPSWITCH(1,3); L1:ICONST_1; L2:ICONST_2; L0:ICONST_0}. */
+    private static byte[] lookupSwitch(String className, String methodName) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, methodName, "()I", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ILOAD, 0);
+        Label dflt = new Label();
+        Label c0 = new Label();
+        Label c1 = new Label();
+        mv.visitLookupSwitchInsn(dflt, new int[] {1, 3}, new Label[] {c0, c1});
+        mv.visitLabel(c0);
+        mv.visitInsn(Opcodes.ICONST_1);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitLabel(c1);
+        mv.visitInsn(Opcodes.ICONST_2);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitLabel(dflt);
+        mv.visitInsn(Opcodes.ICONST_0);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(1, 1);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
     /**
      * A method {@code run()I} = {@code ICONST_0; GOTO L; ICONST_1; IRETURN; [ICONST_2;] L: IRETURN},
      * with the label placed before ({@code labelEarly=true}) or after ({@code false}) the dead
