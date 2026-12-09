@@ -228,6 +228,17 @@ tasks.register('checkReuse', Exec) {
     commandLine(['python3', 'scripts/check_reuse.py', 'fixture-field-writes'])
 }
 
+tasks.register('checkCrossJdk', Exec) {
+    description = 'The fingerprint is cross-JDK stable under --release (P6.4): two JDK majors compile to identical bytes.'
+    group = 'verification'
+    dependsOn 'preparePitestRuntime'
+    inputs.file('scripts/check_crossjdk.py')
+    inputs.file('scripts/corpus.py')
+    inputs.files(fileTree('corpus/fixture-field-writes') { include 'src/**' })
+    outputs.upToDateWhen { false }
+    commandLine(['python3', 'scripts/check_crossjdk.py', 'fixture-field-writes'])
+}
+
 tasks.register('checkSpec', Exec) {
     group = 'verification'
     description = 'Every @Test names a spec, and every NS#ID reference resolves to a contract row.'
@@ -285,5 +296,5 @@ tasks.register('verify') {
     description = 'Architectural and guard checks that do not need a running PIT.'
     group = 'verification'
     dependsOn 'assertNoUnrelocatedAsm', 'checkContracts', 'checkCorpus', 'checkGates', 'checkSpec',
-            'checkReuse', 'checkOperatorTable'
+            'checkReuse', 'checkCrossJdk', 'checkOperatorTable'
 }
