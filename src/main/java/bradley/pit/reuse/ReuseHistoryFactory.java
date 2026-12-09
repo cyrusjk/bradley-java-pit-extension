@@ -74,9 +74,12 @@ public final class ReuseHistoryFactory implements HistoryFactory {
         return Math.max(0.0, Math.min(1.0, rate));
     }
 
-    private static double parseRate(String value) {
+    static double parseRate(String value) {
         try {
-            return Double.parseDouble(value);
+            double rate = Double.parseDouble(value);
+            // NaN is "not a number" → 0 (off), per the contract's Failure behaviour; the [0,1] clamp
+            // cannot reach NaN (Math.min/max propagate it), so NaN is handled here.
+            return Double.isNaN(rate) ? 0.0 : rate;
         } catch (NumberFormatException e) {
             return 0.0;
         }

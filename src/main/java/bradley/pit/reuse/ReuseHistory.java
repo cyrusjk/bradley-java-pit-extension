@@ -128,7 +128,9 @@ public final class ReuseHistory implements History {
         MutantResult wouldBe = sampled.remove(key);
         if (wouldBe != null && wouldBe.status() != fresh.status()) {
             mismatchCount++;
-            reportSink.println("bradley-reuse: verdict changed for " + key.methodContentHash()
+            MutationDetails details = result.getDetails();
+            reportSink.println("bradley-reuse: verdict changed for " + details.getClassName().asJavaName()
+                    + "." + details.getMethod() + ":" + details.getLineNumber()
                     + " (" + key.operatorId() + "/" + key.deltaSignature() + "): reused "
                     + wouldBe.status() + ", fresh " + fresh.status());
         }

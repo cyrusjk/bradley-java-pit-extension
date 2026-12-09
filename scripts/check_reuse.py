@@ -2,13 +2,15 @@
 """Prove the reuse engine skips re-running unchanged mutants (P6.1) *and* re-runs on a test edit
 (P6.3), end to end.
 
-Three passes over the same fixture:
+Five passes over the same fixture:
   run 1 (no history input) runs every test and writes the history file;
   run 2 (that file as input, feature +bradley-reuse) must reuse every mutant, so
-  PIT reports "Ran 0 tests" — no test is re-run (P6.1 unchanged → reuse).
-  run 3 (same history file, but a method appended to a test class) must NOT reuse:
-  the test's closure hash changed, so the class's coverage fingerprint changed, so
-  PIT re-runs — "Ran 0 tests" must NOT appear (P6.3 test edit → re-run).
+  PIT reports "Ran 0 tests" — no test is re-run (P6.1 unchanged → reuse);
+  run 3 (same history, but a method appended to a test class) must NOT reuse —
+  the fingerprint changed, so "Ran 0 tests" must NOT appear (P6.3 test edit → re-run);
+  run 4 (verifyRate=1) must re-run every would-be-reused mutant, not reuse (P6.5);
+  run 5 (verifyRate=1, one verdict flipped KILLED→SURVIVED) must report a mismatch,
+  proving the sample→re-run→compare→report loop (P6.5).
 
 The fixture must kill every mutant (all-KILLED), otherwise a SURVIVED mutant is
 re-run and "Ran 0 tests" no longer holds. fixture-field-writes kills 2/2.
@@ -61,6 +63,16 @@ def edit_test(source_text):
     return stripped[:idx] + "\n    void sentinel() { System.out.println(\"edited\"); }\n" + stripped[idx:]
 
 
+def flip_one_verdict(text):
+    """Flip the first KILLED mutant's status to SURVIVED, so a verifyRate=1 re-run disagrees with it."""
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        if '"h"' in line and '"s":"KILLED"' in line:
+            lines[i] = line.replace('"s":"KILLED"', '"s":"SURVIVED"')
+            return "\n".join(lines) + "\n"
+    raise SystemExit("check_reuse: no KILLED mutant in the history to flip")
+
+
 def main(argv):
     if len(argv) != 2:
         print(__doc__)
@@ -111,8 +123,18 @@ def main(argv):
                   file=sys.stderr)
             return 1
 
+        # run 5 (P6.5): flip one verdict (KILLED→SURVIVED) so the re-run disagrees, then assert the
+        # sample→re-run→compare→report loop fires: a "verdict changed" line must land in stderr.
+        flipped = work / "history-flipped.jsonl"
+        flipped.write_text(flip_one_verdict(history1.read_text()))
+        run5 = run_pit(fixture, classes, tests, cp, work, flipped, None, verify_rate=1.0)
+        if "verdict changed" not in run5.stderr:
+            print(f"check_reuse: FAILED — {argv[1]} run 5 did not report a flipped verdict; "
+                  "the verify/compare/report loop is broken", file=sys.stderr)
+            return 1
+
     print(f"check_reuse: ok — {argv[1]} reused unchanged mutants (P6.1), re-ran on a test edit (P6.3), "
-          "and re-ran under verifyRate=1 (P6.5)")
+          "and verified a flipped verdict end to end (P6.5)")
     return 0
 
 

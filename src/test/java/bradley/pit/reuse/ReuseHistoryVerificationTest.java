@@ -111,12 +111,27 @@ class ReuseHistoryVerificationTest {
 
     @Test
     void differingVerdictIsReported() {
-        // spec: P6.5#O4 — a sampled mutant whose fresh verdict differs is reported, naming both.
+        // spec: P6.5#O4 — a sampled mutant whose fresh verdict differs is reported, naming the mutant's
+        // location (class, method, line) and both verdicts.
         Harness h = harness(1.0);
         h.history.analyse(List.of(h.mutant));
         h.history.recordResult(h.fresh(DetectionStatus.SURVIVED, null));
-        assertTrue(h.reported().contains("KILLED") && h.reported().contains("SURVIVED"),
-                "a differing verdict must be reported: " + h.reported());
+        String reported = h.reported();
+        assertTrue(reported.contains("KILLED") && reported.contains("SURVIVED"),
+                "a differing verdict must be reported: " + reported);
+        assertTrue(reported.contains("com.example.T.test:42"),
+                "the report must name the mutant's class, method and line: " + reported);
+    }
+
+    @Test
+    void summaryReportsTheMismatchCount() {
+        // spec: P6.5 failure behaviour — a mismatch is reported with a summary count, not just per-mutant lines.
+        Harness h = harness(1.0);
+        h.history.analyse(List.of(h.mutant));
+        h.history.recordResult(h.fresh(DetectionStatus.SURVIVED, null));
+        h.history.close();
+        assertTrue(h.reported().contains("1 of 1 sampled mutants changed verdict"),
+                "a mismatch must produce a summary count: " + h.reported());
     }
 
     @Test

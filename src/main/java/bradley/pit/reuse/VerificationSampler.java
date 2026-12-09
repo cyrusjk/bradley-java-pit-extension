@@ -5,6 +5,9 @@
 package bradley.pit.reuse;
 
 import bradley.pit.identity.MutantKey;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 
 /**
  * Deterministic verification sampling (P6.5): decides whether a would-be-reused mutant is re-run to
@@ -22,11 +25,22 @@ final class VerificationSampler {
         if (rate >= 1.0) {
             return true;
         }
-        // Fold the key tuple into a stable byte. String.hashCode is specified (stable across JVMs and
-        // versions), so the decision is reproducible; NUL separators keep the tuple unambiguous.
+        // Fold the key tuple and hash it with SHA-256. String.hashCode is linear in its characters, so
+        // sibling mutants (keys sharing the long method-content-hash prefix and differing only in the
+        // trailing index) cluster into near-consecutive low bytes, deterministically excluding whole
+        // method groups. SHA-256's avalanche decorrelates them (a uniform sample); it is a fixed
+        // algorithm, so the decision stays reproducible across JVMs (Invariant 2).
         String folded = key.methodContentHash() + '\u0000' + key.operatorId() + '\u0000'
                 + key.deltaSignature();
-        int low = folded.hashCode() & 0xFF;
+        int low = sha256(folded)[0] & 0xFF;
         return low < (int) Math.round(rate * 256.0);
+    }
+
+    private static byte[] sha256(String text) {
+        try {
+            return MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is not available", e);
+        }
     }
 }

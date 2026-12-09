@@ -46,4 +46,10 @@ class VerificationSamplerTest {
                     "the same key at the same rate must decide identically");
         }
     }
+
+    @Test
+    void nanRateSamplesNothing() {
+        // spec: P6.5 failure behaviour — a NaN rate is "not a number" and treated as off (never samples).
+        assertFalse(VerificationSampler.sample(key("aaaa"), Double.NaN));
+    }
 }
