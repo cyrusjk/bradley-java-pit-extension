@@ -401,6 +401,38 @@ class ClosureHashTest {
     }
 
     @Test
+    void inheritedJdkMethodContributesNothingAndNeverThrows() {
+        // spec: P6.2#I7 — a method inherited from a JDK supertype (Object.toString) is not declared
+        // on the project owner; resolving it must walk to the JDK and contribute nothing, never throw
+        // "method not found".
+        byte[] m = inheritedCallClass(
+                "com.example.M", "run", "com.example.M", "toString", "()Ljava/lang/String;");
+
+        String hash = compute(classes(mapOf("com.example.M", m)),
+                emptyJars(), names("com.example.M"), "com.example.M", "run", "()I");
+
+        assertEquals(hash, compute(classes(mapOf("com.example.M", m)),
+                emptyJars(), names("com.example.M"), "com.example.M", "run", "()I"),
+                "an inherited JDK method must contribute nothing and never throw");
+    }
+
+    @Test
+    void inheritedProjectMethodFoldsTheDeclaringSuperclass() {
+        // spec: P6.2#O1 — Sub inherits m() from Base without overriding it; a `this.m()` call resolves
+        // to Base.m(), so changing Base.m()'s body must re-run Sub's caller (not throw "method not found").
+        byte[] sub = inheritedSubclassCallClass("com.example.Sub", "com.example.Base", "run", "m");
+        byte[] baseBefore = constClass("com.example.Base", "m", Opcodes.ICONST_1);
+        byte[] baseAfter = constClass("com.example.Base", "m", Opcodes.ICONST_2);
+
+        String before = compute(classes(mapOf("com.example.Sub", sub, "com.example.Base", baseBefore)),
+                emptyJars(), names("com.example.Sub", "com.example.Base"), "com.example.Sub", "run", "()I");
+        String after = compute(classes(mapOf("com.example.Sub", sub, "com.example.Base", baseAfter)),
+                emptyJars(), names("com.example.Sub", "com.example.Base"), "com.example.Sub", "run", "()I");
+
+        assertNotEquals(before, after, "changing the declaring superclass's method must re-run the caller");
+    }
+
+    @Test
     void constructorBodyChangeReRunsTheCaller() {
         // spec: P6.2#O1 (constructor) — M does `new Foo()`; changing Foo's constructor body (M's
         // bytecode and the <init> reference unchanged) must re-run M, because a constructor is a
@@ -842,6 +874,44 @@ class ClosureHashTest {
         mv.visitInsn(Opcodes.IRETURN);
         mv.visitMaxs(1, 1);
         mv.visitEnd();
+    }
+
+    /** A class whose {@code methodName()I} invokes {@code calleeOwner.calleeName calleeDesc} virtually on
+     * itself (a method inherited from a JDK supertype, e.g. {@code this.toString()}), then returns 1. */
+    private static byte[] inheritedCallClass(
+            String className, String methodName, String calleeOwner, String calleeName, String calleeDesc) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, methodName, "()I", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, calleeOwner.replace('.', '/'), calleeName, calleeDesc, false);
+        mv.visitInsn(Opcodes.POP);
+        mv.visitInsn(Opcodes.ICONST_1);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(1, 1);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** A subclass of {@code superName} whose {@code methodName()I} invokes the inherited
+     * {@code calleeName()I} on itself (a non-overridden superclass method), then returns it. */
+    private static byte[] inheritedSubclassCallClass(
+            String className, String superName, String methodName, String calleeName) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                superName.replace('.', '/'), null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, methodName, "()I", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, className.replace('.', '/'), calleeName, "()I", false);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(1, 1);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
     }
 
     private static void emitStaticCall(

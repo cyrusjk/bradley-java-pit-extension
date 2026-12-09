@@ -235,7 +235,15 @@ public final class ClosureHash {
                         targets.add(clinitKey(ref.owner));
                     }
                 } else {
-                    targets.add(new MethodKey(ref.owner, ref.name, ref.desc));
+                    // Resolve where the method is actually declared: an inherited (non-overridden)
+                    // call such as Enum.name() or Object.toString() is NOT declared on ref.owner, so
+                    // a bare MethodKey(ref.owner, ...) would fail "method not found". The declaring
+                    // class may be a project supertype (fold it), or a JDK/dependency supertype
+                    // (folded — or skipped — in addContributions, not walked here).
+                    String declaringClass = findDeclaringClass(ref.owner, ref.name, ref.desc);
+                    if (declaringClass != null) {
+                        targets.add(new MethodKey(declaringClass, ref.name, ref.desc));
+                    }
                     // JLS 12.4.1: invoking a static method, or constructing (new → <init>), triggers
                     // the owner's class initialisation, so a <clinit> side effect must invalidate too —
                     // not only a field reference. Folding it for every such call is sound (the class
@@ -289,7 +297,18 @@ public final class ClosureHash {
                     }
                     return;
                 }
-                addMethod(new MethodKey(ref.owner, ref.name, ref.desc), members, content, parts);
+                String declaringClass = findDeclaringClass(ref.owner, ref.name, ref.desc);
+                if (declaringClass != null) {
+                    addMethod(new MethodKey(declaringClass, ref.name, ref.desc), members, content, parts);
+                } else {
+                    // Inherited from a non-project supertype: a JDK method (Enum.name,
+                    // Object.toString) contributes nothing (I7); a dependency base contributes its
+                    // jar hash, so an impl change in the base still invalidates.
+                    String dep = dependencySupertype(ref.owner);
+                    if (dep != null) {
+                        addDependencyJar(dep, parts);
+                    }
+                }
                 if (declaresClinit(ref.owner)
                         && (ref.opcode == Opcodes.INVOKESTATIC || "<init>".equals(ref.name))) {
                     addMethod(clinitKey(ref.owner), members, content, parts);
