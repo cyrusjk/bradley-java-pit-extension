@@ -5,8 +5,15 @@ leaf logic and demands that every surviving mutant be *killed by a new test* or 
 a reason*. This file is the second half of that obligation: the survivors that were examined and
 deliberately left un-killed, with the reason.
 
-**Current state** (last run): 473 mutants, **383 killed (81.0%)**, 25 SURVIVED, 62 NO_COVERAGE,
-3 TIMED_OUT. Test strength 93%.
+**Current state** (last run): 696 mutants, **524 killed (75.3%)**, 56 SURVIVED, 113 NO_COVERAGE,
+3 TIMED_OUT. Test strength 90%.
+
+> **Change (2026-12-09):** the baseline was regenerated after the closure-hash identity scheme
+> landed (P6.2–P6.5) and the inherited-method resolution bug was fixed — both change every mutant's
+> `h`, so the previous baseline (473 mutants, last cut at `cb6b87e`) no longer matched. The kill
+> rate fell 81% → 75% purely from ~2200 new lines of leaf code (ClosureHash, fingerprints, reuse,
+> SARIF) whose mutants were never in the old baseline; there are **no KILLED→non-KILLED regressions**.
+> The 171 new survivors (113 NO_COVERAGE, 56 SURVIVED, 3 TIMED_OUT) are untriaged — see below.
 
 > **Change (2026-12-08):** the `valueIsDefaultConst` heuristic was removed — it skipped a
 > reset-to-default field write (`count = 0`, `ref = null`) *unconditionally*, missing the killable
