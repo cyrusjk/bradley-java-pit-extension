@@ -157,9 +157,10 @@ public final class ReuseHistory implements History {
                         testClass));
             }
             return CoverageFingerprint.compute(closureHashes);
-        } catch (IllegalStateException e) {
-            // A test (or a project class its closure reaches) whose bytes cannot be read re-runs
-            // rather than crash: reuse is an optimisation, so its failure mode is slower, never wrong.
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            // A test (or a project class its closure reaches) whose bytes cannot be read, or a
+            // reference that fails to resolve, re-runs rather than crash: reuse is an optimisation,
+            // so its failure mode is slower, never wrong.
             return null;
         }
     }

@@ -5,6 +5,7 @@
 package bradley.pit.bytecode;
 
 import java.nio.charset.StandardCharsets;
+import java.lang.reflect.Array;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayDeque;
@@ -18,11 +19,13 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
+import org.pitest.reloc.asm.AnnotationVisitor;
 import org.pitest.reloc.asm.ClassReader;
 import org.pitest.reloc.asm.ClassVisitor;
 import org.pitest.reloc.asm.Handle;
 import org.pitest.reloc.asm.MethodVisitor;
 import org.pitest.reloc.asm.Opcodes;
+import org.pitest.reloc.asm.Type;
 
 /**
  * Computes a method's closure-aware content hash (P6.2): the enclosing method's canonical
@@ -141,6 +144,9 @@ public final class ClosureHash {
     /** Walks a method's reference closure and hashes it, order-independently and cycle-safely. */
     private static final class Walker {
 
+        private static final String CLINIT_NAME = "<clinit>";
+        private static final String VOID_DESC = "()V";
+
         private final Function<String, byte[]> projectClasses;
         private final Function<String, String> jarHash;
         private final Set<String> projectClassNames;
@@ -226,10 +232,18 @@ public final class ClosureHash {
             if (isProject(ref.owner)) {
                 if (isField(ref.opcode)) {
                     if (declaresClinit(ref.owner)) {
-                        targets.add(new MethodKey(ref.owner, "<clinit>", "()V"));
+                        targets.add(clinitKey(ref.owner));
                     }
                 } else {
                     targets.add(new MethodKey(ref.owner, ref.name, ref.desc));
+                    // JLS 12.4.1: invoking a static method, or constructing (new → <init>), triggers
+                    // the owner's class initialisation, so a <clinit> side effect must invalidate too —
+                    // not only a field reference. Folding it for every such call is sound (the class
+                    // is always initialised) and costs nothing when the owner declares no <clinit>.
+                    if (declaresClinit(ref.owner)
+                            && (ref.opcode == Opcodes.INVOKESTATIC || "<init>".equals(ref.name))) {
+                        targets.add(clinitKey(ref.owner));
+                    }
                     if (isVirtual(ref.opcode)) {
                         for (String type : allSubtypes(ref.owner)) {
                             if (!type.equals(ref.owner)) {
@@ -255,6 +269,7 @@ public final class ClosureHash {
             List<String> parts = new ArrayList<>();
             for (MethodKey member : scc) {
                 parts.add("S:" + infoFor(member).stream);
+                parts.add("A:" + infoFor(member).annotations);
             }
             for (MethodKey member : scc) {
                 for (Reference ref : infoFor(member).references) {
@@ -270,11 +285,15 @@ public final class ClosureHash {
             if (isProject(ref.owner)) {
                 if (isField(ref.opcode)) {
                     if (declaresClinit(ref.owner)) {
-                        addMethod(new MethodKey(ref.owner, "<clinit>", "()V"), members, content, parts);
+                        addMethod(clinitKey(ref.owner), members, content, parts);
                     }
                     return;
                 }
                 addMethod(new MethodKey(ref.owner, ref.name, ref.desc), members, content, parts);
+                if (declaresClinit(ref.owner)
+                        && (ref.opcode == Opcodes.INVOKESTATIC || "<init>".equals(ref.name))) {
+                    addMethod(clinitKey(ref.owner), members, content, parts);
+                }
                 if (isVirtual(ref.opcode)) {
                     Set<String> all = allSubtypes(ref.owner);
                     Set<String> resolved;
@@ -336,6 +355,12 @@ public final class ClosureHash {
                     .accept(
                             new ClassVisitor(Opcodes.ASM9) {
                                 @Override
+                                public AnnotationVisitor visitAnnotation(String desc, boolean visible) {
+                                    // Class-level annotations are part of a method's semantic context
+                                    // (e.g. @RunWith on a test class) and fold into every method.
+                                    return collector.annotation(desc);
+                                }
+                                @Override
                                 public MethodVisitor visitMethod(
                                         int access, String name, String desc, String signature,
                                         String[] exceptions) {
@@ -346,7 +371,8 @@ public final class ClosureHash {
                                 }
                             },
                             ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-            return new NodeInfo(stream, collector.references, collector.newTypes);
+            return new NodeInfo(stream, collector.references, collector.newTypes,
+                    collector.renderAnnotations());
         }
 
         private boolean isProject(String dottedName) {
@@ -366,10 +392,15 @@ public final class ClosureHash {
             });
         }
 
+        /** The {@code <clinit>()V} method key for {@code dottedOwner}. */
+        private static MethodKey clinitKey(String dottedOwner) {
+            return new MethodKey(dottedOwner, CLINIT_NAME, VOID_DESC);
+        }
+
         /** Whether a project owner declares a {@code <clinit>()V} (a static field's initialiser). */
         private boolean declaresClinit(String dottedOwner) {
             byte[] bytes = projectClasses.apply(dottedOwner);
-            return null != bytes && declaresMethod(bytes, "<clinit>", "()V");
+            return null != bytes && declaresMethod(bytes, CLINIT_NAME, VOID_DESC);
         }
 
         private boolean isSubtype(String dottedClass, String dottedTarget) {
@@ -599,11 +630,13 @@ public final class ClosureHash {
         private final String stream;
         private final List<Reference> references;
         private final List<String> newTypes;
+        private final String annotations;
 
-        NodeInfo(String stream, List<Reference> references, List<String> newTypes) {
+        NodeInfo(String stream, List<Reference> references, List<String> newTypes, String annotations) {
             this.stream = stream;
             this.references = references;
             this.newTypes = newTypes;
+            this.annotations = annotations;
         }
     }
 
@@ -612,9 +645,31 @@ public final class ClosureHash {
 
         private final List<Reference> references = new ArrayList<>();
         private final List<String> newTypes = new ArrayList<>();
+        private final List<String> annotations = new ArrayList<>();
 
         RefCollector() {
             super(Opcodes.ASM9);
+        }
+
+        /** A class-level annotation, folded into every method's content. */
+        AnnotationVisitor annotation(String desc) {
+            return new AnnotationCollector(annotations, "@" + desc + ".");
+        }
+
+        @Override
+        public AnnotationVisitor visitAnnotation(String desc, boolean visible) {
+            return new AnnotationCollector(annotations, "@" + desc + ".");
+        }
+
+        @Override
+        public AnnotationVisitor visitParameterAnnotation(int parameter, String desc, boolean visible) {
+            return new AnnotationCollector(annotations, "@" + desc + "[" + parameter + "].");
+        }
+
+        /** The canonical annotation content: sorted so it is order-independent. */
+        String renderAnnotations() {
+            Collections.sort(annotations);
+            return String.join("\n", annotations);
         }
 
         @Override
@@ -666,6 +721,71 @@ public final class ClosureHash {
                 default:
                     return Opcodes.INVOKEVIRTUAL; // H_INVOKEVIRTUAL (and defensively anything else)
             }
+        }
+    }
+
+    /** Collects an annotation's members into canonical {@code name=value} strings, order-independent. */
+    private static final class AnnotationCollector extends AnnotationVisitor {
+
+        private final List<String> sink;
+        private final String prefix;
+        private int index;
+
+        AnnotationCollector(List<String> sink, String prefix) {
+            super(Opcodes.ASM9);
+            this.sink = sink;
+            this.prefix = prefix;
+        }
+
+        /** A member name, or (for array elements, which arrive with a null name) a positional key. */
+        private String key(String name) {
+            if (name != null) {
+                return prefix + name;
+            }
+            String positional = prefix + index + "]";
+            index++;
+            return positional;
+        }
+
+        @Override
+        public void visit(String name, Object value) {
+            sink.add(key(name) + "=" + renderValue(value));
+        }
+
+        @Override
+        public void visitEnum(String name, String desc, String value) {
+            sink.add(key(name) + "=" + desc + "#" + value);
+        }
+
+        @Override
+        public AnnotationVisitor visitAnnotation(String name, String desc) {
+            return new AnnotationCollector(sink, key(name) + ".");
+        }
+
+        @Override
+        public AnnotationVisitor visitArray(String name) {
+            return new AnnotationCollector(sink, key(name) + "[");
+        }
+
+        private static String renderValue(Object value) {
+            if (value instanceof Type) {
+                return ((Type) value).getDescriptor();
+            }
+            if (value instanceof String) {
+                return "\"" + value + "\"";
+            }
+            if (value != null && value.getClass().isArray()) {
+                StringBuilder sb = new StringBuilder("[");
+                int length = Array.getLength(value);
+                for (int i = 0; i < length; i++) {
+                    if (i > 0) {
+                        sb.append(", ");
+                    }
+                    sb.append(renderValue(Array.get(value, i)));
+                }
+                return sb.append("]").toString();
+            }
+            return String.valueOf(value);
         }
     }
 }

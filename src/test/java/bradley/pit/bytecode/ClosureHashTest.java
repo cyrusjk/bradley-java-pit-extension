@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
+import org.pitest.reloc.asm.AnnotationVisitor;
 import org.pitest.reloc.asm.ClassWriter;
 import org.pitest.reloc.asm.Handle;
 import org.pitest.reloc.asm.MethodVisitor;
@@ -458,6 +459,38 @@ class ClosureHashTest {
         assertNotEquals(before, after, "a javax.* dependency jar change must re-run the caller");
     }
 
+    @Test
+    void annotationChangeReRunsTheMethod() {
+        // spec: P6.3#O1 — annotations (e.g. @ValueSource) live outside the method's Code attribute, so
+        // an edit to an annotation member changes no instruction stream; the fingerprint must still
+        // change, or a killing test's parameter edit is silently reused.
+        byte[] before = annotatedClass("com.example.T", "test", Opcodes.ICONST_1);
+        byte[] after = annotatedClass("com.example.T", "test", Opcodes.ICONST_2);
+
+        String beforeHash = compute(classes(mapOf("com.example.T", before)),
+                emptyJars(), names("com.example.T"), "com.example.T", "test", "()I");
+        String afterHash = compute(classes(mapOf("com.example.T", after)),
+                emptyJars(), names("com.example.T"), "com.example.T", "test", "()I");
+
+        assertNotEquals(beforeHash, afterHash, "an annotation member change must re-run the method");
+    }
+
+    @Test
+    void staticMethodCallFoldsTheOwnersClinit() {
+        // spec: P6.3#O7 — M calls Foo.answer() (static); JLS 12.4.1 initialises Foo before the call, so
+        // a change to Foo's <clinit> (a side effect, not a field the caller reads) must re-run M.
+        byte[] m = staticCallClass("com.example.M", "run", "com.example.Foo", "answer");
+        byte[] fooBefore = staticMethodAndClinitClass("com.example.Foo", "answer", Opcodes.ICONST_1);
+        byte[] fooAfter = staticMethodAndClinitClass("com.example.Foo", "answer", Opcodes.ICONST_2);
+
+        String before = compute(classes(mapOf("com.example.M", m, "com.example.Foo", fooBefore)),
+                emptyJars(), names("com.example.M", "com.example.Foo"), "com.example.M", "run", "()I");
+        String after = compute(classes(mapOf("com.example.M", m, "com.example.Foo", fooAfter)),
+                emptyJars(), names("com.example.M", "com.example.Foo"), "com.example.M", "run", "()I");
+
+        assertNotEquals(before, after, "a static method call must fold the owner's <clinit>");
+    }
+
     // ---- helpers ----
 
     private static Function<String, byte[]> classes(Map<String, byte[]> byName) {
@@ -502,6 +535,44 @@ class ClosureHashTest {
         cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
                 "java/lang/Object", null);
         emitStaticCall(cw, methodName, calleeOwner, calleeName);
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** A class whose {@code methodName()I} = {@code return 1} and carries a {@code @ValueSource(value=)}
+     * annotation on the method; the body is identical across variants — only the annotation differs. */
+    private static byte[] annotatedClass(String className, String methodName, int annotationValue) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, methodName, "()I", null, null);
+        AnnotationVisitor av = mv.visitAnnotation("Lcom/example/ValueSource;", true);
+        av.visit("value", annotationValue);
+        av.visitEnd();
+        mv.visitCode();
+        mv.visitInsn(Opcodes.ICONST_1);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(1, 1);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** A class with a static {@code methodName()I} returning a constant, plus a {@code <clinit>} that
+     * sets a static field (a side effect the method's own bytes never reference). */
+    private static byte[] staticMethodAndClinitClass(String className, String methodName, int clinitConst) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                "java/lang/Object", null);
+        cw.visitField(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "seed", "I", null, null).visitEnd();
+        MethodVisitor clinit = cw.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        clinit.visitCode();
+        clinit.visitInsn(clinitConst);
+        clinit.visitFieldInsn(Opcodes.PUTSTATIC, className.replace('.', '/'), "seed", "I");
+        clinit.visitInsn(Opcodes.RETURN);
+        clinit.visitMaxs(1, 0);
+        clinit.visitEnd();
+        emitConst(cw, methodName, Opcodes.ICONST_1);
         cw.visitEnd();
         return cw.toByteArray();
     }
