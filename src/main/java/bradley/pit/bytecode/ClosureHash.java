@@ -89,6 +89,55 @@ public final class ClosureHash {
                 .hashOf(new MethodKey(className, methodName, methodDesc));
     }
 
+    /**
+     * Computes the closure-aware content hash of a whole class: the hash of the sorted set of its
+     * methods' closure hashes. Used for the test fingerprint (P6.3), where a test class's content is
+     * every method folded with the fixtures and helpers it references. A change to any method — or
+     * to anything any method references — changes the class hash.
+     */
+    public static String computeClass(
+            Function<String, byte[]> projectClasses,
+            Function<String, String> jarHash,
+            Set<String> projectClassNames,
+            RtaPolicy rtaPolicy,
+            String className) {
+        byte[] bytes = projectClasses.apply(className);
+        if (null == bytes) {
+            throw new IllegalStateException("no class bytes for " + className);
+        }
+        List<String> methodHashes = new ArrayList<>();
+        new ClassReader(bytes)
+                .accept(
+                        new ClassVisitor(Opcodes.ASM9) {
+                            @Override
+                            public MethodVisitor visitMethod(
+                                    int access, String name, String desc, String signature,
+                                    String[] exceptions) {
+                                methodHashes.add(compute(projectClasses, jarHash, projectClassNames,
+                                        rtaPolicy, className, name, desc));
+                                return null;
+                            }
+                        },
+                        ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        Collections.sort(methodHashes);
+        return sha256(String.join("\n", methodHashes));
+    }
+
+    private static String sha256(String text) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(text.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder(digest.length * 2);
+            for (byte b : digest) {
+                hex.append(Character.forDigit((b >> 4) & 0xF, 16))
+                        .append(Character.forDigit(b & 0xF, 16));
+            }
+            return hex.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is not available", e);
+        }
+    }
+
     /** Walks a method's reference closure and hashes it, order-independently and cycle-safely. */
     private static final class Walker {
 
@@ -492,21 +541,6 @@ public final class ClosureHash {
             return dottedName.startsWith("java.")
                     || dottedName.startsWith("jdk.")
                     || dottedName.startsWith("sun.");
-        }
-
-        private static String sha256(String text) {
-            try {
-                byte[] digest = MessageDigest.getInstance("SHA-256")
-                        .digest(text.getBytes(StandardCharsets.UTF_8));
-                StringBuilder hex = new StringBuilder(digest.length * 2);
-                for (byte b : digest) {
-                    hex.append(Character.forDigit((b >> 4) & 0xF, 16))
-                            .append(Character.forDigit(b & 0xF, 16));
-                }
-                return hex.toString();
-            } catch (NoSuchAlgorithmException e) {
-                throw new IllegalStateException("SHA-256 is not available", e);
-            }
         }
     }
 

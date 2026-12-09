@@ -6,13 +6,12 @@ package bradley.pit.reuse;
 
 import bradley.pit.baseline.Baseline;
 import bradley.pit.bytecode.BytecodeKeyer;
-import bradley.pit.history.MutantResult;
 import bradley.pit.identity.DefaultMutantIdentity;
 import bradley.pit.identity.MutantKey;
 import bradley.pit.run.ClassPathIndex;
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.io.Reader;
+import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
@@ -27,31 +26,38 @@ import org.pitest.plugin.Feature;
 
 /**
  * The SPI factory for {@link ReuseHistory}: wires the shared keyer to the C3 identity, reads the
- * prior snapshot from the SPI's {@code Reader}, and hands the engine the SPI's {@code WriterFactory}
- * for the read-modify-write. A missing or malformed prior degrades to "reuse nothing" — reuse is an
- * optimisation, so its failure mode is slower, never wrong.
+ * prior snapshot (mutants and per-class coverage fingerprints) from the SPI's {@code Reader}, and
+ * hands the engine the SPI's {@code WriterFactory} for the read-modify-write. A missing or malformed
+ * prior degrades to "reuse nothing" — reuse is an optimisation, so its failure mode is slower, never
+ * wrong.
  */
 public final class ReuseHistoryFactory implements HistoryFactory {
 
     @Override
     public History makeHistory(HistoryParams params, WriterFactory output, Optional<Reader> input) {
+        Collection<String> classPathElements = params.data().getClassPathElements();
+        // The production closure walks the mutation targets; the test closure (P6.3) walks every
+        // directory classpath element (test classes + fixtures + production) with jars as leaves.
         ClassPathIndex index = ClassPathIndex.of(
                 params.data().getMutationClassPaths().code().stream()
                         .map(ClassName::asJavaName)
                         .collect(Collectors.toList()),
-                params.data().getClassPathElements());
+                classPathElements);
+        ClassPathIndex testIndex =
+                ClassPathIndex.of(ClassPathIndex.directoryClassNames(classPathElements), classPathElements);
         Function<MutationDetails, MutantKey> keyer =
                 new BytecodeKeyer(index, new DefaultMutantIdentity());
-        Map<MutantKey, MutantResult> prior = input.map(ReuseHistoryFactory::readPrior).orElseGet(Map::of);
-        return new ReuseHistory(keyer, new ReuseDecider(), prior, output.create());
+        Baseline prior = input.map(ReuseHistoryFactory::readPrior).orElse(Baseline.of(Map.of()));
+        return new ReuseHistory(
+                keyer, new ReuseDecider(), prior.results(), prior.fingerprints(), testIndex, output.create());
     }
 
-    private static Map<MutantKey, MutantResult> readPrior(Reader reader) {
+    private static Baseline readPrior(Reader reader) {
         try {
-            return Baseline.load(reader).results();
+            return Baseline.load(reader);
         } catch (IOException e) {
             // A malformed prior means "reuse nothing", never a crashed run.
-            return Map.of();
+            return Baseline.of(Map.of());
         }
     }
 

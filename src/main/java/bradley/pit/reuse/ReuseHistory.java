@@ -5,21 +5,27 @@
 package bradley.pit.reuse;
 
 import bradley.pit.baseline.Baseline;
+import bradley.pit.bytecode.ClosureHash;
 import bradley.pit.collect.ResultCollector;
 import bradley.pit.history.MutantResult;
 import bradley.pit.history.MutantStatus;
 import bradley.pit.identity.MutantKey;
+import bradley.pit.run.ClassPathIndex;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import org.pitest.classinfo.ClassName;
 import org.pitest.coverage.CoverageDatabase;
+import org.pitest.coverage.TestInfo;
 import org.pitest.mutationtest.DetectionStatus;
 import org.pitest.mutationtest.History;
 import org.pitest.mutationtest.MutationResult;
@@ -27,28 +33,36 @@ import org.pitest.mutationtest.MutationStatusTestPair;
 import org.pitest.mutationtest.engine.MutationDetails;
 
 /**
- * The reuse engine: reads the prior run's mutant→result map, reuses a mutant's verdict when its
- * key is unchanged, and writes this run's map back through the SPI's writer. Read-modify-write —
- * the SPI's overwrite carries the single retained snapshot forward; the longitudinal retention
- * knob (prune-to-N) is layered on later. Reuse is conservative: any doubt re-runs
- * (see {@link ReuseDecider}).
+ * The reuse engine: reads the prior run's mutant→result map and per-class coverage fingerprints,
+ * reuses a mutant's verdict when its key is unchanged and its class's covering tests are unchanged
+ * (P6.3), and writes this run's map back through the SPI's writer. Read-modify-write. Reuse is
+ * conservative: any doubt re-runs (see {@link ReuseDecider}).
  */
 public final class ReuseHistory implements History {
 
     private final Function<MutationDetails, MutantKey> keyer;
     private final ReuseDecider decider;
     private final Map<MutantKey, MutantResult> prior;
+    private final Map<String, String> priorFingerprints;
+    private final ClassPathIndex testIndex;
     private final Map<MutantKey, MutantResult> current = new LinkedHashMap<>();
+    private final Map<String, String> currentFingerprints = new HashMap<>();
     private final PrintWriter output;
+
+    private CoverageDatabase coverageData;
 
     ReuseHistory(
             Function<MutationDetails, MutantKey> keyer,
             ReuseDecider decider,
             Map<MutantKey, MutantResult> prior,
+            Map<String, String> priorFingerprints,
+            ClassPathIndex testIndex,
             PrintWriter output) {
         this.keyer = keyer;
         this.decider = decider;
         this.prior = prior;
+        this.priorFingerprints = priorFingerprints;
+        this.testIndex = testIndex;
         this.output = output;
     }
 
@@ -59,7 +73,8 @@ public final class ReuseHistory implements History {
 
     @Override
     public void processCoverage(CoverageDatabase coverageData) {
-        // Coverage-unchanged check is P6.3; P6.1 reuses on the key alone.
+        // Capture the coverage database; per-class fingerprints are computed lazily in analyse.
+        this.coverageData = coverageData;
     }
 
     @Override
@@ -67,7 +82,11 @@ public final class ReuseHistory implements History {
         List<MutationResult> results = new ArrayList<>(mutants.size());
         for (MutationDetails mutant : mutants) {
             MutantKey key = keyer.apply(mutant);
-            Optional<MutantResult> reused = decider.decide(prior.get(key));
+            String className = mutant.getId().getLocation().getClassName().asJavaName();
+            String priorFingerprint = priorFingerprints.get(className);
+            String currentFingerprint = currentFingerprintOf(className);
+            Optional<MutantResult> reused =
+                    decider.decide(prior.get(key), priorFingerprint, currentFingerprint);
             if (reused.isPresent()) {
                 // Record here as well as in recordResult: idempotent, but complete even if PIT's
                 // interceptor does not route a reused result back through recordResult.
@@ -93,7 +112,7 @@ public final class ReuseHistory implements History {
     @Override
     public void close() {
         try {
-            Baseline.of(current).write(output);
+            Baseline.of(current, nonNullFingerprints()).write(output);
             output.flush();
             if (output.checkError()) {
                 throw new IOException("print writer reported an error");
@@ -103,7 +122,60 @@ public final class ReuseHistory implements History {
         }
     }
 
-    /** The reused verdict as a PIT status pair; only the two reusable statuses are reachable. */
+    /** The class's coverage fingerprint for this run, computed once and cached (null when absent). */
+    private String currentFingerprintOf(String className) {
+        if (currentFingerprints.containsKey(className)) {
+            return currentFingerprints.get(className);
+        }
+        String fingerprint = computeFingerprint(className);
+        currentFingerprints.put(className, fingerprint);
+        return fingerprint;
+    }
+
+    /**
+     * The fingerprint of the tests covering {@code className}: the coverage hash over the covering
+     * tests' closure hashes. Null when the class has no coverage (or the data is unavailable), so the
+     * decider re-runs — a survivor with no covering test cannot be trusted.
+     */
+    private String computeFingerprint(String className) {
+        if (coverageData == null) {
+            return null;
+        }
+        try {
+            Collection<TestInfo> tests = coverageData.getTestsForClass(ClassName.fromString(className));
+            if (tests.isEmpty()) {
+                return null;
+            }
+            List<String> closureHashes = new ArrayList<>();
+            for (TestInfo test : tests) {
+                String testClass = TestInfo.toDefiningClassName().apply(test).asJavaName();
+                closureHashes.add(ClosureHash.computeClass(
+                        testIndex.projectClasses(),
+                        testIndex.jarHash(),
+                        testIndex.projectClassNames(),
+                        testIndex.rtaPolicy(),
+                        testClass));
+            }
+            return CoverageFingerprint.compute(closureHashes);
+        } catch (IllegalStateException e) {
+            // A test (or a project class its closure reaches) whose bytes cannot be read re-runs
+            // rather than crash: reuse is an optimisation, so its failure mode is slower, never wrong.
+            return null;
+        }
+    }
+
+    /** The fingerprints to persist, dropping the null (no-coverage) placeholders. */
+    private Map<String, String> nonNullFingerprints() {
+        Map<String, String> stored = new LinkedHashMap<>();
+        for (Map.Entry<String, String> entry : currentFingerprints.entrySet()) {
+            if (entry.getValue() != null) {
+                stored.put(entry.getKey(), entry.getValue());
+            }
+        }
+        return stored;
+    }
+
+    /** The reused verdict as a PIT status pair; only the reusable statuses are reachable. */
     private static MutationStatusTestPair statusPair(MutantResult reused) {
         DetectionStatus status;
         switch (reused.status()) {
@@ -112,6 +184,9 @@ public final class ReuseHistory implements History {
                 break;
             case TIMED_OUT:
                 status = DetectionStatus.TIMED_OUT;
+                break;
+            case SURVIVED:
+                status = DetectionStatus.SURVIVED;
                 break;
             default:
                 throw new IllegalArgumentException("not reusable: " + reused.status());

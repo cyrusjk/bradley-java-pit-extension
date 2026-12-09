@@ -82,6 +82,30 @@ public final class ClassPathIndex {
         return rtaPolicy;
     }
 
+    /**
+     * The dotted names of every {@code .class} under the classpath's directory elements. This is the
+     * "project" set for the test-facing closure (P6.3): every directory class — test, fixture and
+     * main alike — is walked at method granularity, and only jar classes are hashed as leaves.
+     */
+    public static List<String> directoryClassNames(Collection<String> classPathElements) {
+        List<String> names = new ArrayList<>();
+        for (String element : classPathElements) {
+            Path dir = Path.of(element);
+            if (!Files.isDirectory(dir)) {
+                continue;
+            }
+            try (var files = Files.walk(dir)) {
+                files.filter(p -> p.toString().endsWith(CLASS_SUFFIX))
+                        .forEach(p -> names.add(dir.relativize(p).toString()
+                                .substring(0, dir.relativize(p).toString().length() - CLASS_SUFFIX.length())
+                                .replace('/', '.')));
+            } catch (IOException ignored) {
+                // an unreadable directory contributes nothing
+            }
+        }
+        return names;
+    }
+
     /** A lazily-populated map from a non-project class name to its container's content hash. */
     private static Function<String, String> jarHash(Collection<String> classPathElements) {
         List<Path> jars = new ArrayList<>();
