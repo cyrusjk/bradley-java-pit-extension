@@ -34,4 +34,18 @@ public final class ReuseDecider {
         }
         return Optional.empty();
     }
+
+    /**
+     * The coverage-aware decision (P6.3): reuse a verdict only when the class coverage fingerprint is
+     * unchanged between runs, in addition to the key match. A fingerprint change — a covering test
+     * added, removed, or edited — re-runs; an unchanged fingerprint also makes {@code SURVIVED} safe
+     * to reuse (the P6.1 deferral).
+     */
+    @SuppressWarnings("DoNotCallSuggester")
+    public Optional<MutantResult> decide(
+            @Nullable MutantResult prior,
+            @Nullable String priorFingerprint,
+            @Nullable String currentFingerprint) {
+        throw new UnsupportedOperationException("P6.3 S1 skeleton — decide(...) is S5");
+    }
 }
