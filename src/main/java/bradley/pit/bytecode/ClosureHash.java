@@ -4,7 +4,24 @@
  */
 package bradley.pit.bytecode;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
+import org.pitest.reloc.asm.ClassReader;
+import org.pitest.reloc.asm.ClassVisitor;
+import org.pitest.reloc.asm.MethodVisitor;
+import org.pitest.reloc.asm.Opcodes;
 
 /**
  * Computes a method's closure-aware content hash (P6.2): the enclosing method's canonical
@@ -15,11 +32,18 @@ import java.util.function.Function;
  * <p>The walk is bounded. Project classes are resolved through {@code projectClasses} and walked at
  * method granularity (recursively, so a transitive callee change propagates). Dependency classes are
  * resolved through {@code jarHash} and contribute their jar's content hash as a leaf — the walk does
- * not recurse into a jar's own transitive dependencies.
+ * not recurse into a jar's own transitive dependencies. Virtual dispatch is resolved with Rapid Type
+ * Analysis: a call folds in every subtype that is instantiated (a {@code new} appears in walked
+ * project code). Cycles are collapsed into strongly-connected components so any member's change
+ * invalidates every member symmetrically, and the result is order-independent.
  */
 public final class ClosureHash {
 
     private ClosureHash() {}
+
+    private static String toDotted(String internal) {
+        return internal.replace('/', '.');
+    }
 
     /**
      * Computes the closure-aware content hash of a method.
@@ -33,13 +57,401 @@ public final class ClosureHash {
      * @param methodDesc the method's descriptor
      * @return the closure-aware content hash of the method
      */
-    @SuppressWarnings("DoNotCallSuggester") // S1 skeleton: the throw is replaced by S5
     public static String compute(
             Function<String, byte[]> projectClasses,
             Function<String, String> jarHash,
             String className,
             String methodName,
             String methodDesc) {
-        throw new UnsupportedOperationException("P6.2 S1 skeleton — compute() is S5");
+        return new Walker(projectClasses, jarHash).hashOf(new MethodKey(className, methodName, methodDesc));
+    }
+
+    /** Walks a method's reference closure and hashes it, order-independently and cycle-safely. */
+    private static final class Walker {
+
+        private final Function<String, byte[]> projectClasses;
+        private final Function<String, String> jarHash;
+
+        private final Map<MethodKey, NodeInfo> info = new HashMap<>();
+        private final Set<MethodKey> nodes = new HashSet<>();
+        private final Set<String> instantiatedTypes = new HashSet<>();
+        private final Map<MethodKey, Set<MethodKey>> edges = new HashMap<>();
+
+        // Tarjan state, reset per hashOf() call.
+        private int index;
+        private final Deque<MethodKey> stack = new ArrayDeque<>();
+        private final Map<MethodKey, Integer> indexOf = new HashMap<>();
+        private final Map<MethodKey, Integer> lowlink = new HashMap<>();
+        private final Map<MethodKey, Boolean> onStack = new HashMap<>();
+        private final List<List<MethodKey>> sccs = new ArrayList<>();
+
+        Walker(Function<String, byte[]> projectClasses, Function<String, String> jarHash) {
+            this.projectClasses = projectClasses;
+            this.jarHash = jarHash;
+        }
+
+        String hashOf(MethodKey root) {
+            buildGraph(root);
+            strongConnectAll();
+            Map<MethodKey, String> content = new HashMap<>();
+            for (List<MethodKey> scc : sccs) {
+                String sccContent = contentOf(scc, content);
+                for (MethodKey member : scc) {
+                    content.put(member, sccContent);
+                }
+            }
+            return content.get(root);
+        }
+
+        /**
+         * Discovers every reachable project method and every {@code new}-ed type, iterating to a
+         * fixpoint so a type instantiated in a late-discovered method still informs earlier virtual
+         * calls. Edges (and therefore the {@code new}-type set) only grow, so this terminates.
+         */
+        private void buildGraph(MethodKey root) {
+            nodes.add(root);
+            boolean changed = true;
+            while (changed) {
+                changed = false;
+                Deque<MethodKey> worklist = new ArrayDeque<>(nodes);
+                Set<MethodKey> seen = new HashSet<>();
+                while (!worklist.isEmpty()) {
+                    MethodKey key = worklist.pop();
+                    if (!seen.add(key)) {
+                        continue;
+                    }
+                    NodeInfo node = infoFor(key);
+                    for (String type : node.newTypes) {
+                        if (instantiatedTypes.add(type)) {
+                            changed = true;
+                        }
+                    }
+                    for (Reference ref : node.references) {
+                        for (MethodKey target : projectTargets(ref)) {
+                            if (nodes.add(target)) {
+                                changed = true;
+                                worklist.add(target);
+                            }
+                            edges.computeIfAbsent(key, k -> new HashSet<>()).add(target);
+                        }
+                    }
+                }
+            }
+        }
+
+        /** The declared target plus, for virtual calls, every instantiated subtype's method. */
+        private List<MethodKey> projectTargets(Reference ref) {
+            List<MethodKey> targets = new ArrayList<>();
+            if (isProject(ref.owner)) {
+                targets.add(new MethodKey(ref.owner, ref.name, ref.desc));
+                if (isVirtual(ref.opcode)) {
+                    for (String type : instantiatedTypes) {
+                        if (!type.equals(ref.owner) && isSubtype(type, ref.owner)) {
+                            String declaring = findDeclaringClass(type, ref.name, ref.desc);
+                            if (declaring != null) {
+                                targets.add(new MethodKey(declaring, ref.name, ref.desc));
+                            }
+                        }
+                    }
+                }
+            }
+            return targets;
+        }
+
+        /**
+         * Hashes one strongly-connected component: its members' streams plus every reference that
+         * leaves the component. Members of the same cycle therefore share one content hash, so a
+         * change to any member invalidates every member (and their callers) symmetrically.
+         */
+        private String contentOf(List<MethodKey> scc, Map<MethodKey, String> content) {
+            Set<MethodKey> members = new HashSet<>(scc);
+            List<String> parts = new ArrayList<>();
+            for (MethodKey member : scc) {
+                parts.add("S:" + infoFor(member).stream);
+            }
+            for (MethodKey member : scc) {
+                for (Reference ref : infoFor(member).references) {
+                    addContributions(ref, members, content, parts);
+                }
+            }
+            Collections.sort(parts);
+            return sha256(String.join("\n", parts));
+        }
+
+        private void addContributions(
+                Reference ref, Set<MethodKey> members, Map<MethodKey, String> content, List<String> parts) {
+            if (isProject(ref.owner)) {
+                addMethod(new MethodKey(ref.owner, ref.name, ref.desc), members, content, parts);
+                if (isVirtual(ref.opcode)) {
+                    for (String type : instantiatedTypes) {
+                        if (!type.equals(ref.owner) && isSubtype(type, ref.owner)) {
+                            String declaring = findDeclaringClass(type, ref.name, ref.desc);
+                            if (declaring != null) {
+                                addMethod(new MethodKey(declaring, ref.name, ref.desc), members, content, parts);
+                            }
+                        }
+                    }
+                }
+            } else {
+                String jar = jarHash.apply(ref.owner);
+                if (null == jar) {
+                    throw new IllegalStateException("no class bytes for " + ref.owner);
+                }
+                parts.add("J:" + jar);
+            }
+        }
+
+        private void addMethod(
+                MethodKey target, Set<MethodKey> members, Map<MethodKey, String> content, List<String> parts) {
+            if (members.contains(target)) {
+                return; // internal edge: the member's own stream already carries this content
+            }
+            parts.add("M:" + content.get(target));
+        }
+
+        private NodeInfo infoFor(MethodKey key) {
+            return info.computeIfAbsent(key, this::extract);
+        }
+
+        private NodeInfo extract(MethodKey key) {
+            byte[] bytes = projectClasses.apply(key.className);
+            if (null == bytes) {
+                throw new IllegalStateException("no class bytes for " + key.className);
+            }
+            String stream = InstructionStream.extract(bytes, key.methodName, key.methodDesc);
+            RefCollector collector = new RefCollector();
+            new ClassReader(bytes)
+                    .accept(
+                            new ClassVisitor(Opcodes.ASM9) {
+                                @Override
+                                public MethodVisitor visitMethod(
+                                        int access, String name, String desc, String signature,
+                                        String[] exceptions) {
+                                    if (name.equals(key.methodName) && desc.equals(key.methodDesc)) {
+                                        return collector;
+                                    }
+                                    return null;
+                                }
+                            },
+                            ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            return new NodeInfo(stream, collector.references, collector.newTypes);
+        }
+
+        private boolean isProject(String dottedName) {
+            return null != projectClasses.apply(dottedName);
+        }
+
+        private boolean isSubtype(String dottedClass, String dottedTarget) {
+            if (dottedClass.equals(dottedTarget)) {
+                return true;
+            }
+            byte[] bytes = projectClasses.apply(dottedClass);
+            if (null == bytes) {
+                return false;
+            }
+            ClassReader reader = new ClassReader(bytes);
+            String superName = reader.getSuperName();
+            if (superName != null
+                    && !"java/lang/Object".equals(superName)
+                    && isSubtype(toDotted(superName), dottedTarget)) {
+                return true;
+            }
+            for (String itf : reader.getInterfaces()) {
+                if (isSubtype(toDotted(itf), dottedTarget)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /** The dotted class that declares {@code name}{@code desc} walking up from {@code dottedClass}. */
+        private String findDeclaringClass(String dottedClass, String name, String desc) {
+            byte[] bytes = projectClasses.apply(dottedClass);
+            if (null == bytes) {
+                return null;
+            }
+            if (declaresMethod(bytes, name, desc)) {
+                return dottedClass;
+            }
+            ClassReader reader = new ClassReader(bytes);
+            String superName = reader.getSuperName();
+            if (superName != null && !"java/lang/Object".equals(superName)) {
+                String found = findDeclaringClass(toDotted(superName), name, desc);
+                if (found != null) {
+                    return found;
+                }
+            }
+            for (String itf : reader.getInterfaces()) {
+                String found = findDeclaringClass(toDotted(itf), name, desc);
+                if (found != null) {
+                    return found;
+                }
+            }
+            return null;
+        }
+
+        private static boolean declaresMethod(byte[] bytes, String name, String desc) {
+            boolean[] found = {false};
+            new ClassReader(bytes)
+                    .accept(
+                            new ClassVisitor(Opcodes.ASM9) {
+                                @Override
+                                public MethodVisitor visitMethod(
+                                        int access, String n, String d, String signature,
+                                        String[] exceptions) {
+                                    if (n.equals(name) && d.equals(desc)) {
+                                        found[0] = true;
+                                    }
+                                    return null;
+                                }
+                            },
+                            ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            return found[0];
+        }
+
+        // Tarjan's algorithm. SCCs are emitted dependencies-first (reverse topological order of the
+        // condensation), so a reference's target content is always already computed.
+        private void strongConnectAll() {
+            for (MethodKey key : nodes) {
+                if (!indexOf.containsKey(key)) {
+                    strongConnect(key);
+                }
+            }
+        }
+
+        private void strongConnect(MethodKey key) {
+            indexOf.put(key, index);
+            lowlink.put(key, index);
+            index++;
+            stack.push(key);
+            onStack.put(key, true);
+            Set<MethodKey> targets = edges.getOrDefault(key, Collections.emptySet());
+            for (MethodKey target : targets) {
+                if (!indexOf.containsKey(target)) {
+                    strongConnect(target);
+                    lowlink.put(key, Math.min(lowlink.get(key), lowlink.get(target)));
+                } else if (onStack.get(target)) {
+                    lowlink.put(key, Math.min(lowlink.get(key), indexOf.get(target)));
+                }
+            }
+            if (lowlink.get(key).intValue() == indexOf.get(key).intValue()) {
+                List<MethodKey> scc = new ArrayList<>();
+                MethodKey member;
+                do {
+                    member = stack.pop();
+                    onStack.put(member, false);
+                    scc.add(member);
+                } while (!member.equals(key));
+                sccs.add(scc);
+            }
+        }
+
+        private static boolean isVirtual(int opcode) {
+            return opcode == Opcodes.INVOKEVIRTUAL || opcode == Opcodes.INVOKEINTERFACE;
+        }
+
+        private static String sha256(String text) {
+            try {
+                byte[] digest = MessageDigest.getInstance("SHA-256")
+                        .digest(text.getBytes(StandardCharsets.UTF_8));
+                StringBuilder hex = new StringBuilder(digest.length * 2);
+                for (byte b : digest) {
+                    hex.append(Character.forDigit((b >> 4) & 0xF, 16))
+                            .append(Character.forDigit(b & 0xF, 16));
+                }
+                return hex.toString();
+            } catch (NoSuchAlgorithmException e) {
+                throw new IllegalStateException("SHA-256 is not available", e);
+            }
+        }
+    }
+
+    /** A method's identity: dotted class name, method name and descriptor. */
+    private static final class MethodKey {
+
+        private final String className;
+        private final String methodName;
+        private final String methodDesc;
+
+        MethodKey(String className, String methodName, String methodDesc) {
+            this.className = className;
+            this.methodName = methodName;
+            this.methodDesc = methodDesc;
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            if (this == other) {
+                return true;
+            }
+            if (!(other instanceof MethodKey)) {
+                return false;
+            }
+            MethodKey that = (MethodKey) other;
+            return className.equals(that.className)
+                    && methodName.equals(that.methodName)
+                    && methodDesc.equals(that.methodDesc);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(className, methodName, methodDesc);
+        }
+    }
+
+    /** A method-call reference site: opcode and the (dotted) owner, name and descriptor. */
+    private static final class Reference {
+
+        private final int opcode;
+        private final String owner;
+        private final String name;
+        private final String desc;
+
+        Reference(int opcode, String owner, String name, String desc) {
+            this.opcode = opcode;
+            this.owner = owner;
+            this.name = name;
+            this.desc = desc;
+        }
+    }
+
+    /** A method's instruction stream plus its raw references and {@code new}-ed types. */
+    private static final class NodeInfo {
+
+        private final String stream;
+        private final List<Reference> references;
+        private final List<String> newTypes;
+
+        NodeInfo(String stream, List<Reference> references, List<String> newTypes) {
+            this.stream = stream;
+            this.references = references;
+            this.newTypes = newTypes;
+        }
+    }
+
+    /** Collects a method's call sites and {@code new} sites from its bytecode. */
+    private static final class RefCollector extends MethodVisitor {
+
+        private final List<Reference> references = new ArrayList<>();
+        private final List<String> newTypes = new ArrayList<>();
+
+        RefCollector() {
+            super(Opcodes.ASM9);
+        }
+
+        @Override
+        public void visitMethodInsn(int opcode, String owner, String name, String desc, boolean itf) {
+            // Constructors mark instantiation (via the NEW site), not a transitive callee to walk.
+            if (!"<init>".equals(name)) {
+                references.add(new Reference(opcode, toDotted(owner), name, desc));
+            }
+        }
+
+        @Override
+        public void visitTypeInsn(int opcode, String type) {
+            if (opcode == Opcodes.NEW) {
+                newTypes.add(toDotted(type));
+            }
+        }
     }
 }
