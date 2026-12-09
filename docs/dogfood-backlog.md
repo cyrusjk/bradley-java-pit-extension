@@ -5,16 +5,18 @@ leaf logic and demands that every surviving mutant be *killed by a new test* or 
 a reason*. This file is the second half of that obligation: the survivors that were examined and
 deliberately left un-killed, with the reason.
 
-**Current state** (last run): 696 mutants, **607 killed (87.2%)**, 40 SURVIVED, 46 NO_COVERAGE,
+**Current state** (last run): 696 mutants, **610 killed (87.6%)**, 37 SURVIVED, 46 NO_COVERAGE,
 3 TIMED_OUT. Test strength 94%.
 
-> **Triage (2026-12-09):** 83 survivors were killed by 34 new tests, lifting the kill rate
-> 75.3% → 87.2%. The new tests cover the untested leaf packages (ClassPathIndex, JarClassByteSource,
+> **Triage (2026-12-09):** 86 survivors were killed by 35 new tests, lifting the kill rate
+> 75.3% → 87.6%. The new tests cover the untested leaf packages (ClassPathIndex, JarClassByteSource,
 > SARIF `encodeUri`, `DeltaLog.write`/`removedLine`, the `HistoryStore` parse error paths, `Baseline`
 > fingerprint round-trip) plus genuine defects — RTA glob escaping, `RunDelta.rebaseline`
 > new-vs-removed, the instruction-stream `switch` visitors, the deep-subtype (superclass- and
-> interface-chain) closure-hash walks, and the interface-declared-method resolution
-> (`findDeclaringClass`). No production code changed beyond the closure-hash fix below; the
+> interface-chain) closure-hash walks, the interface-declared-method resolution
+> (`findDeclaringClass`), and the SCC sharing invariant (`strongConnect`: a 3-cycle equality test
+> pins the "mutually-recursive methods share one hash" guarantee — the `lowlink` swaps and the DFS
+> `index++` write all break it). No production code changed beyond the closure-hash fix below; the
 > survivors that remain are classified below.
 >
 > The two sort tie-break mutants (`RatchetGate` hash tie-break, `Baseline` delta tie-break) are
@@ -109,16 +111,17 @@ bug.
 | `CollectorListenerFactory.description:85` | `SCREENING_EMPTY` | the SPI description string is display-only; empty is unobservable |
 | `ClosureHash.computeClass:107` | `SCREENING_EMPTY` | private delegator; `compute()` (which asserts relative hash stability, not the absolute value) reaches it |
 
-### Closure-hash internals — asymmetric branches of private helpers
+### Closure-hash `sha256` encoding — equivalent under the contract
 
-The public `compute()` surface is extensively tested; these survivors are the *specific* asymmetric
-branches that no fixture reaches. The mutant's effect is a wrong *hash*, which a relative-stability
-test cannot observe because the mutated hash is still deterministic.
+The mutation corrupts the hex encoding of the digest (a removed chained append truncates to the high
+nibbles; a swapped `forDigit` radix emits NUL bytes). But the contract only promises *relative*
+stability — "a changed callee changes the key" — which SHA-256's avalanche preserves: the corrupted
+output is still deterministic and injective on the contract's inputs. Observing it would require
+asserting the hash's non-contractual *format* (64 hex chars), pinning an implementation detail.
 
 | Site | Operator | Reason |
 |---|---|---|
-| `ClosureHash.strongConnect:558,560` | `SWAP_PARAMS` | swaps `Map.put` key/value in the Tarjan bookkeeping; the SCC grouping the tests exercise is invariant to it |
-| `ClosureHash$Walker.sha256:135,136` | `REMOVE_CHAINED_CALL`, `SWAP_PARAMS` | the hex `Character.forDigit` nibble loop; relative-hash assertions hold whether the digits are swapped |
+| `ClosureHash$Walker.sha256:135,136` | `REMOVE_CHAINED_CALL`, `SWAP_PARAMS` | the hex `Character.forDigit` nibble loop; corruption stays deterministic and injective, so every relative assertion (the whole contract) still holds |
 
 ### Closure-hash visitor callbacks — no fixture reaches them
 
@@ -136,7 +139,7 @@ exercised only through `compute()`, which no current fixture drives down these s
 | Site | Operator | Reason |
 |---|---|---|
 | `CollectorListenerFactory$1.<init>:44` | `FIELD_WRITES`, `FIELD_WRITES_STRICT` | synthetic lambda-capture fields (`this$0`, `val$collector`, `val$reportDir`) — asserting on compiler-generated capture assignment carries no signal |
-| `ClosureHash$Walker` / `$NodeInfo` / `$RefCollector` synthetic captures (`:114`, `:375`, `:756`) and `strongConnect`/`AnnotationCollector` loop-index writes (`:551`, `:765`) | `FIELD_WRITES`, `FIELD_WRITES_STRICT` | synthetic inner-class capture fields and loop-index resets; no signal in asserting the compiler's own assignments |
+| `ClosureHash$Walker` / `$NodeInfo` / `$RefCollector` synthetic captures (`:114`, `:375`, `:756`) and the `AnnotationCollector` loop-index write (`:765`) | `FIELD_WRITES`, `FIELD_WRITES_STRICT` | synthetic inner-class capture fields and a loop-index reset; no signal in asserting the compiler's own assignments |
 
 ### Collector/report SPI glue — needs a full PIT run to reach
 

@@ -156,6 +156,28 @@ class ClosureHashTest {
     }
 
     @Test
+    void cycleMembersShareOneContentHash() {
+        // spec: P6.2#O7 — A.a() -> B.b() -> C.c() -> A.a() is one strongly-connected component, so all
+        // three share ONE content hash. A broken lowlink update (the tree-edge update at B or the
+        // back-edge update at C) would split the cycle into separate SCCs and give them different
+        // hashes — a real defect, not merely a cosmetic one, because the contract guarantees that
+        // mutually-recursive methods share one hash so a change invalidates every member.
+        byte[] a = staticCallClass("com.example.A", "a", "com.example.B", "b");
+        byte[] b = staticCallClass("com.example.B", "b", "com.example.C", "c");
+        byte[] c = staticCallClass("com.example.C", "c", "com.example.A", "a");
+        Function<String, byte[]> classes =
+                classes(mapOf("com.example.A", a, "com.example.B", b, "com.example.C", c));
+        Set<String> classNames = names("com.example.A", "com.example.B", "com.example.C");
+
+        String hashA = compute(classes, emptyJars(), classNames, "com.example.A", "a", "()I");
+        String hashB = compute(classes, emptyJars(), classNames, "com.example.B", "b", "()I");
+        String hashC = compute(classes, emptyJars(), classNames, "com.example.C", "c", "()I");
+
+        assertEquals(hashA, hashB, "mutually-recursive methods share one content hash");
+        assertEquals(hashA, hashC, "every member of the cycle shares the same content hash");
+    }
+
+    @Test
     void chaDefaultFoldsUninstantiatedSubtype() {
         // spec: P6.2#O8 — M calls list.sort() on a List (CHA default); only ArrayListImpl is
         // instantiated; changing the uninstantiated LinkedListImpl.sort() body must re-run M, because
