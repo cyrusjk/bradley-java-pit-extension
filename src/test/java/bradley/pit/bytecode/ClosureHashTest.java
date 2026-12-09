@@ -433,6 +433,24 @@ class ClosureHashTest {
     }
 
     @Test
+    void inheritedInterfaceMethodFoldsTheDeclaringInterface() {
+        // spec: P6.2#O1 — Impl implements I and inherits m() (a default method) without overriding
+        // it; a `this.m()` call resolves to I.m(), so changing I.m()'s body must re-run the caller
+        // (not throw "method not found"). The declaring class is reached through the interface walk,
+        // not the superclass walk — the superclass is Object and Impl declares no m() itself.
+        byte[] impl = interfaceImplCallClass("com.example.Impl", "com.example.I", "run", "m");
+        byte[] ifaceBefore = defaultMethodInterfaceClass("com.example.I", "m", Opcodes.ICONST_1);
+        byte[] ifaceAfter = defaultMethodInterfaceClass("com.example.I", "m", Opcodes.ICONST_2);
+
+        String before = compute(classes(mapOf("com.example.Impl", impl, "com.example.I", ifaceBefore)),
+                emptyJars(), names("com.example.Impl", "com.example.I"), "com.example.Impl", "run", "()I");
+        String after = compute(classes(mapOf("com.example.Impl", impl, "com.example.I", ifaceAfter)),
+                emptyJars(), names("com.example.Impl", "com.example.I"), "com.example.Impl", "run", "()I");
+
+        assertNotEquals(before, after, "changing the declaring interface's default method must re-run the caller");
+    }
+
+    @Test
     void constructorBodyChangeReRunsTheCaller() {
         // spec: P6.2#O1 (constructor) — M does `new Foo()`; changing Foo's constructor body (M's
         // bytecode and the <init> reference unchanged) must re-run M, because a constructor is a
@@ -998,5 +1016,39 @@ class ClosureHashTest {
         mv.visitInsn(Opcodes.IRETURN);
         mv.visitMaxs(1, 1);
         mv.visitEnd();
+    }
+
+    /** An implementor of {@code interfaceName} whose {@code methodName()I} invokes the inherited
+     * {@code calleeName()I} on itself (a non-overridden interface default method), then returns it.
+     * The class declares no {@code calleeName}, so resolution must walk up through the interface. */
+    private static byte[] interfaceImplCallClass(
+            String className, String interfaceName, String methodName, String calleeName) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                "java/lang/Object", new String[] { interfaceName.replace('.', '/') });
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, methodName, "()I", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, className.replace('.', '/'), calleeName, "()I", false);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(1, 1);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** An interface declaring a concrete (default) {@code methodName()I} returning {@code opcode}. */
+    private static byte[] defaultMethodInterfaceClass(String className, String methodName, int opcode) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT | Opcodes.ACC_INTERFACE,
+                className.replace('.', '/'), null, "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, methodName, "()I", null, null);
+        mv.visitCode();
+        mv.visitInsn(opcode);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(1, 1);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
     }
 }

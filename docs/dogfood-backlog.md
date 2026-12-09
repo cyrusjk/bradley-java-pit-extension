@@ -5,16 +5,17 @@ leaf logic and demands that every surviving mutant be *killed by a new test* or 
 a reason*. This file is the second half of that obligation: the survivors that were examined and
 deliberately left un-killed, with the reason.
 
-**Current state** (last run): 696 mutants, **606 killed (87.1%)**, 41 SURVIVED, 46 NO_COVERAGE,
-3 TIMED_OUT. Test strength 93%.
+**Current state** (last run): 696 mutants, **607 killed (87.2%)**, 40 SURVIVED, 46 NO_COVERAGE,
+3 TIMED_OUT. Test strength 94%.
 
-> **Triage (2026-12-09):** 82 survivors were killed by 33 new tests, lifting the kill rate
-> 75.3% → 87.1%. The new tests cover the untested leaf packages (ClassPathIndex, JarClassByteSource,
+> **Triage (2026-12-09):** 83 survivors were killed by 34 new tests, lifting the kill rate
+> 75.3% → 87.2%. The new tests cover the untested leaf packages (ClassPathIndex, JarClassByteSource,
 > SARIF `encodeUri`, `DeltaLog.write`/`removedLine`, the `HistoryStore` parse error paths, `Baseline`
 > fingerprint round-trip) plus genuine defects — RTA glob escaping, `RunDelta.rebaseline`
-> new-vs-removed, the instruction-stream `switch` visitors, and the deep-subtype (superclass- and
-> interface-chain) closure-hash walks. No production code changed beyond the closure-hash fix below;
-> the survivors that remain are classified below.
+> new-vs-removed, the instruction-stream `switch` visitors, the deep-subtype (superclass- and
+> interface-chain) closure-hash walks, and the interface-declared-method resolution
+> (`findDeclaringClass`). No production code changed beyond the closure-hash fix below; the
+> survivors that remain are classified below.
 >
 > The two sort tie-break mutants (`RatchetGate` hash tie-break, `Baseline` delta tie-break) are
 > **not** killed — their removal leaves ties in `Map.copyOf`'s salted iteration order, so any order
@@ -111,14 +112,11 @@ bug.
 ### Closure-hash internals — asymmetric branches of private helpers
 
 The public `compute()` surface is extensively tested; these survivors are the *specific* asymmetric
-or visitor branches that no fixture reaches. Each is a genuine (not equivalent) mutant, but pinning
-it needs an ASM fixture with the exact shape (an interface-declared method for `findDeclaringClass`,
-a field ref for `visitFieldInsn`), and the value is marginal — the mutant's effect is a wrong *hash*,
-which a relative-stability test cannot observe because the mutated hash is still deterministic.
+branches that no fixture reaches. The mutant's effect is a wrong *hash*, which a relative-stability
+test cannot observe because the mutated hash is still deterministic.
 
 | Site | Operator | Reason |
 |---|---|---|
-| `ClosureHash.findDeclaringClass:466` | `SWAP_PARAMS` | swaps name/descriptor in the interface-inheritance walk; needs an interface-declared-method fixture |
 | `ClosureHash.strongConnect:558,560` | `SWAP_PARAMS` | swaps `Map.put` key/value in the Tarjan bookkeeping; the SCC grouping the tests exercise is invariant to it |
 | `ClosureHash$Walker.sha256:135,136` | `REMOVE_CHAINED_CALL`, `SWAP_PARAMS` | the hex `Character.forDigit` nibble loop; relative-hash assertions hold whether the digits are swapped |
 
@@ -155,10 +153,6 @@ exercised only through `compute()`, which no current fixture drives down these s
 
 ## Follow-ups worth revisiting
 
-- **`ClosureHash.findDeclaringClass:466`** is a real gap, not equivalent — swapping name/descriptor in
-  the interface-inheritance walk would fail to resolve a method declared on an interface. If the
-  project wants it pinned, add an interface-declared-method fixture and assert the *absolute* hash
-  changes.
 - **`HistoryStore.load:83`** is listed as "type-mismatch swap" above on the assumption the mutant is
   non-viable; if a closer look shows the swap *is* valid bytecode, it deserves a real killing test.
 - **Sort tie-breaks** are a real determinism guarantee; if the project later wants them pinned, add a
