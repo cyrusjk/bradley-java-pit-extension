@@ -319,6 +319,65 @@ class ClosureHashTest {
                 "a JDK reference must contribute nothing and never throw");
     }
 
+    @Test
+    void constructorBodyChangeReRunsTheCaller() {
+        // spec: P6.2#O1 (constructor) — M does `new Foo()`; changing Foo's constructor body (M's
+        // bytecode and the <init> reference unchanged) must re-run M, because a constructor is a
+        // method M invokes (Invariant 1).
+        byte[] m = instantiateClass("com.example.M", "run", "com.example.Foo");
+        byte[] fooBefore = ctorClass("com.example.Foo", Opcodes.ICONST_1);
+        byte[] fooAfter = ctorClass("com.example.Foo", Opcodes.ICONST_2);
+
+        String before = compute(classes(mapOf("com.example.M", m, "com.example.Foo", fooBefore)),
+                emptyJars(), names("com.example.M", "com.example.Foo"), "com.example.M", "run", "()I");
+        String after = compute(classes(mapOf("com.example.M", m, "com.example.Foo", fooAfter)),
+                emptyJars(), names("com.example.M", "com.example.Foo"), "com.example.M", "run", "()I");
+
+        assertNotEquals(before, after, "a constructor-body change must re-run the caller");
+    }
+
+    @Test
+    void virtualMethodReferenceFoldsSubtypes() {
+        // spec: P6.2#O14 (virtual method reference) — a method reference to an interface method
+        // (H_INVOKEINTERFACE) must stay virtual: with no instantiated subtype, changing any subtype's
+        // body re-runs M (CHA fallback). Forcing INVOKESTATIC would fold only the abstract interface
+        // method and miss every subtype.
+        byte[] list = interfaceClass("com.example.List");
+        byte[] array = implClass("com.example.ArrayListImpl", "com.example.List", Opcodes.ICONST_1);
+        byte[] linkedBefore = implClass("com.example.LinkedListImpl", "com.example.List", Opcodes.ICONST_1);
+        byte[] linkedAfter = implClass("com.example.LinkedListImpl", "com.example.List", Opcodes.ICONST_2);
+        byte[] m = interfaceMethodRefClass("com.example.M", "run", "com.example.List", "sort");
+        Set<String> classNames = names("com.example.M", "com.example.List",
+                "com.example.ArrayListImpl", "com.example.LinkedListImpl");
+
+        String before = compute(
+                classes(mapOf("com.example.M", m, "com.example.List", list,
+                        "com.example.ArrayListImpl", array, "com.example.LinkedListImpl", linkedBefore)),
+                emptyJars(), classNames, "com.example.M", "run", "()I");
+        String after = compute(
+                classes(mapOf("com.example.M", m, "com.example.List", list,
+                        "com.example.ArrayListImpl", array, "com.example.LinkedListImpl", linkedAfter)),
+                emptyJars(), classNames, "com.example.M", "run", "()I");
+
+        assertNotEquals(before, after, "a virtual method reference must fold subtypes (CHA), not just the declared method");
+    }
+
+    @Test
+    void javaxDependencyJarChangeReRunsTheCaller() {
+        // spec: P6.2#I7 (javax boundary) — javax.* is third-party (Java EE/Jakarta), not core Java:
+        // a javax.* reference resolves through jarHash like any dependency, so a jar change re-runs M.
+        byte[] m = staticCallClass("com.example.M", "run", "javax.servlet.http.HttpServletRequest", "getMethod");
+
+        String before = compute(classes(mapOf("com.example.M", m)),
+                jars(mapOf("javax.servlet.http.HttpServletRequest", "servlet-v1")), names("com.example.M"),
+                "com.example.M", "run", "()I");
+        String after = compute(classes(mapOf("com.example.M", m)),
+                jars(mapOf("javax.servlet.http.HttpServletRequest", "servlet-v2")), names("com.example.M"),
+                "com.example.M", "run", "()I");
+
+        assertNotEquals(before, after, "a javax.* dependency jar change must re-run the caller");
+    }
+
     // ---- helpers ----
 
     private static Function<String, byte[]> classes(Map<String, byte[]> byName) {
@@ -548,6 +607,63 @@ class ClosureHashTest {
                 Type.getType("()I"),
                 new Handle(Opcodes.H_INVOKESTATIC, implOwner.replace('.', '/'), implName, "()I", false),
                 Type.getType("()I"));
+    }
+
+    /** A class whose constructor {@code <init>()V} = {@code super(); ICONST constOpcode; POP; RETURN}. */
+    private static byte[] ctorClass(String className, int constOpcode) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                "java/lang/Object", null);
+        MethodVisitor ctor = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        ctor.visitCode();
+        ctor.visitVarInsn(Opcodes.ALOAD, 0);
+        ctor.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+        ctor.visitInsn(constOpcode);
+        ctor.visitInsn(Opcodes.POP);
+        ctor.visitInsn(Opcodes.RETURN);
+        ctor.visitMaxs(1, 1);
+        ctor.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** A class whose {@code methodName()I} = {@code new implOwner(); ICONST_1; IRETURN} (object discarded). */
+    private static byte[] instantiateClass(String className, String methodName, String implOwner) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, methodName, "()I", null, null);
+        mv.visitCode();
+        mv.visitTypeInsn(Opcodes.NEW, implOwner.replace('.', '/'));
+        mv.visitInsn(Opcodes.DUP);
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, implOwner.replace('.', '/'), "<init>", "()V", false);
+        mv.visitInsn(Opcodes.POP);
+        mv.visitInsn(Opcodes.ICONST_1);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(2, 1);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** A class whose {@code methodName()I} contains a method reference to the interface method
+     * {@code interfaceOwner.implName()} via an {@code H_INVOKEINTERFACE} handle (a virtual reference). */
+    private static byte[] interfaceMethodRefClass(
+            String className, String methodName, String interfaceOwner, String implName) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, methodName, "()I", null, null);
+        mv.visitCode();
+        mv.visitInvokeDynamicInsn("getAsInt", "()I", LAMBDA_METAFACTORY,
+                Type.getType("()I"),
+                new Handle(Opcodes.H_INVOKEINTERFACE, interfaceOwner.replace('.', '/'), implName, "()I", true),
+                Type.getType("()I"));
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(1, 1);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
     }
 
     private static final Handle LAMBDA_METAFACTORY = new Handle(

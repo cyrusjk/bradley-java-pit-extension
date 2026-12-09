@@ -412,8 +412,11 @@ public final class ClosureHash {
         }
 
         private static boolean isJdk(String dottedName) {
+            // javax.* is deliberately NOT here: it is Java EE/Jakarta (third-party), not core Java.
+            // A javax.* reference resolves through jarHash like any dependency. The handful of JDK
+            // classes under javax.* (javax.crypto, javax.net, javax.sql, javax.swing, javax.xml) are
+            // the accepted edge — they fail to resolve and re-run rather than silently reuse.
             return dottedName.startsWith("java.")
-                    || dottedName.startsWith("javax.")
                     || dottedName.startsWith("jdk.")
                     || dottedName.startsWith("sun.");
         }
@@ -509,10 +512,9 @@ public final class ClosureHash {
 
         @Override
         public void visitMethodInsn(int opcode, String owner, String name, String desc, boolean itf) {
-            // Constructors mark instantiation (via the NEW site), not a transitive callee to walk.
-            if (!"<init>".equals(name)) {
-                references.add(new Reference(opcode, toDotted(owner), name, desc));
-            }
+            // Constructors are folded too: `new Foo()` invokes Foo.<init>, and a constructor-body
+            // change (e.g. an initial field value) must invalidate the caller (Invariant 1).
+            references.add(new Reference(opcode, toDotted(owner), name, desc));
         }
 
         @Override
@@ -531,7 +533,9 @@ public final class ClosureHash {
                 if ("<init>".equals(impl.getName())) {
                     newTypes.add(owner);
                 } else {
-                    references.add(new Reference(Opcodes.INVOKESTATIC, owner, impl.getName(), impl.getDesc()));
+                    // Honour the handle's tag: a virtual method reference (obj::method, List::size)
+                    // must stay virtual so overrides are folded; forcing INVOKESTATIC loses them.
+                    references.add(new Reference(handleOpcode(impl.getTag()), owner, impl.getName(), impl.getDesc()));
                 }
             }
         }
@@ -540,6 +544,20 @@ public final class ClosureHash {
         public void visitTypeInsn(int opcode, String type) {
             if (opcode == Opcodes.NEW) {
                 newTypes.add(toDotted(type));
+            }
+        }
+
+        /** Maps a {@link Handle} tag to the call opcode it represents, preserving virtual-ness. */
+        private static int handleOpcode(int tag) {
+            switch (tag) {
+                case Opcodes.H_INVOKEINTERFACE:
+                    return Opcodes.INVOKEINTERFACE;
+                case Opcodes.H_INVOKESPECIAL:
+                    return Opcodes.INVOKESPECIAL;
+                case Opcodes.H_INVOKESTATIC:
+                    return Opcodes.INVOKESTATIC;
+                default:
+                    return Opcodes.INVOKEVIRTUAL; // H_INVOKEVIRTUAL (and defensively anything else)
             }
         }
     }
