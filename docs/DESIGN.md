@@ -283,6 +283,13 @@ Our design:
 - **Invalidation by dependency closure**: collect referenced types from the constant pool and
   invalidate transitively. PIT tracks only super and outer classes and documents that its
   assumption is unproven.
+  - Virtual dispatch is **CHA by default** — fold every subtype of a virtual call, instantiated or
+    not — because dependency injection and reflection can supply a subtype with no static `new`, and
+    folding only instantiated subtypes would silently miss an impl change.
+  - **RTA is opt-in** via an `RtaPolicy`: a glob list of RTA-safe declared types (`rtaSafeTypes`) or
+    a global closed-world flag (`rtaClosedWorld`). A closed-world type is one whose concrete
+    receivers are known to be `new`-ed in code, so only instantiated subtypes are folded — a precision
+    optimisation, never the default. Asserting closed-world wrongly is a silent soundness hole.
 - **Test fingerprints** over test class, its method bodies and fixtures.
 - **Stated confidence contract**, surfaced in the report: `history: reused 1203, verified 12,
   invalidated 87`.
@@ -466,7 +473,8 @@ Append-only, **delta-encoded**, one record per run — not a snapshot per run:
 Rules:
 
 - Growth is proportional to *change*, not to mutant count.
-- `configHash` **must** cover the mutator set and active feature strings. Without it, a config
+- `configHash` **must** cover the mutator set, active feature strings, and the RTA policy (the
+  safe-type globs and closed-world flag), since all three change the reuse key. Without it, a config
   change reads as thousands of status transitions and the trend line is a lie. Enforce this in
   the schema, not in documentation.
 - No timestamps in generated config; in the log they are required, but the log is append-only

@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -154,34 +155,10 @@ class ClosureHashTest {
     }
 
     @Test
-    void instantiatedSubtypeBodyChangeReRunsTheCaller() {
-        // spec: P6.2#O8 — M instantiates only ArrayListImpl and calls List.sort(); changing
-        // ArrayListImpl.sort()'s body must re-run M (RTA folds in the instantiated subtype's content).
-        byte[] list = interfaceClass("com.example.List");
-        byte[] arrayBefore = implClass("com.example.ArrayListImpl", "com.example.List", Opcodes.ICONST_1);
-        byte[] arrayAfter = implClass("com.example.ArrayListImpl", "com.example.List", Opcodes.ICONST_2);
-        byte[] linked = implClass("com.example.LinkedListImpl", "com.example.List", Opcodes.ICONST_1);
-        byte[] m = instantiateAndCallClass(
-                "com.example.M", "run", "com.example.ArrayListImpl", "com.example.List");
-        Set<String> classNames = names("com.example.M", "com.example.List",
-                "com.example.ArrayListImpl", "com.example.LinkedListImpl");
-
-        String before = compute(
-                classes(mapOf("com.example.M", m, "com.example.List", list,
-                        "com.example.ArrayListImpl", arrayBefore, "com.example.LinkedListImpl", linked)),
-                emptyJars(), classNames, "com.example.M", "run", "()I");
-        String after = compute(
-                classes(mapOf("com.example.M", m, "com.example.List", list,
-                        "com.example.ArrayListImpl", arrayAfter, "com.example.LinkedListImpl", linked)),
-                emptyJars(), classNames, "com.example.M", "run", "()I");
-
-        assertNotEquals(before, after, "a change to the instantiated subtype's body must re-run the caller");
-    }
-
-    @Test
-    void uninstantiatedSubtypeBodyChangeReusesTheCaller() {
-        // spec: P6.2#O9 — only ArrayListImpl is instantiated; changing the uninstantiated
-        // LinkedListImpl.sort()'s body must leave M's key unchanged.
+    void chaDefaultFoldsUninstantiatedSubtype() {
+        // spec: P6.2#O8 — M calls list.sort() on a List (CHA default); only ArrayListImpl is
+        // instantiated; changing the uninstantiated LinkedListImpl.sort() body must re-run M, because
+        // CHA folds every subtype regardless of instantiation (sound against DI/reflection).
         byte[] list = interfaceClass("com.example.List");
         byte[] array = implClass("com.example.ArrayListImpl", "com.example.List", Opcodes.ICONST_1);
         byte[] linkedBefore = implClass("com.example.LinkedListImpl", "com.example.List", Opcodes.ICONST_1);
@@ -200,7 +177,109 @@ class ClosureHashTest {
                         "com.example.ArrayListImpl", array, "com.example.LinkedListImpl", linkedAfter)),
                 emptyJars(), classNames, "com.example.M", "run", "()I");
 
-        assertEquals(before, after, "a change to an uninstantiated subtype must not invalidate the caller");
+        assertNotEquals(before, after, "CHA default must fold an uninstantiated subtype, re-running the caller");
+    }
+
+    @Test
+    void rtaSafeUninstantiatedSubtypeReuses() {
+        // spec: P6.2#O9 — M calls list.sort() on a List declared RTA-safe; only ArrayListImpl is
+        // instantiated; changing the uninstantiated LinkedListImpl.sort() body must leave M's key
+        // unchanged (RTA folds only the instantiated subtype).
+        byte[] list = interfaceClass("com.example.List");
+        byte[] array = implClass("com.example.ArrayListImpl", "com.example.List", Opcodes.ICONST_1);
+        byte[] linkedBefore = implClass("com.example.LinkedListImpl", "com.example.List", Opcodes.ICONST_1);
+        byte[] linkedAfter = implClass("com.example.LinkedListImpl", "com.example.List", Opcodes.ICONST_2);
+        byte[] m = instantiateAndCallClass(
+                "com.example.M", "run", "com.example.ArrayListImpl", "com.example.List");
+        Set<String> classNames = names("com.example.M", "com.example.List",
+                "com.example.ArrayListImpl", "com.example.LinkedListImpl");
+        RtaPolicy rta = RtaPolicy.of(List.of("com.example.List"));
+
+        String before = compute(
+                classes(mapOf("com.example.M", m, "com.example.List", list,
+                        "com.example.ArrayListImpl", array, "com.example.LinkedListImpl", linkedBefore)),
+                emptyJars(), classNames, rta, "com.example.M", "run", "()I");
+        String after = compute(
+                classes(mapOf("com.example.M", m, "com.example.List", list,
+                        "com.example.ArrayListImpl", array, "com.example.LinkedListImpl", linkedAfter)),
+                emptyJars(), classNames, rta, "com.example.M", "run", "()I");
+
+        assertEquals(before, after, "RTA must ignore an uninstantiated subtype, reusing the caller");
+    }
+
+    @Test
+    void rtaSafeInstantiatedSubtypeReRuns() {
+        // spec: P6.2#O10 — M calls list.sort() on an RTA-safe List; the instantiated ArrayListImpl.sort()
+        // body changes, so M re-runs (RTA folds the instantiated subtype's content).
+        byte[] list = interfaceClass("com.example.List");
+        byte[] arrayBefore = implClass("com.example.ArrayListImpl", "com.example.List", Opcodes.ICONST_1);
+        byte[] arrayAfter = implClass("com.example.ArrayListImpl", "com.example.List", Opcodes.ICONST_2);
+        byte[] linked = implClass("com.example.LinkedListImpl", "com.example.List", Opcodes.ICONST_1);
+        byte[] m = instantiateAndCallClass(
+                "com.example.M", "run", "com.example.ArrayListImpl", "com.example.List");
+        Set<String> classNames = names("com.example.M", "com.example.List",
+                "com.example.ArrayListImpl", "com.example.LinkedListImpl");
+        RtaPolicy rta = RtaPolicy.of(List.of("com.example.List"));
+
+        String before = compute(
+                classes(mapOf("com.example.M", m, "com.example.List", list,
+                        "com.example.ArrayListImpl", arrayBefore, "com.example.LinkedListImpl", linked)),
+                emptyJars(), classNames, rta, "com.example.M", "run", "()I");
+        String after = compute(
+                classes(mapOf("com.example.M", m, "com.example.List", list,
+                        "com.example.ArrayListImpl", arrayAfter, "com.example.LinkedListImpl", linked)),
+                emptyJars(), classNames, rta, "com.example.M", "run", "()I");
+
+        assertNotEquals(before, after, "RTA must fold the instantiated subtype, re-running the caller");
+    }
+
+    @Test
+    void closedWorldFlagAppliesRtaEverywhere() {
+        // spec: P6.2#I8 — a global closed-world flag makes every virtual call RTA, so an uninstantiated
+        // subtype change (no `new` anywhere) leaves M's key unchanged without naming each type.
+        byte[] list = interfaceClass("com.example.List");
+        byte[] array = implClass("com.example.ArrayListImpl", "com.example.List", Opcodes.ICONST_1);
+        byte[] linkedBefore = implClass("com.example.LinkedListImpl", "com.example.List", Opcodes.ICONST_1);
+        byte[] linkedAfter = implClass("com.example.LinkedListImpl", "com.example.List", Opcodes.ICONST_2);
+        byte[] m = instantiateAndCallClass(
+                "com.example.M", "run", "com.example.ArrayListImpl", "com.example.List");
+        Set<String> classNames = names("com.example.M", "com.example.List",
+                "com.example.ArrayListImpl", "com.example.LinkedListImpl");
+        RtaPolicy closedWorld = RtaPolicy.closedWorld();
+
+        String before = compute(
+                classes(mapOf("com.example.M", m, "com.example.List", list,
+                        "com.example.ArrayListImpl", array, "com.example.LinkedListImpl", linkedBefore)),
+                emptyJars(), classNames, closedWorld, "com.example.M", "run", "()I");
+        String after = compute(
+                classes(mapOf("com.example.M", m, "com.example.List", list,
+                        "com.example.ArrayListImpl", array, "com.example.LinkedListImpl", linkedAfter)),
+                emptyJars(), classNames, closedWorld, "com.example.M", "run", "()I");
+
+        assertEquals(before, after, "the closed-world flag must apply RTA everywhere");
+    }
+
+    @Test
+    void dependencySuperclassImplChangeReRunsTheCaller() {
+        // spec: P6.2 (dependency superclass) — M calls service.sort() on a project interface Service; a
+        // project subtype MyImpl extends a dependency base that provides sort(); changing that
+        // dependency's jar must re-run M (the impl lives in the dependency, not in project code).
+        byte[] service = interfaceClass("com.example.Service");
+        byte[] myImpl = dependencySubclassClass(
+                "com.example.MyImpl", "com.example.Service", "com.lib.AbstractService");
+        byte[] m = opaqueCallClass("com.example.M", "run", "com.example.Service");
+        Set<String> classNames = names("com.example.M", "com.example.Service", "com.example.MyImpl");
+
+        String before = compute(
+                classes(mapOf("com.example.M", m, "com.example.Service", service, "com.example.MyImpl", myImpl)),
+                jars(mapOf("com.lib.AbstractService", "lib-v1")), classNames,
+                "com.example.M", "run", "(Lcom/example/Service;)I");
+        String after = compute(
+                classes(mapOf("com.example.M", m, "com.example.Service", service, "com.example.MyImpl", myImpl)),
+                jars(mapOf("com.lib.AbstractService", "lib-v2")), classNames,
+                "com.example.M", "run", "(Lcom/example/Service;)I");
+
+        assertNotEquals(before, after, "a change to the dependency superclass's jar must re-run the caller");
     }
 
     @Test
@@ -220,9 +299,10 @@ class ClosureHashTest {
     }
 
     @Test
-    void opaqueReceiverFallsBackToHashingAllSubtypes() {
-        // spec: P6.2#O10 — M calls list.sort() on an interface List with no subtype new-ed anywhere in
-        // walked code; changing one subtype's body must re-run M (CHA fallback hashes every subtype).
+    void opaqueReceiverFoldsAllSubtypes() {
+        // spec: P6.2#O8 — M calls list.sort() on a List received as a parameter (no `new` of any subtype
+        // anywhere in walked code — the DI/reflection case); changing one subtype's body must re-run M,
+        // because CHA default folds every subtype even with no static instantiation.
         byte[] list = interfaceClass("com.example.List");
         byte[] array = implClass("com.example.ArrayListImpl", "com.example.List", Opcodes.ICONST_1);
         byte[] linkedBefore = implClass("com.example.LinkedListImpl", "com.example.List", Opcodes.ICONST_1);
@@ -493,6 +573,17 @@ class ClosureHashTest {
         ctor.visitMaxs(1, 1);
         ctor.visitEnd();
         emitConst(cw, "sort", sortOpcode);
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** A class {@code className} extending a dependency superclass and implementing a project
+     * interface, with no methods of its own — the inherited method's impl lives in the dependency. */
+    private static byte[] dependencySubclassClass(
+            String className, String interfaceName, String dependencySuperclass) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                dependencySuperclass.replace('.', '/'), new String[] { interfaceName.replace('.', '/') });
         cw.visitEnd();
         return cw.toByteArray();
     }

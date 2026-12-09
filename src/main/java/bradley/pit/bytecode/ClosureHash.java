@@ -33,10 +33,12 @@ import org.pitest.reloc.asm.Opcodes;
  * <p>The walk is bounded. Project classes are resolved through {@code projectClasses} and walked at
  * method granularity (recursively, so a transitive callee change propagates). Dependency classes are
  * resolved through {@code jarHash} and contribute their jar's content hash as a leaf — the walk does
- * not recurse into a jar's own transitive dependencies. Virtual dispatch is resolved with Rapid Type
- * Analysis: a call folds in every subtype that is instantiated (a {@code new} appears in walked
- * project code). Cycles are collapsed into strongly-connected components so any member's change
- * invalidates every member symmetrically, and the result is order-independent.
+ * not recurse into a jar's own transitive dependencies. Virtual dispatch is resolved with Class
+ * Hierarchy Analysis by default (a call folds in every subtype, instantiated or not — sound against
+ * dependency injection and reflection); an {@link RtaPolicy} opts specific types into Rapid Type
+ * Analysis (fold only {@code new}-ed subtypes). Cycles are collapsed into strongly-connected
+ * components so any member's change invalidates every member symmetrically, and the result is
+ * order-independent.
  */
 public final class ClosureHash {
 
@@ -67,7 +69,23 @@ public final class ClosureHash {
             String className,
             String methodName,
             String methodDesc) {
-        return new Walker(projectClasses, jarHash, projectClassNames)
+        return compute(projectClasses, jarHash, projectClassNames, RtaPolicy.cha(),
+                className, methodName, methodDesc);
+    }
+
+    /**
+     * Computes the closure-aware content hash of a method, resolving virtual dispatch per
+     * {@code rtaPolicy} (CHA by default; RTA where the policy asserts closed-world).
+     */
+    public static String compute(
+            Function<String, byte[]> projectClasses,
+            Function<String, String> jarHash,
+            Set<String> projectClassNames,
+            RtaPolicy rtaPolicy,
+            String className,
+            String methodName,
+            String methodDesc) {
+        return new Walker(projectClasses, jarHash, projectClassNames, rtaPolicy)
                 .hashOf(new MethodKey(className, methodName, methodDesc));
     }
 
@@ -77,6 +95,7 @@ public final class ClosureHash {
         private final Function<String, byte[]> projectClasses;
         private final Function<String, String> jarHash;
         private final Set<String> projectClassNames;
+        private final RtaPolicy rtaPolicy;
 
         private final Map<MethodKey, NodeInfo> info = new HashMap<>();
         private final Set<MethodKey> nodes = new HashSet<>();
@@ -93,10 +112,11 @@ public final class ClosureHash {
         private final List<List<MethodKey>> sccs = new ArrayList<>();
 
         Walker(Function<String, byte[]> projectClasses, Function<String, String> jarHash,
-                Set<String> projectClassNames) {
+                Set<String> projectClassNames, RtaPolicy rtaPolicy) {
             this.projectClasses = projectClasses;
             this.jarHash = jarHash;
             this.projectClassNames = projectClassNames;
+            this.rtaPolicy = rtaPolicy;
         }
 
         String hashOf(MethodKey root) {
@@ -208,30 +228,38 @@ public final class ClosureHash {
                 addMethod(new MethodKey(ref.owner, ref.name, ref.desc), members, content, parts);
                 if (isVirtual(ref.opcode)) {
                     Set<String> all = allSubtypes(ref.owner);
-                    Set<String> instantiated = new HashSet<>();
-                    for (String type : all) {
-                        if (instantiatedTypes.contains(type)) {
-                            instantiated.add(type);
+                    Set<String> resolved;
+                    if (rtaPolicy.isRtaSafe(ref.owner)) {
+                        // RTA: only the instantiated subtypes (the type is asserted closed-world).
+                        resolved = new HashSet<>();
+                        for (String type : all) {
+                            if (instantiatedTypes.contains(type)) {
+                                resolved.add(type);
+                            }
                         }
+                    } else {
+                        // CHA default: every subtype, instantiated or not — sound against DI and
+                        // reflection, where a receiver may be an impl with no static `new`.
+                        resolved = all;
                     }
-                    // RTA when at least one subtype is instantiated; otherwise the receiver is
-                    // opaque and every subtype is hashed (CHA fallback).
-                    Set<String> resolved = instantiated.isEmpty() ? all : instantiated;
                     for (String type : resolved) {
                         if (!type.equals(ref.owner)) {
                             String declaring = findDeclaringClass(type, ref.name, ref.desc);
                             if (declaring != null) {
                                 addMethod(new MethodKey(declaring, ref.name, ref.desc), members, content, parts);
                             }
+                            // The concrete impl may live in a dependency supertype (a project class
+                            // extending a dependency base): fold that dependency's jar so a change to it
+                            // invalidates (Invariant 1).
+                            String dep = dependencySupertype(type);
+                            if (dep != null) {
+                                addDependencyJar(dep, parts);
+                            }
                         }
                     }
                 }
             } else if (!isJdk(ref.owner)) {
-                String jar = jarHash.apply(ref.owner);
-                if (null == jar) {
-                    throw new IllegalStateException("no class bytes for " + ref.owner);
-                }
-                parts.add("J:" + jar);
+                addDependencyJar(ref.owner, parts);
             }
             // A JDK reference (java./javax./jdk./sun.) contributes nothing and is never an error (I7).
         }
@@ -342,6 +370,51 @@ public final class ClosureHash {
                 }
             }
             return null;
+        }
+
+        /** The first dependency class in {@code dottedClass}'s supertype chain (a superclass or
+         * interface that is not a project class and not the JDK), or null if the chain stays within
+         * project/JDK classes. Used to fold a dependency jar when a project subtype's method may be
+         * implemented by a dependency it extends (the walk cannot read dependency bytes). */
+        private String dependencySupertype(String dottedClass) {
+            byte[] bytes = projectClasses.apply(dottedClass);
+            if (null == bytes) {
+                return null;
+            }
+            ClassReader reader = new ClassReader(bytes);
+            String superName = reader.getSuperName();
+            if (superName != null && !"java/lang/Object".equals(superName)) {
+                String dottedSuper = toDotted(superName);
+                if (isProject(dottedSuper)) {
+                    String found = dependencySupertype(dottedSuper);
+                    if (found != null) {
+                        return found;
+                    }
+                } else if (!isJdk(dottedSuper)) {
+                    return dottedSuper;
+                }
+            }
+            for (String itf : reader.getInterfaces()) {
+                String dottedItf = toDotted(itf);
+                if (isProject(dottedItf)) {
+                    String found = dependencySupertype(dottedItf);
+                    if (found != null) {
+                        return found;
+                    }
+                } else if (!isJdk(dottedItf)) {
+                    return dottedItf;
+                }
+            }
+            return null;
+        }
+
+        /** Folds a dependency's jar hash, failing loudly (never silently dropping) if unresolvable. */
+        private void addDependencyJar(String dependency, List<String> parts) {
+            String jar = jarHash.apply(dependency);
+            if (null == jar) {
+                throw new IllegalStateException("no class bytes for " + dependency);
+            }
+            parts.add("J:" + jar);
         }
 
         private static boolean declaresMethod(byte[] bytes, String name, String desc) {
