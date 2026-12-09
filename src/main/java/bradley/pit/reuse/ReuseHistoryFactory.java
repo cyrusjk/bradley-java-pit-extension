@@ -23,6 +23,8 @@ import org.pitest.mutationtest.HistoryParams;
 import org.pitest.mutationtest.engine.MutationDetails;
 import org.pitest.mutationtest.incremental.WriterFactory;
 import org.pitest.plugin.Feature;
+import org.pitest.plugin.FeatureParameter;
+import org.pitest.plugin.FeatureSetting;
 
 /**
  * The SPI factory for {@link ReuseHistory}: wires the shared keyer to the C3 identity, reads the
@@ -49,7 +51,8 @@ public final class ReuseHistoryFactory implements HistoryFactory {
                 new BytecodeKeyer(index, new DefaultMutantIdentity());
         Baseline prior = input.map(ReuseHistoryFactory::readPrior).orElse(Baseline.of(Map.of()));
         return new ReuseHistory(
-                keyer, new ReuseDecider(), prior.results(), prior.fingerprints(), testIndex, output.create());
+                keyer, new ReuseDecider(), prior.results(), prior.fingerprints(), testIndex,
+                verificationRate(params), System.err, output.create());
     }
 
     private static Baseline readPrior(Reader reader) {
@@ -58,6 +61,24 @@ public final class ReuseHistoryFactory implements HistoryFactory {
         } catch (IOException e) {
             // A malformed prior means "reuse nothing", never a crashed run.
             return Baseline.of(Map.of());
+        }
+    }
+
+    /** The P6.5 {@code verifyRate} feature parameter, clamped to [0, 1]; absent/unparsable → 0 (off). */
+    private static double verificationRate(HistoryParams params) {
+        FeatureSetting setting = params.featureSettings().getSettingForFeature("bradley-reuse");
+        if (setting == null) {
+            return 0.0;
+        }
+        double rate = setting.getString("verifyRate").map(ReuseHistoryFactory::parseRate).orElse(0.0);
+        return Math.max(0.0, Math.min(1.0, rate));
+    }
+
+    private static double parseRate(String value) {
+        try {
+            return Double.parseDouble(value);
+        } catch (NumberFormatException e) {
+            return 0.0;
         }
     }
 
@@ -70,6 +91,8 @@ public final class ReuseHistoryFactory implements HistoryFactory {
     public Feature provides() {
         return Feature.named("bradley-reuse")
                 .withOnByDefault(false)
-                .withDescription("reuse unchanged mutants from the prior run's history");
+                .withDescription("reuse unchanged mutants from the prior run's history")
+                .withParameter(FeatureParameter.named("verifyRate")
+                        .withDescription("fraction of reused mutants to re-run and verify (0..1, default 0)"));
     }
 }

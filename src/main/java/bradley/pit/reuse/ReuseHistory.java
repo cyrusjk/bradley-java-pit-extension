@@ -12,6 +12,7 @@ import bradley.pit.history.MutantStatus;
 import bradley.pit.identity.MutantKey;
 import bradley.pit.run.ClassPathIndex;
 import java.io.IOException;
+import java.io.PrintStream;
 import java.io.PrintWriter;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
@@ -36,7 +37,9 @@ import org.pitest.mutationtest.engine.MutationDetails;
  * The reuse engine: reads the prior run's mutant→result map and per-class coverage fingerprints,
  * reuses a mutant's verdict when its key is unchanged and its class's covering tests are unchanged
  * (P6.3), and writes this run's map back through the SPI's writer. Read-modify-write. Reuse is
- * conservative: any doubt re-runs (see {@link ReuseDecider}).
+ * conservative: any doubt re-runs (see {@link ReuseDecider}). On a {@code verifyRate} above zero
+ * (P6.5), a deterministic sample of reused mutants is re-run anyway and its fresh verdict compared
+ * to the reused one, reporting any disagreement.
  */
 public final class ReuseHistory implements History {
 
@@ -45,9 +48,16 @@ public final class ReuseHistory implements History {
     private final Map<MutantKey, MutantResult> prior;
     private final Map<String, String> priorFingerprints;
     private final ClassPathIndex testIndex;
+    private final double verifyRate;
+    private final PrintStream reportSink;
     private final Map<MutantKey, MutantResult> current = new LinkedHashMap<>();
     private final Map<String, String> currentFingerprints = new HashMap<>();
     private final PrintWriter output;
+
+    // P6.5: a sampled mutant's would-be-reused verdict, removed once its fresh verdict arrives.
+    private final Map<MutantKey, MutantResult> sampled = new HashMap<>();
+    private int sampledCount;
+    private int mismatchCount;
 
     private CoverageDatabase coverageData;
 
@@ -57,12 +67,16 @@ public final class ReuseHistory implements History {
             Map<MutantKey, MutantResult> prior,
             Map<String, String> priorFingerprints,
             ClassPathIndex testIndex,
+            double verifyRate,
+            PrintStream reportSink,
             PrintWriter output) {
         this.keyer = keyer;
         this.decider = decider;
         this.prior = prior;
         this.priorFingerprints = priorFingerprints;
         this.testIndex = testIndex;
+        this.verifyRate = verifyRate;
+        this.reportSink = reportSink;
         this.output = output;
     }
 
@@ -88,14 +102,19 @@ public final class ReuseHistory implements History {
             Optional<MutantResult> reused =
                     decider.decide(prior.get(key), priorFingerprint, currentFingerprint);
             if (reused.isPresent()) {
-                // Record here as well as in recordResult: idempotent, but complete even if PIT's
-                // interceptor does not route a reused result back through recordResult.
-                current.put(key, reused.get());
-                results.add(new MutationResult(mutant, statusPair(reused.get())));
+                if (VerificationSampler.sample(key, verifyRate)) {
+                    // Sample the reuse assumption: re-run and compare the fresh verdict (P6.5).
+                    sampled.put(key, reused.get());
+                    sampledCount++;
+                    results.add(notAnalysed(mutant));
+                } else {
+                    // Record here as well as in recordResult: idempotent, but complete even if PIT's
+                    // interceptor does not route a reused result back through recordResult.
+                    current.put(key, reused.get());
+                    results.add(new MutationResult(mutant, statusPair(reused.get())));
+                }
             } else {
-                results.add(new MutationResult(
-                        mutant, MutationStatusTestPair.notAnalysed(
-                                0, DetectionStatus.NOT_STARTED, Collections.emptyList())));
+                results.add(notAnalysed(mutant));
             }
         }
         return results;
@@ -104,13 +123,25 @@ public final class ReuseHistory implements History {
     @Override
     public void recordResult(MutationResult result) {
         MutantKey key = keyer.apply(result.getDetails());
-        MutantStatus status = ResultCollector.statusOf(result.getStatus());
-        String killingTest = result.getKillingTest().orElse(null);
-        current.put(key, MutantResult.of(status, killingTest));
+        MutantResult fresh = MutantResult.of(
+                ResultCollector.statusOf(result.getStatus()), result.getKillingTest().orElse(null));
+        MutantResult wouldBe = sampled.remove(key);
+        if (wouldBe != null && wouldBe.status() != fresh.status()) {
+            mismatchCount++;
+            reportSink.println("bradley-reuse: verdict changed for " + key.methodContentHash()
+                    + " (" + key.operatorId() + "/" + key.deltaSignature() + "): reused "
+                    + wouldBe.status() + ", fresh " + fresh.status());
+        }
+        current.put(key, fresh);
     }
 
     @Override
     public void close() {
+        if (mismatchCount > 0) {
+            reportSink.println("bradley-reuse: " + mismatchCount + " of " + sampledCount
+                    + " sampled mutants changed verdict — the reuse history may be stale; "
+                    + "consider a full re-run");
+        }
         try {
             Baseline.of(current, nonNullFingerprints()).write(output);
             output.flush();
@@ -120,6 +151,11 @@ public final class ReuseHistory implements History {
         } catch (IOException e) {
             throw new UncheckedIOException("failed to write reuse history", e);
         }
+    }
+
+    private static MutationResult notAnalysed(MutationDetails mutant) {
+        return new MutationResult(mutant, MutationStatusTestPair.notAnalysed(
+                0, DetectionStatus.NOT_STARTED, Collections.emptyList()));
     }
 
     /** The class's coverage fingerprint for this run, computed once and cached (null when absent). */

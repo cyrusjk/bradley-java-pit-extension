@@ -26,9 +26,10 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import corpus
 
 
-def run_pit(fixture, classes, tests, cp, work, history_in, history_out):
+def run_pit(fixture, classes, tests, cp, work, history_in, history_out, verify_rate=None):
     jars = corpus.runtime_jars()
     report = work / "report"
+    feature = "+bradley-reuse" if verify_rate is None else f"+bradley-reuse(verifyRate[{verify_rate}])"
     cmd = [str(corpus.JAVA), "-cp", os.pathsep.join(jars),
            "org.pitest.mutationtest.commandline.MutationCoverageReport",
            "--reportDir", str(report),
@@ -36,7 +37,7 @@ def run_pit(fixture, classes, tests, cp, work, history_in, history_out):
            "--targetTests", f"{corpus.package_of(fixture)}.*Test",
            "--sourceDirs", str(fixture / "src/main/java"),
            "--outputFormats", "XML", "--timestampedReports", "false",
-           "--features", "+bradley-reuse"]
+           "--features", feature]
     if history_in is not None:
         cmd += ["--historyInputLocation", str(history_in)]
     if history_out is not None:
@@ -103,7 +104,15 @@ def main(argv):
                   file=sys.stderr)
             return 1
 
-    print(f"check_reuse: ok — {argv[1]} reused unchanged mutants (P6.1) and re-ran on a test edit (P6.3)")
+        # run 4 (P6.5): verifyRate=1 samples every would-be-reused mutant, so it must re-run, not reuse.
+        run4 = run_pit(fixture, classes, tests, cp, work, history1, None, verify_rate=1.0)
+        if "Ran 0 tests" in run4.stdout:
+            print(f"check_reuse: FAILED — {argv[1]} run 4 reused at verifyRate=1; self-verification did not re-run",
+                  file=sys.stderr)
+            return 1
+
+    print(f"check_reuse: ok — {argv[1]} reused unchanged mutants (P6.1), re-ran on a test edit (P6.3), "
+          "and re-ran under verifyRate=1 (P6.5)")
     return 0
 
 
