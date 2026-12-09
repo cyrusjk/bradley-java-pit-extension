@@ -303,9 +303,22 @@ tasks.register('checkClaims', Exec) {
     commandLine(['python3', 'scripts/check_claims.py'])
 }
 
+tasks.register('checkDogfood', Exec) {
+    description = "Bradley's mutators over Bradley's own leaf packages, gated on KILLED→non-KILLED regressions."
+    group = 'verification'
+    dependsOn 'preparePitestRuntime'
+    inputs.file('scripts/check_dogfood.sh')
+    inputs.file('scripts/dogfood_report.py')
+    inputs.file('docs/dogfood-baseline.jsonl')
+    inputs.files(fileTree('src/main/java') { include '**/*.java' })
+    inputs.files(fileTree('src/test/java') { include '**/*.java' })
+    outputs.upToDateWhen { false }
+    commandLine(['bash', 'scripts/check_dogfood.sh'])
+}
+
 tasks.register('verify') {
-    description = 'Architectural and guard checks that do not need a running PIT.'
+    description = 'Architectural and guard checks.'
     group = 'verification'
     dependsOn 'assertNoUnrelocatedAsm', 'checkContracts', 'checkCorpus', 'checkGates', 'checkSpec',
-            'checkReuse', 'checkCrossJdk', 'checkOperatorTable', 'checkClaims'
+            'checkReuse', 'checkCrossJdk', 'checkOperatorTable', 'checkClaims', 'checkDogfood'
 }
