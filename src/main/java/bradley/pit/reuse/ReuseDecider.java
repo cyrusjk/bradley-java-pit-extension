@@ -39,13 +39,29 @@ public final class ReuseDecider {
      * The coverage-aware decision (P6.3): reuse a verdict only when the class coverage fingerprint is
      * unchanged between runs, in addition to the key match. A fingerprint change — a covering test
      * added, removed, or edited — re-runs; an unchanged fingerprint also makes {@code SURVIVED} safe
-     * to reuse (the P6.1 deferral).
+     * to reuse (the P6.1 deferral). A missing prior or a missing fingerprint re-runs, never guesses.
      */
-    @SuppressWarnings("DoNotCallSuggester")
     public Optional<MutantResult> decide(
             @Nullable MutantResult prior,
             @Nullable String priorFingerprint,
             @Nullable String currentFingerprint) {
-        throw new UnsupportedOperationException("P6.3 S1 skeleton — decide(...) is S5");
+        if (prior == null) {
+            return Optional.empty();
+        }
+        if (priorFingerprint == null || currentFingerprint == null
+                || !priorFingerprint.equals(currentFingerprint)) {
+            return Optional.empty();
+        }
+        MutantStatus status = prior.status();
+        if (status == MutantStatus.KILLED) {
+            return Optional.of(prior);
+        }
+        if (status == MutantStatus.TIMED_OUT) {
+            return Optional.of(MutantResult.of(MutantStatus.TIMED_OUT, null));
+        }
+        if (status == MutantStatus.SURVIVED) {
+            return Optional.of(prior);
+        }
+        return Optional.empty();
     }
 }
