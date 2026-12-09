@@ -292,9 +292,20 @@ tasks.register('checkOperatorTable', JavaExec) {
     }
 }
 
+tasks.register('checkClaims', Exec) {
+    group = 'verification'
+    description = 'Every machine-checkable claim in docs/claims.md matches the repo (counts, SPDX headers).'
+    inputs.file('scripts/check_claims.py')
+    inputs.file('docs/claims.md')
+    inputs.file('docs/operators.md')
+    inputs.files(fileTree('src') { include '**/*.java' })
+    outputs.upToDateWhen { false }
+    commandLine(['python3', 'scripts/check_claims.py'])
+}
+
 tasks.register('verify') {
     description = 'Architectural and guard checks that do not need a running PIT.'
     group = 'verification'
     dependsOn 'assertNoUnrelocatedAsm', 'checkContracts', 'checkCorpus', 'checkGates', 'checkSpec',
-            'checkReuse', 'checkCrossJdk', 'checkOperatorTable'
+            'checkReuse', 'checkCrossJdk', 'checkOperatorTable', 'checkClaims'
 }

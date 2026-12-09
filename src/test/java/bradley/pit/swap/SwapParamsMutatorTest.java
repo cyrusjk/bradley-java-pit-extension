@@ -1,3 +1,8 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ * Copyright 2026 the Bradley authors.
+ */
+
 package bradley.pit.swap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
