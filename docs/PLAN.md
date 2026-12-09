@@ -554,6 +554,7 @@ Phase 6 (incremental analysis) is unblocked.
 | P6.3 | Test fingerprints and `run_tests[false]`-equivalent mode |
 | P6.4 | Stability: identical keys across two JDK versions on identical sources |
 | P6.5 | Reuse with statistical self-verification: sample ~1% of reused results and re-run them; fail the build when the mismatch rate exceeds a threshold (moved from P4) |
+| P6.6 | *(optional CI/CD add-on)* Long-term metrics event series — one JSON line per run (mutation score, coverage %, per-status counts, mutant total, duration, timestamp, commit sha when git is present), append-only, retention configurable as N events or T days. The aggregate record that survives the reuse cache's N=1 prune. |
 
 **DoD:** two runs on unchanged code reuse everything and take seconds; a change in a transitive
 dependency re-analyses the dependent; keys are identical across two JDK versions (the test the
