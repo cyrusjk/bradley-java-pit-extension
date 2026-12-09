@@ -5,15 +5,24 @@ leaf logic and demands that every surviving mutant be *killed by a new test* or 
 a reason*. This file is the second half of that obligation: the survivors that were examined and
 deliberately left un-killed, with the reason.
 
-**Current state** (last run): 696 mutants, **524 killed (75.3%)**, 56 SURVIVED, 113 NO_COVERAGE,
-3 TIMED_OUT. Test strength 90%.
+**Current state** (last run): 696 mutants, **590 killed (84.8%)**, 43 SURVIVED, 60 NO_COVERAGE,
+3 TIMED_OUT. Test strength 93%.
+
+> **Triage (2026-12-09):** 66 survivors were killed by 29 new tests (53 NO_COVERAGE + 13 SURVIVED
+> eliminated), lifting the kill rate 75.3% → 84.8%. The new tests cover the untested leaf packages
+> (ClassPathIndex, JarClassByteSource, SARIF `encodeUri`, `DeltaLog.write`/`removedLine`, the
+> `HistoryStore` parse error paths, `Baseline` fingerprint round-trip) plus two genuine defects —
+> `RtaPolicy` glob escaping regex-significant chars, and `RunDelta.rebaseline` putting every mutant
+> in `removed` instead of `new`. No production code changed beyond the closure-hash fix below; the
+> survivors that remain are classified in the sections below.
 
 > **Change (2026-12-09):** the baseline was regenerated after the closure-hash identity scheme
-> landed (P6.2–P6.5) and the inherited-method resolution bug was fixed — both change every mutant's
-> `h`, so the previous baseline (473 mutants, last cut at `cb6b87e`) no longer matched. The kill
-> rate fell 81% → 75% purely from ~2200 new lines of leaf code (ClosureHash, fingerprints, reuse,
-> SARIF) whose mutants were never in the old baseline; there are **no KILLED→non-KILLED regressions**.
-> The 171 new survivors (113 NO_COVERAGE, 56 SURVIVED, 3 TIMED_OUT) are untriaged — see below.
+> landed (P6.2–P6.5) and the inherited-method resolution bug was fixed (a call to `Enum.name()`/
+> `Object.toString()` on a project class used to throw "method not found" because the direct
+> reference folded `MethodKey(owner, …)` without walking to the declaring supertype) — both change
+> every mutant's `h`, so the previous baseline no longer matched. The kill rate fell 81% → 75%
+> purely from ~2200 new lines of leaf code (ClosureHash, fingerprints, reuse, SARIF) whose mutants
+> were never in the old baseline; there are **no KILLED→non-KILLED regressions**.
 
 > **Change (2026-12-08):** the `valueIsDefaultConst` heuristic was removed — it skipped a
 > reset-to-default field write (`count = 0`, `ref = null`) *unconditionally*, missing the killable
@@ -30,6 +39,14 @@ deliberately left un-killed, with the reason.
 | Sort tie-break (`RatchetGate.check:34`) | 1 | a three-regression test exercising the delta-signature key |
 | Empty JSON shapes (`Json.peek`) | 1 | `parse("{}")` / `parse("[]")` |
 | Log whitespace tolerance (`HistoryStore.load:56`) | 1 | a trailing whitespace-only line is skipped |
+| Class-path index (`ClassPathIndex`) | ~28 | new `ClassPathIndexTest`: both factories, all getters, `directoryClassNames`, `jarHash`/`jarContains`/`sha256` (content-not-identity, dir fallthrough, `.zip`, determinism, null-for-unresolved) |
+| Jar byte source (`JarClassByteSource`) | 5 | `apply` reads a class from a jar + the missing-class/unreadable-jar error paths |
+| SARIF percent-encoding (`SarifWriter.encodeUri`) | 3 | a space and a non-ASCII path byte produce `%XX` |
+| Delta-log write path (`DeltaLog.write`, `removedLine`) | ~11 | `write(PrintWriter, …)` round-trips the removed record's key fields |
+| History parse error paths (`HistoryStore`) | ~7 | removed-record replay, missing `h`/non-number `schema`/non-object `m`/non-array `new` all fail naming the field |
+| Baseline fingerprints (`Baseline`) | 9 | fingerprint round-trip, fingerprint render line, malformed `c/fp` rejection, sort-order determinism |
+| RTA glob escape (`RtaPolicy.globMatches`) | 1 | a regex-significant `$` (inner-class name) is matched literally |
+| Re-baseline split (`RunDelta.rebaseline`) | 1 | every mutant lands in `newMutants`, not `removed` |
 
 ## Backlog — examined, deliberately not killed
 
@@ -40,7 +57,8 @@ deliberately left un-killed, with the reason.
 | `MutantResult.equals:42` | `SWAP_PARAMS` | `Objects.equals(a, b)` is symmetric; swapping the two `String` arguments is unobservable |
 | `Transition.equals:63` | `SWAP_PARAMS` | same — `Objects.equals(killingTest, that.killingTest)` is symmetric |
 | `TransitionComputation.compute:49` | `SWAP_PARAMS` | same — `Objects.equals(prev.killingTest(), curr.killingTest())` is symmetric |
-| `HistoryStore.load:83` | `SWAP_PARAMS` | `Map.put(key, value)` with `MutantKey`/`MutantRef` of *different* types; the swap is a bytecode type error, not an observable behaviour |
+| `HistoryStore.load:83` / `parse:98` | `SWAP_PARAMS` | `Map.put(key, value)` with `MutantKey`/`MutantResult` of *different* types; the swap is a bytecode type error, not an observable behaviour |
+| `ClassPathIndex.jarHash:142` | `SWAP_PARAMS` | `cache.put(className, hash)` — swapping the two `String` args key the cache by hash instead of name; the only effect is the cache never hits, so the hash is recomputed and returned identically. A performance no-op, not a correctness change |
 
 ### Sort-order determinism — the failure mode is non-determinism, hard to pin in a test
 
@@ -48,7 +66,7 @@ deliberately left un-killed, with the reason.
 |---|---|---|
 | `RatchetGate.check:35` | `REMOVE_CHAINED_CALL` | the content-hash tie-break guarantees a *total* order over the regression list; removing it leaves ties to `HashMap` iteration order, which is non-deterministic — the mutant's only effect is a flaky order, which a test cannot assert against without itself becoming flaky |
 | `HistoryAnalyses.stableSurvivors:41,42` | `REMOVE_CHAINED_CALL` | same for the operator/delta tie-breaks in the survivor list sort |
-| `DefaultMutantIdentity.addresses:37,38` | `REMOVE_CHAINED_CALL` | same for the `thenComparing`/`thenComparingInt` links in the ordinal assignment sort |
+| `DefaultMutantIdentity.addresses:38,39` | `REMOVE_CHAINED_CALL` | same for the `thenComparing`/`thenComparingInt` links in the ordinal assignment sort |
 
 The primary key (`operatorId`, `methodContentHash`) *is* covered; only the tie-breaks that pin a
 deterministic order among otherwise-equal keys are unexercised, and their removal yields a
@@ -58,7 +76,7 @@ non-deterministic — not a wrong — result.
 
 | Site | Operator | Reason |
 |---|---|---|
-| `InstructionStream$StreamMethodVisitor.emit:63` | `REMOVE_CHAINED_CALL` | the `'\n'` separator between instructions is part of the canonical stream, but P5.6 leaves the exact stream text unspecified; dropping it still yields a deterministic, name/descriptor-free stream, so no contract row is violated |
+| `InstructionStream$StreamMethodVisitor.emit:75` | `REMOVE_CHAINED_CALL` | the `'\n'` separator between instructions is part of the canonical stream, but P5.6 leaves the exact stream text unspecified; dropping it still yields a deterministic, name/descriptor-free stream, so no contract row is violated |
 
 ### Screening on degenerate-but-valid boilerplate
 
@@ -69,31 +87,76 @@ bug.
 
 | Sites | Operator | Reason |
 |---|---|---|
-| `MutantRef.hashCode`, `RunHeader.hashCode`, `Transition.hashCode`, `MutantAddress.hashCode`, `MutantKey.hashCode` | `SCREENING_ZERO` | hashCode value unobserved; constant-zero is degenerate-but-valid, contract already tested |
-| `MutantKey.toString`, `MutantFacts.toString` | `SCREENING_EMPTY` | toString is diagnostic only; unobserved by design |
-| `DefaultMutantIdentity.compareIndexes` | `SCREENING_ZERO` | the empty-indexes branch is covered; the non-empty branch's *value* is only an internal sort key |
+| `hashCode` of `MutantRef`, `RunHeader`, `Transition`, `MutantAddress`, `MutantKey`, `RunDelta`, `MutationFinding`, `MethodSource`, `SurvivalRate`, `OperatorYield`, `IntroducedMutant`, `MutantResult`, `RatchetResult`, `MutantFacts`, `ClosureHash$MethodKey` | `SCREENING_ZERO` | hashCode value unobserved; constant-zero is degenerate-but-valid, contract already tested |
+| `toString` of the same value types (and `MutantKey`, `MutantFacts`) | `SCREENING_EMPTY` | toString is diagnostic only; unobserved by design |
+| `DefaultMutantIdentity.compareIndexes:76` | `SCREENING_ZERO` | the empty-indexes branch is covered; the non-empty branch's *value* is only an internal sort key |
 
 ### Private helpers, indirectly exercised
 
 | Site | Operator | Reason |
 |---|---|---|
-| `TransitionComputation.refs:67` | `SCREENING_EMPTY` | private; the `compute()` path that populates `newMutants` is covered, the empty-vs-non-empty distinction of the local list is not worth a direct assertion |
-| `CollectorListenerFactory.classBytes:77` | `SCREENING_NULL` | private; returning null would be caught by the `create()` SPI path, but the null is never a reachable production value |
+| `TransitionComputation.refs:73` | `SCREENING_EMPTY` | private; the `compute()` path that populates `newMutants` is covered, the empty-vs-non-empty distinction of the local list is not worth a direct assertion |
+| `CollectorListenerFactory.description:85` | `SCREENING_EMPTY` | the SPI description string is display-only; empty is unobservable |
+| `ClosureHash.computeClass:107` | `SCREENING_EMPTY` | private delegator; `compute()` (which asserts relative hash stability, not the absolute value) reaches it |
+
+### Closure-hash internals — asymmetric branches of private helpers
+
+The public `compute()` surface is extensively tested; these survivors are the *specific* asymmetric
+or visitor branches that no fixture reaches. Each is a genuine (not equivalent) mutant, but pinning
+it needs an ASM fixture with the exact shape (a subtype-only hierarchy for `isSubtype`, an interface
+override for `findDeclaringClass`, a field ref for `visitFieldInsn`), and the value is marginal — the
+mutant's effect is a wrong *hash*, which a relative-stability test cannot observe because the mutated
+hash is still deterministic.
+
+| Site | Operator | Reason |
+|---|---|---|
+| `ClosureHash.isSubtype:437,441` | `SWAP_PARAMS` | swaps subtype/supertype direction in the CHA walk; needs a fixture whose class hierarchy is asymmetric to distinguish |
+| `ClosureHash.findDeclaringClass:466` | `SWAP_PARAMS` | swaps name/descriptor in the interface-inheritance walk; needs an interface-override fixture |
+| `ClosureHash$RefCollector.visitFieldInsn:703` | `SWAP_PARAMS` | swaps owner/name/desc in the reference tuple; needs a field-reference fixture |
+| `ClosureHash.strongConnect:558,560` | `SWAP_PARAMS` | swaps `Map.put` key/value in the Tarjan bookkeeping; the SCC grouping the tests exercise is invariant to it |
+| `ClosureHash$Walker.sha256:135,136` | `REMOVE_CHAINED_CALL`, `SWAP_PARAMS` | the hex `Character.forDigit` nibble loop; relative-hash assertions hold whether the digits are swapped |
+
+### Closure-hash / instruction-stream visitor callbacks — no fixture reaches them
+
+The ASM `ClassVisitor`/`MethodVisitor` callbacks and the synthetic inner-class capture fields are
+exercised only through `compute()`/`extract()`, which no current fixture drives down these specific
+paths (class/method annotations, `tableswitch`/`lookupswitch`).
+
+| Site | Operator | Reason |
+|---|---|---|
+| `ClosureHash` annotation callbacks (`visitMethod:119`, `visitAnnotation`/`visitParameterAnnotation`/`visitAnnotation`/`visitArray`:380,675,685,781,786) | `SCREENING_NULL` | the annotation-value renderer only runs when a fixture's class/method carries an annotation; none does |
+| `ClosureHash` render path (`renderValue:801,803,805`) | `REMOVE_CHAINED_CALL` | same — unreachable without an annotated fixture |
+| `InstructionStream` switch visitors (`visitTableSwitchInsn:145-148`, `visitLookupSwitchInsn:156-158`) | `REMOVE_CHAINED_CALL` | no fixture uses a `switch` statement, so the switch-emission branch never runs |
+| `InstructionStream$StreamMethodVisitor.labelId:70` | `SCREENING_ZERO` | the label id's numeric value is only an internal stream discriminator |
 
 ### Compiler-generated noise
 
 | Site | Operator | Reason |
 |---|---|---|
-| `CollectorListenerFactory$1.<init>:39` | `FIELD_WRITES`, `FIELD_WRITES_STRICT` | synthetic lambda-capture fields (`this$0`, `val$collector`, `val$reportDir`) — asserting on compiler-generated capture assignment carries no signal |
+| `CollectorListenerFactory$1.<init>:44` | `FIELD_WRITES`, `FIELD_WRITES_STRICT` | synthetic lambda-capture fields (`this$0`, `val$collector`, `val$reportDir`) — asserting on compiler-generated capture assignment carries no signal |
+| `ClosureHash$Walker` / `$NodeInfo` / `$RefCollector` synthetic captures (`:114`, `:375`, `:756`) and `strongConnect`/`AnnotationCollector` loop-index writes (`:551`, `:765`) | `FIELD_WRITES`, `FIELD_WRITES_STRICT` | synthetic inner-class capture fields and loop-index resets; no signal in asserting the compiler's own assignments |
+
+### Collector/report SPI glue — needs a full PIT run to reach
+
+| Site | Operator | Reason |
+|---|---|---|
+| `CollectorListenerFactory.getListener:35` | `SWAP_PARAMS` | swaps the `code()` and `classPathElements` args to `ClassPathIndex.of`; reaching `getListener` needs PIT's `ListenerArguments`, which the unit suite does not construct |
+| `CollectorListenerFactory.getListener:37` | `REMOVE_CHAINED_CALL` | the `ClassName::asJavaName` map/collect chain; same reachability constraint |
 
 ### Infinite-loop mutants (timeout, not a clean kill)
 
 | Site | Operator | Reason |
 |---|---|---|
-| `Json.number:198`, `Json.skipWhitespace:230`, `Json.string:157` | `FIELD_WRITES` | removing the write to the parser's index `i` makes the loop never advance → `TIMED_OUT`. This is the standard mutation-testing infinite-loop artifact: no test can kill an infinite loop except by the timeout itself |
+| `Json.string:158`, `Json.number:202`, `Json.skipWhitespace:239` | `FIELD_WRITES` | removing the write to the parser's index `i` makes the loop never advance → `TIMED_OUT`. This is the standard mutation-testing infinite-loop artifact: no test can kill an infinite loop except by the timeout itself |
 
 ## Follow-ups worth revisiting
 
+- **Asymmetric closure-hash swaps** (`isSubtype`, `findDeclaringClass`, `visitFieldInsn`) are real
+  gaps, not equivalent — a wrong-but-deterministic hash would silently re-key mutants across runs.
+  If the project wants them pinned, add ASM fixtures with a subtype-only hierarchy, an
+  interface-override, and a field reference respectively, and assert the *absolute* hash changes.
+- **Instruction-stream switch visitors** are `NO_COVERAGE` only because no fixture uses a `switch`;
+  a single fixture with a `tableswitch` (dense `switch` on `int`) would kill all fourteen at once.
 - **`HistoryStore.load:83`** is listed as "type-mismatch swap" above on the assumption the mutant is
   non-viable; if a closer look shows the swap *is* valid bytecode, it deserves a real killing test.
 - **Sort tie-breaks** are a real determinism guarantee; if the project later wants them pinned, add a

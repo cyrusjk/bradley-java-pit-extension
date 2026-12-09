@@ -5,6 +5,8 @@
 package bradley.pit.history;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import bradley.pit.identity.MutantAddress;
 import bradley.pit.identity.MutantKey;
@@ -189,5 +191,84 @@ class HistoryStoreTest {
         HistoryStore store = HistoryStore.load(log);
 
         assertEquals(1, store.runs().size(), "the whitespace-only line is skipped, not parsed");
+    }
+
+    @Test
+    void removedRecordShrinksReconstructedState() {
+        // spec: P4.2#O7 — a mutant present in the previous run but absent in the current one is
+        // reported as a removed entry naming the mutant, so the reconstructed state shrinks and a
+        // stale survivor can never inflate the score. Replaying a {"removed":[{"h","op","d"}]}
+        // record after the run-1 baseline must drop the mutant from run-2's snapshot.
+        Path log = tempDir.resolve("removed.jsonl");
+        DeltaLog.append(log, header("run-1", "c1", "c0"), List.of(),
+                List.of(nm("1", MutantStatus.SURVIVED, null)));
+        DeltaLog.append(log, header("run-2", "c2", "c1"), List.of(), List.of(),
+                List.of(key("1")));
+
+        HistoryStore store = HistoryStore.load(log);
+
+        assertEquals(
+                Map.of(),
+                store.snapshot(1).results(),
+                "the removed mutant disappears from the reconstructed state");
+    }
+
+    @Test
+    void removedRecordMissingHashFieldThrowsNamingTheField() {
+        // spec: P4.2#O7, P4.1#O4 — the removed entry is keyed by the mutant's identity fields, so a
+        // record whose element is missing "h" cannot name the mutant; the loader must fail loudly
+        // with a diagnostic naming the field rather than read a half-formed key. This is the
+        // malformed-log failure behaviour of P4.1: reject with a named diagnostic, never a partial
+        // or fabricated read.
+        String log = "{\"removed\":[{\"op\":\"bradley.FIELD_WRITES\",\"d\":\"1\"}]}";
+
+        IllegalArgumentException e = assertThrows(
+                IllegalArgumentException.class,
+                () -> HistoryStore.load(new StringReader(log)));
+
+        assertTrue(e.getMessage().contains("field 'h'"), "diagnostic names the missing field, got: " + e.getMessage());
+    }
+
+    @Test
+    void headerSchemaNotANumberThrowsNamingTheField() {
+        // spec: P4.1#O2 — the header's schema is enforced in the schema, not in documentation; a
+        // header whose "schema" is not a number is a malformed record and must fail loudly with a
+        // named diagnostic (the same failure behaviour as a missing configHash), never silently
+        // coerce or default the value.
+        String log = "{\"run\":\"r\",\"commit\":\"c\",\"base\":\"b\",\"configHash\":\"h\",\"schema\":\"x\",\"tool\":\"t\"}";
+
+        IllegalArgumentException e = assertThrows(
+                IllegalArgumentException.class,
+                () -> HistoryStore.load(new StringReader(log)));
+
+        assertTrue(e.getMessage().contains("field 'schema'"), "diagnostic names the field, got: " + e.getMessage());
+    }
+
+    @Test
+    void transitionRecordWithNonObjectRefThrowsNamingTheField() {
+        // spec: P4.1#O4 — a transition's mutant is a key+address object; a record whose "m" is not
+        // an object cannot name the mutant, so the loader must fail loudly naming "m", never read a
+        // half-formed ref.
+        String log = "{\"from\":\"KILLED\",\"to\":\"SURVIVED\",\"m\":\"not-an-object\"}";
+
+        IllegalArgumentException e = assertThrows(
+                IllegalArgumentException.class,
+                () -> HistoryStore.load(new StringReader(log)));
+
+        assertTrue(e.getMessage().contains("field 'm'"), "diagnostic names the field, got: " + e.getMessage());
+    }
+
+    @Test
+    void newRecordWithNonArrayValueThrowsNamingTheField() {
+        // spec: P4.2#O5, P4.2#O7 — the "new" (and "removed") record is an array; a record whose
+        // "new" is not an array is malformed and must fail loudly naming "new", never silently
+        // coerce a single element into a list.
+        String log = "{\"new\":\"not-an-array\"}";
+
+        IllegalArgumentException e = assertThrows(
+                IllegalArgumentException.class,
+                () -> HistoryStore.load(new StringReader(log)));
+
+        assertTrue(e.getMessage().contains("field 'new'"), "diagnostic names the field, got: " + e.getMessage());
     }
 }

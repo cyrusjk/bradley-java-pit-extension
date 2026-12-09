@@ -122,6 +122,71 @@ class BaselinePersistenceTest {
                 "a malformed baseline must fail, not fall back to empty");
     }
 
+    @Test
+    void fingerprintRoundTripsThroughSaveAndLoad() throws IOException {
+        // spec: P3.1#I7 — the baseline records a per-class fingerprint alongside the mutant map,
+        // and a save/load cycle must not drop it. P6.3 defers the coverage fingerprint itself
+        // (the {"c":...,"fp":...} record); I7's "the baseline records a fingerprint" is the
+        // closest resolvable row fixing that the fingerprint is part of the persisted snapshot.
+        Map<MutantKey, MutantResult> results = Map.of(key("a"), killed());
+        Map<String, String> fingerprints = Map.of("com.example.Foo", "fp-abc");
+        Path path = tempDir.resolve("fingerprint.json");
+
+        Baseline.of(results, fingerprints).write(path);
+
+        assertEquals(fingerprints, Baseline.load(path).fingerprints(),
+                "the fingerprint map round-trips exactly");
+    }
+
+    @Test
+    void writeEmitsFingerprintLine() throws IOException {
+        // spec: P6.1#O7 — the snapshot is a record, not a cache: each class's fingerprint must be
+        // written to the log (auditable), never silently dropped. P6.3 defers the coverage
+        // fingerprint; O7's "recorded, not silent" is the closest resolvable row for the render
+        // loop that emits the {"c":...,"fp":...} line.
+        StringWriter sw = new StringWriter();
+
+        Baseline.of(Map.of(key("a"), killed()), Map.of("com.example.Foo", "fp-abc")).write(sw);
+
+        assertTrue(sw.toString().contains("{\"c\":\"com.example.Foo\",\"fp\":\"fp-abc\"}"),
+                "the fingerprint is emitted as a {\"c\":...,\"fp\":...} line: " + sw);
+    }
+
+    @Test
+    void loadOnMalformedFingerprintFailsLoudly() {
+        // spec: P3.1#I7 — a fingerprint the baseline cannot trust is detected and surfaced, not
+        // silently coerced: a non-string c/fp would put a non-string key or value into the coverage
+        // gate. P6.3 defers the coverage fingerprint; I7's "detected and surfaced" is the closest
+        // resolvable row for this rejection.
+        Path path = tempDir.resolve("malformed-fingerprint.json");
+        write(path, "{\"c\":123,\"fp\":\"fp-abc\"}");
+
+        assertThrows(IOException.class, () -> Baseline.load(path),
+                "a fingerprint entry whose c/fp is not a string must fail, not be coerced");
+    }
+
+    @Test
+    void writeOrdersSameHashMutantsByOperatorThenDelta() throws IOException {
+        // spec: P3.1#I4 — the key tuple (content hash, operator, delta) is a total order because
+        // the key is discriminating, so render() sorts by it. Both thenComparing tie-breaks are
+        // load-bearing: dropping the operator link would let delta-0 float to the top, and dropping
+        // the delta link would leave the two op-a mutants in insertion order (delta-2 before
+        // delta-1) — either way the committed baseline churns.
+        Map<MutantKey, MutantResult> m = new LinkedHashMap<>();
+        m.put(MutantKey.of("same", "op-a", "delta-2"), killed());
+        m.put(MutantKey.of("same", "op-a", "delta-1"), survived());
+        m.put(MutantKey.of("same", "op-b", "delta-0"), killed());
+        Path path = tempDir.resolve("same-hash.json");
+
+        Baseline.of(m).write(path);
+        List<String> lines = Files.readAllLines(path);
+
+        assertEquals(3, lines.size(), "three mutants, three lines");
+        assertTrue(lines.get(0).contains("\"d\":\"delta-1\""), "delta orders the op-a tie: " + lines.get(0));
+        assertTrue(lines.get(1).contains("\"d\":\"delta-2\""), "larger delta second: " + lines.get(1));
+        assertTrue(lines.get(2).contains("\"op\":\"op-b\""), "operator orders before delta: " + lines.get(2));
+    }
+
     private static void write(Path path, String content) {
         try {
             Files.writeString(path, content);

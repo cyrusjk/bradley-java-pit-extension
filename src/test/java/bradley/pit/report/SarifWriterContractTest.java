@@ -122,6 +122,34 @@ class SarifWriterContractTest {
         assertEquals(20, startLineOf(result(results, 1)));
     }
 
+    // -------------------------------------------------- O1 (uri encoding)
+
+    @Test
+    void spaceInFilePathIsPercentEncodedInUri() {
+        // spec: P5.2#O1 — the uri is the source file; a space in the path is %-encoded (%20) so the
+        // emitted artifactLocation.uri stays a valid URI-reference rather than a raw path.
+        String json = SarifWriter.write(
+                List.of(finding("OP", "src/main/java/Foo Bar.java", 42, MutantStatus.SURVIVED, "changed")),
+                TOOL_NAME);
+        Map<String, Object> result = result(results(run(parse(json))), 0);
+
+        assertEquals("src/main/java/Foo%20Bar.java", uriOf(result),
+                "a space in the path is %-encoded, not left raw");
+    }
+
+    @Test
+    void nonAsciiCharInFilePathIsPercentEncodedInUri() {
+        // spec: P5.2#O1 — a non-ASCII source path is %-encoded byte-by-byte (UTF-8) so the uri stays
+        // ASCII and a scanner can still reopen the file.
+        String json = SarifWriter.write(
+                List.of(finding("OP", "src/Caf\u00e9.java", 42, MutantStatus.SURVIVED, "changed")),
+                TOOL_NAME);
+        Map<String, Object> result = result(results(run(parse(json))), 0);
+
+        assertEquals("src/Caf%C3%A9.java", uriOf(result),
+                "the non-ASCII 'é' (U+00E9) is encoded as its UTF-8 bytes %C3%A9");
+    }
+
     // ---------------------------------------------------------------- O2
 
     @Test
@@ -308,6 +336,12 @@ class SarifWriterContractTest {
                 "an absent source file must fail at write time, not emit a null location");
         assertTrue(e.getMessage().contains("OP"),
                 "the failure must name the mutant (its operator), got: " + e.getMessage());
+    }
+
+    private static String uriOf(Map<String, Object> result) {
+        Map<String, Object> physicalLocation =
+                object(object(list(result.get("locations")).get(0)).get("physicalLocation"));
+        return (String) object(physicalLocation.get("artifactLocation")).get("uri");
     }
 
     private static int startLineOf(Map<String, Object> result) {

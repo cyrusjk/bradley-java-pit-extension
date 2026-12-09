@@ -8,9 +8,11 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import bradley.pit.identity.MutantAddress;
 import bradley.pit.identity.MutantKey;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -172,5 +174,21 @@ class HistoryValueObjectsTest {
 
         assertEquals(header, snapshot.header());
         assertEquals(results, snapshot.results());
+    }
+
+    @Test
+    void rebaselinePutsEveryMutantInNewNotRemoved() {
+        // spec: P4.2#O3 — a re-baseline carries every current mutant as NEW (not removed, not a
+        // transition): the config changed, so each mutant is "introduced by this run", never a
+        // mass-removal. Swapping new/removed would silently drop the whole population on replay.
+        IntroducedMutant m = IntroducedMutant.of(
+                mutant("com.example.Foo", 42, 1), MutantResult.of(MutantStatus.SURVIVED, null));
+        RunDelta delta = RunDelta.rebaseline("config changed", List.of(m));
+
+        assertTrue(delta.isRebaseline(), "a re-baseline is flagged");
+        assertEquals("config changed", delta.reason());
+        assertEquals(List.of(m), delta.newMutants(), "every mutant is new, not removed");
+        assertTrue(delta.removed().isEmpty(), "a re-baseline removes nothing");
+        assertTrue(delta.transitions().isEmpty(), "a re-baseline has no transitions");
     }
 }

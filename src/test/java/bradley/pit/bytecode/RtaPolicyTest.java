@@ -55,6 +55,17 @@ class RtaPolicyTest {
     }
 
     @Test
+    void regexSpecialCharactersAreMatchedLiterally() {
+        // spec: P6.2#O15 — a glob character that is regex-significant (`$` in an inner-class name,
+        // `.` in a package) must be escaped to a literal, or the raw name is handed to the regex
+        // engine and matches the wrong set. `com.foo.Outer$Inner` matches only the inner class.
+        RtaPolicy policy = RtaPolicy.of(List.of("com.foo.Outer$Inner"));
+
+        assertTrue(policy.isRtaSafe("com.foo.Outer$Inner"), "the literal inner-class name matches");
+        assertFalse(policy.isRtaSafe("com.foo.Outer"), "the `$` is a literal, not a regex anchor");
+    }
+
+    @Test
     void closedWorldMatchesEverything() {
         // spec: P6.2#I8 — the closed-world flag makes every type RTA-safe.
         RtaPolicy policy = RtaPolicy.closedWorld();

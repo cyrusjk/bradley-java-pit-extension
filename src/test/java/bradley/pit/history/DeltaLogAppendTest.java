@@ -12,6 +12,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import bradley.pit.identity.MutantAddress;
 import bradley.pit.identity.MutantKey;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -114,6 +116,54 @@ class DeltaLogAppendTest {
             assertTrue(trimmed.startsWith("{") && trimmed.endsWith("}"),
                     "each line is a JSON object: " + trimmed);
         }
+    }
+
+    @Test
+    void writeEmitsRemovedRecordWithKey() {
+        // spec: P4.2#O7, P4.1#O4 — a mutant present in the previous run but absent in the current
+        // one is reported as removed, and the record carries the mutant's key. The write path
+        // serialises the removed key's methodContentHash, operatorId and deltaSignature into the
+        // {"removed":[{...}]} record, so a reader can shrink the reconstructed state.
+        StringWriter sink = new StringWriter();
+        PrintWriter out = new PrintWriter(sink);
+
+        DeltaLog log = DeltaLog.write(out, header("config-hash-1"), List.of(), List.of(),
+                List.of(MutantKey.of("removed-hash", "bradley.FIELD_WRITES", "42")));
+        out.flush();
+
+        assertNotNull(log, "write returns a DeltaLog");
+        String written = sink.toString();
+        assertTrue(written.contains("\"removed\":["), "the removed list is present");
+        assertTrue(written.contains("\"h\":\"removed-hash\""), "the key hash is serialised");
+        assertTrue(written.contains("\"op\":\"bradley.FIELD_WRITES\""), "the operator is serialised");
+        assertTrue(written.contains("\"d\":\"42\""), "the delta signature is serialised");
+    }
+
+    @Test
+    void writeRoundTripsHeaderTransitionNewAndRemoved() {
+        // spec: P4.1#I5, P4.2#O7 — the write path emits the header, transitions, new mutants and
+        // removed keys in order, one JSON object per line, and returns a DeltaLog. Multiple removed
+        // keys exercise the list separator and every field of each key, so a dropped field or a
+        // missing comma is caught rather than silently accepted.
+        StringWriter sink = new StringWriter();
+        PrintWriter out = new PrintWriter(sink);
+        Transition flip =
+                Transition.of(MutantStatus.KILLED, MutantStatus.SURVIVED, mutant(), null);
+
+        DeltaLog log = DeltaLog.write(out, header("config-hash-1"), List.of(flip),
+                List.of(IntroducedMutant.of(mutant(), MutantResult.of(MutantStatus.SURVIVED, null))),
+                List.of(MutantKey.of("h1", "op1", "d1"), MutantKey.of("h2", "op2", "d2")));
+        out.flush();
+
+        assertNotNull(log, "write returns a DeltaLog");
+        String written = sink.toString();
+        assertTrue(written.contains("\"run\":\"run-1\""), "the header is written");
+        assertTrue(written.contains("\"from\":\"KILLED\",\"to\":\"SURVIVED\""), "the transition is written");
+        assertTrue(written.contains("\"new\":["), "the new mutants are written");
+        assertTrue(
+                written.contains(
+                        "\"removed\":[{\"h\":\"h1\",\"op\":\"op1\",\"d\":\"d1\"},{\"h\":\"h2\",\"op\":\"op2\",\"d\":\"d2\"}]"),
+                "both removed keys are serialised in order with a separating comma");
     }
 
     private static List<String> readLines(Path log) {
