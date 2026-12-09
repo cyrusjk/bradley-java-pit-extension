@@ -10,20 +10,24 @@ and how one work item is executed in [`docs/PIPELINE.md`](docs/PIPELINE.md).
 
 ## Status
 
-Phase 2 in progress: four operator families are shipped and regression-locked by the corpus. One
-flat single-module build; the code is split by family, one package per mutator id family.
+Phase 6 in progress. Eleven operator families (35 operators) are shipped and regression-locked by the
+corpus; identity, history, and incremental reuse — dependency-closure keys, coverage fingerprints,
+cross-JDK stability, and statistical self-verification — are done. One flat single-module build; one
+package per operator family. The operator list is generated, not hand-written: see `docs/operators.md`.
 
 | Package | Contents |
 |---|---|
 | `bradley.pit` | package overview only — nothing outside `bradley.pit.*` may reference a PIT type |
-| `bradley.pit.frame` | the C2 operand-stack model and the two call-rewrite bases every operator builds on |
-| `bradley.pit.stream` | `REMOVE_STREAM_*` — drop one `Stream` stage, swap and strict forms |
-| `bradley.pit.chain` | `REMOVE_CHAINED_CALL` — drop a call whose descriptor returns its own owner type |
-| `bradley.pit.swap` | `SWAP_PARAMS`, `SWAP_ALL_MATCH` — frame-neutral permutation |
-| `bradley.pit.screening` | `SCREENING_*` — replace a whole body with the type-correct constant |
+| `bradley.pit.frame` | the call-rewrite bases every operator builds on (`RemoveCallBase`, `SwapParamsBase`, `RemoveFieldWriteBase`, `VarargMutatorBase`) |
+| `bradley.pit.stream` / `chain` / `swap` / `screening` / `env` / `predicate` / `vararg` / `reactive` / `field` | one package per operator family (reactive incl. `.akka` / `.mutiny`) |
+| `bradley.pit.identity` | the C3 mutant identity — semantic anchors, ordinal-within-line |
+| `bradley.pit.bytecode` | the instruction stream and the dependency-closure hash |
+| `bradley.pit.history` / `baseline` | the delta log, transition computation, analyses |
+| `bradley.pit.reuse` | incremental reuse — keys, coverage fingerprints, self-verification |
+| `bradley.pit.run` / `scope` / `collect` / `report` | class-path index, change scope, result collection, reporting |
 | `corpus/` | fixture projects + captured mutant lists (a fixtures directory, not a module) |
 
-15 tests, ~0.2s. Everything below is graded by a gate that is proven to fail when it should.
+356 tests. Everything below is graded by a gate that is proven to fail when it should.
 
 ## Build
 
@@ -39,14 +43,17 @@ Needs a JDK 11+ (built and tested here on Temurin 25, targeting release 11).
 | Command | Fails when |
 |---|---|
 | `:assertNoUnrelocatedAsm` | any compiled class references `org.objectweb.asm` (PIT relocates ASM to `org.pitest.reloc.asm`) |
-| `:core:assertNoPitDependency` | `core` picks up a PIT jar — it must stay testable without the engine |
-| `scripts/check_spec.py` | a `@Test` carries no `spec:` line stating where its expectation came from |
-| `scripts/check_red_first.sh --expect ...` | the suite is green before an implementation exists, or red for the wrong reason |
-| `scripts/check_revert.sh <main-paths>` | tests still pass with the implementation stashed; reports **inconclusive** rather than ok when removal breaks compilation |
-| `scripts/check_corpus.sh <a> <b>` | the captured mutant list changed without being explained |
 | `:checkContracts` (`scripts/check_contract.py`) | a contract is missing a section, has an untagged trap, or a row with no discriminator |
-| `scripts/check_mutation.sh` | refuses to run until P1.5; a gate that cannot fail must not report success |
-| `scripts/check_dogfood.sh` | ditto |
+| `:checkSpec` (`scripts/check_spec.py`) | a `@Test` carries no `spec:` line stating where its expectation came from |
+| `:checkCorpus` (`scripts/corpus.py`) | a committed mutant baseline no longer matches what PIT produces |
+| `:checkReuse` (`scripts/check_reuse.py`) | reuse skips no unchanged mutant, or a test edit does not re-run |
+| `:checkCrossJdk` (`scripts/check_crossjdk.py`) | a fixture is not byte-identical across two JDK majors under `--release 17` |
+| `:checkOperatorTable` | `docs/operators.md` has drifted from the registered operators |
+| `:checkGates` (`scripts/selftest_gates.sh`) | a guard fails to fire on a planted violation (the guards are themselves tested) |
+| `:build` (errorprone `-Werror`, PMD, spotbugs) | static-analysis violations |
+
+Development-time scripts — `check_red_first.sh`, `check_revert.sh`, `check_dogfood.sh` — are run
+during a work item, not in the default `verify` gate.
 
 ## Licence
 
