@@ -7,10 +7,11 @@ package bradley.pit.identity;
 import java.util.Objects;
 
 /**
- * The method-side view for keying: its identity plus the canonical instruction stream the key
- * hashes. Named {@code MethodSource} to avoid colliding with PIT's own
- * {@code org.pitest...gregor.MethodInfo}, which is the bytecode-side view and carries no canonical
- * instruction stream.
+ * The method-side view for keying: its identity plus the content the key hashes. Named
+ * {@code MethodSource} to avoid colliding with PIT's own {@code org.pitest...gregor.MethodInfo},
+ * which is the bytecode-side view and carries no canonical instruction stream. The content field is
+ * still named {@code instructions} for historical reasons, but since P6.2 it carries the method's
+ * dependency-closure hash (see {@code ClosureHash}), not a raw instruction stream.
  */
 public final class MethodSource {
 
