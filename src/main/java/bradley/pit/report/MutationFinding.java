@@ -5,23 +5,24 @@
 package bradley.pit.report;
 
 import bradley.pit.history.MutantStatus;
+import bradley.pit.identity.MutantKey;
 import java.util.Objects;
 
 /**
- * One finding for the SARIF writer: a mutant with its operator, source location, status, and a
- * human-readable description of the mutation.
+ * One finding for the SARIF writer: a mutant with its stable identity, its source location, its
+ * status, and a human-readable description of the mutation.
  */
 public final class MutationFinding {
 
-    private final String operatorId;
+    private final MutantKey key;
     private final String file;
     private final int line;
     private final MutantStatus status;
     private final String description;
 
     private MutationFinding(
-            String operatorId, String file, int line, MutantStatus status, String description) {
-        this.operatorId = operatorId;
+            MutantKey key, String file, int line, MutantStatus status, String description) {
+        this.key = key;
         this.file = file;
         this.line = line;
         this.status = status;
@@ -29,12 +30,16 @@ public final class MutationFinding {
     }
 
     public static MutationFinding of(
-            String operatorId, String file, int line, MutantStatus status, String description) {
-        return new MutationFinding(operatorId, file, line, status, description);
+            MutantKey key, String file, int line, MutantStatus status, String description) {
+        return new MutationFinding(key, file, line, status, description);
+    }
+
+    public MutantKey key() {
+        return key;
     }
 
     public String operatorId() {
-        return operatorId;
+        return key.operatorId();
     }
 
     public String file() {
@@ -63,7 +68,7 @@ public final class MutationFinding {
         }
         MutationFinding that = (MutationFinding) other;
         return line == that.line
-                && operatorId.equals(that.operatorId)
+                && key.equals(that.key)
                 && file.equals(that.file)
                 && status == that.status
                 && description.equals(that.description);
@@ -71,13 +76,13 @@ public final class MutationFinding {
 
     @Override
     public int hashCode() {
-        return Objects.hash(operatorId, file, line, status, description);
+        return Objects.hash(key, file, line, status, description);
     }
 
     @Override
     public String toString() {
-        return "MutationFinding{operatorId='" + operatorId
-                + "', file='" + file
+        return "MutationFinding{key=" + key
+                + ", file='" + file
                 + "', line=" + line
                 + ", status=" + status
                 + '}';

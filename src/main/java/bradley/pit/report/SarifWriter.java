@@ -56,13 +56,21 @@ public final class SarifWriter {
 
     private static String result(MutationFinding finding, int ruleIndex) {
         String level = finding.status() == MutantStatus.SURVIVED ? "error" : "warning";
+        // The mutant's stable identity (h/op/d) as partialFingerprints: a scanner correlates the
+        // same mutant across runs (regression vs new, previously reviewed) instead of fresh each run.
+        String fingerprints = "{\"bradley/methodContentHash\":"
+                + Json.quote(finding.key().methodContentHash())
+                + ",\"bradley/operator\":" + Json.quote(finding.key().operatorId())
+                + ",\"bradley/deltaSignature\":" + Json.quote(finding.key().deltaSignature())
+                + "}";
         return "{\"ruleId\":" + Json.quote(finding.operatorId())
                 + ",\"ruleIndex\":" + ruleIndex
                 + ",\"level\":" + Json.quote(level)
                 + ",\"message\":{\"text\":" + Json.quote(finding.description()) + "}"
                 + ",\"locations\":[{\"physicalLocation\":{\"artifactLocation\":{\"uri\":"
                 + Json.quote(encodeUri(finding.file()))
-                + "},\"region\":{\"startLine\":" + finding.line() + "}}}]}";
+                + "},\"region\":{\"startLine\":" + finding.line() + "}}}]"
+                + ",\"partialFingerprints\":" + fingerprints + "}";
     }
 
     /** Percent-encodes a relative path into a SARIF URI-reference (RFC 3986 unreserved kept). */

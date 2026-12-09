@@ -7,8 +7,11 @@ package bradley.pit.collect;
 import bradley.pit.history.MutantResult;
 import bradley.pit.history.MutantStatus;
 import bradley.pit.identity.MutantKey;
+import bradley.pit.report.MutationFinding;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import org.pitest.mutationtest.ClassMutationResults;
@@ -25,6 +28,7 @@ public final class ResultCollector implements MutationResultListener {
 
     private final Function<MutationDetails, MutantKey> keyer;
     private final Map<MutantKey, MutantResult> results = new LinkedHashMap<>();
+    private final List<MutationFinding> findings = new ArrayList<>();
 
     public ResultCollector(Function<MutationDetails, MutantKey> keyer) {
         this.keyer = keyer;
@@ -33,15 +37,19 @@ public final class ResultCollector implements MutationResultListener {
     @Override
     public void runStart() {
         results.clear();
+        findings.clear();
     }
 
     @Override
     public void handleMutationResult(ClassMutationResults classResults) {
         for (MutationResult result : classResults.getMutations()) {
-            MutantKey key = keyer.apply(result.getDetails());
+            MutationDetails details = result.getDetails();
+            MutantKey key = keyer.apply(details);
             MutantStatus status = statusOf(result.getStatus());
             String killingTest = result.getKillingTest().orElse(null);
             results.put(key, MutantResult.of(status, killingTest));
+            findings.add(MutationFinding.of(
+                    key, details.getFilename(), details.getLineNumber(), status, details.getDescription()));
         }
     }
 
@@ -52,6 +60,11 @@ public final class ResultCollector implements MutationResultListener {
 
     public Map<MutantKey, MutantResult> results() {
         return Collections.unmodifiableMap(new LinkedHashMap<>(results));
+    }
+
+    /** Every mutant seen, in insertion order, for the report writer (killed mutants included). */
+    public List<MutationFinding> findings() {
+        return Collections.unmodifiableList(new ArrayList<>(findings));
     }
 
     public static MutantStatus statusOf(DetectionStatus status) {

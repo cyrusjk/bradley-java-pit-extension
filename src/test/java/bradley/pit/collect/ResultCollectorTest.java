@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import bradley.pit.history.MutantResult;
 import bradley.pit.history.MutantStatus;
 import bradley.pit.identity.MutantKey;
+import bradley.pit.report.MutationFinding;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -208,6 +209,23 @@ class ResultCollectorTest {
 
         assertEquals(1, first.size());
         assertFalse(first.containsKey(keyer(mutant(20))));
+    }
+
+    @Test
+    void findingsCarryIdentityLocationAndDescription() {
+        // spec: P5.5#I1 — alongside results, the collector emits one finding per mutant, carrying
+        // the identity, source location and description the report writer needs.
+        ResultCollector collector = new ResultCollector(ResultCollectorTest::keyer);
+        collector.handleMutationResult(classOf(result(10, 1, DetectionStatus.SURVIVED, null)));
+
+        List<MutationFinding> findings = collector.findings();
+        assertEquals(1, findings.size());
+        MutationFinding finding = findings.get(0);
+        assertEquals("Fixture.java", finding.file());
+        assertEquals(42, finding.line());
+        assertEquals("desc", finding.description());
+        assertEquals("bradley.FIELD_WRITES", finding.operatorId());
+        assertEquals(keyer(mutant(10)), finding.key());
     }
 
     private static List<MutantKey> collectOrderedKeys(List<MutationResult> sequence) {

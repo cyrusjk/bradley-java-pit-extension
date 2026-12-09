@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import bradley.pit.history.MutantStatus;
+import bradley.pit.identity.MutantKey;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -28,7 +29,9 @@ class SarifWriterContractTest {
 
     private static MutationFinding finding(
             String operatorId, String file, int line, MutantStatus status, String description) {
-        return MutationFinding.of(operatorId, file, line, status, description);
+        return MutationFinding.of(
+                MutantKey.of("hash-of-" + operatorId, operatorId, "<none>"),
+                file, line, status, description);
     }
 
     // ---- JSON tree helpers -------------------------------------------------
@@ -205,6 +208,24 @@ class SarifWriterContractTest {
                 "a NO_COVERAGE and a SURVIVED mutant must differ in level");
     }
 
+    // --------------------------------------------------- Amendment 1 (O5)
+
+    @Test
+    void resultCarriesStableIdentityAsPartialFingerprints() {
+        // spec: P5.2#O5 — each result carries the mutant's stable identity (h/op/d) as
+        // partialFingerprints, so a scanner can correlate the same mutant across runs.
+        MutantKey key = MutantKey.of("aa", "OP", "1,2");
+        String json = SarifWriter.write(
+                List.of(MutationFinding.of(key, "Foo.java", 42, MutantStatus.SURVIVED, "changed")),
+                TOOL_NAME);
+        Map<String, Object> result = result(results(run(parse(json))), 0);
+        Map<String, Object> fingerprints = object(result.get("partialFingerprints"));
+
+        assertEquals("aa", fingerprints.get("bradley/methodContentHash"));
+        assertEquals("OP", fingerprints.get("bradley/operator"));
+        assertEquals("1,2", fingerprints.get("bradley/deltaSignature"));
+    }
+
     // ---------------------------------------------------------------- I1
 
     @Test
@@ -279,7 +300,8 @@ class SarifWriterContractTest {
         // write time, naming the mutant, never silently emitting a null location. (A null file is the
         // only representable "absent" location — line is a primitive int and cannot be absent.)
         List<MutationFinding> findings =
-                List.of(MutationFinding.of("OP", null, 42, MutantStatus.SURVIVED, "changed"));
+                List.of(MutationFinding.of(
+                        MutantKey.of("h", "OP", "<none>"), null, 42, MutantStatus.SURVIVED, "changed"));
 
         RuntimeException e = assertThrows(RuntimeException.class,
                 () -> SarifWriter.write(findings, TOOL_NAME),

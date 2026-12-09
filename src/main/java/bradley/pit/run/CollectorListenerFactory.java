@@ -9,7 +9,10 @@ import bradley.pit.bytecode.BytecodeKeyer;
 import bradley.pit.collect.ResultCollector;
 import bradley.pit.identity.DefaultMutantIdentity;
 import bradley.pit.identity.MutantKey;
+import bradley.pit.report.SarifWriter;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 import java.util.function.Function;
@@ -54,10 +57,18 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
                 collector.runEnd();
                 if (reportDir != null) {
                     Path baselinePath = Path.of(reportDir, "baseline.jsonl");
+                    Path sarifPath = Path.of(reportDir, "bradley.sarif");
                     try {
                         Baseline.of(collector.results()).write(baselinePath);
                     } catch (IOException e) {
                         throw new IllegalStateException("could not write baseline " + baselinePath, e);
+                    }
+                    try {
+                        Files.writeString(sarifPath,
+                                SarifWriter.write(collector.findings(), "bradley"),
+                                StandardCharsets.UTF_8);
+                    } catch (IOException e) {
+                        throw new IllegalStateException("could not write sarif " + sarifPath, e);
                     }
                 }
             }
