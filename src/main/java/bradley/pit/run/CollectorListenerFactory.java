@@ -13,6 +13,8 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Properties;
 import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.pitest.classinfo.ClassName;
 import org.pitest.mutationtest.ClassMutationResults;
 import org.pitest.mutationtest.ListenerArguments;
 import org.pitest.mutationtest.MutationResultListener;
@@ -27,9 +29,13 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
 
     @Override
     public MutationResultListener getListener(Properties props, ListenerArguments args) {
-        Function<String, byte[]> classBytes = ClassPathBytes.fromClasspath(args.data().getClassPathElements());
+        ClassPathIndex index = ClassPathIndex.of(
+                args.data().getMutationClassPaths().code().stream()
+                        .map(ClassName::asJavaName)
+                        .collect(Collectors.toList()),
+                args.data().getClassPathElements());
         Function<MutationDetails, MutantKey> keyer =
-                new BytecodeKeyer(classBytes, new DefaultMutantIdentity());
+                new BytecodeKeyer(index, new DefaultMutantIdentity());
         ResultCollector collector = new ResultCollector(keyer);
         String reportDir = args.data().getReportDir();
         return new MutationResultListener() {

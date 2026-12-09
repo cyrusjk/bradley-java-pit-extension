@@ -11,9 +11,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import bradley.pit.identity.DefaultMutantIdentity;
 import bradley.pit.identity.MutantKey;
+import bradley.pit.run.ClassPathIndex;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Set;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import org.pitest.classinfo.ClassName;
@@ -35,20 +37,44 @@ class BytecodeKeyerTest {
     private static final String FIELD_WRITES = "bradley.FIELD_WRITES";
 
     @Test
-    void keyHashIsTheMethodsInstructionStream() {
-        // spec: P5.6#O1, P5.6#I4 — the returned key is exactly identity.key(...): the content hash is
-        // the SHA-256 of the extracted instruction stream, and operatorId/deltaSignature come from the
-        // mutant.
+    void keyHashIsTheClosureHash() {
+        // spec: P5.6#O1 (superseded by P6.2) — the content hash is the SHA-256 of the closure hash:
+        // the enclosing method's stream folded with everything it references. A reference-free method's
+        // closure is just its own stream.
         byte[] bytes = classWithRun("com.example.Foo", "run", Opcodes.ICONST_1);
         BytecodeKeyer keyer = keyer(name -> "com.example.Foo".equals(name) ? bytes : null);
         MutationDetails mutant = mutant("com.example.Foo", "run", "()I", 10);
 
         MutantKey key = keyer.apply(mutant);
 
-        assertEquals(sha256Hex(InstructionStream.extract(bytes, "run", "()I")),
-                key.methodContentHash(), "the content hash is over the method's instruction stream");
+        String closure = ClosureHash.compute(
+                name -> "com.example.Foo".equals(name) ? bytes : null,
+                name -> null,
+                Set.of(),
+                RtaPolicy.cha(),
+                "com.example.Foo", "run", "()I");
+        assertEquals(sha256Hex(closure), key.methodContentHash(),
+                "the content hash is the SHA-256 of the closure hash");
         assertEquals(FIELD_WRITES, key.operatorId(), "operatorId comes from the mutant");
         assertEquals("10", key.deltaSignature(), "deltaSignature comes from the mutant's index");
+    }
+
+    @Test
+    void calleeBodyChangeChangesTheKey() {
+        // spec: P6.2#O1 — M calls Bar.bar(); changing Bar.bar()'s body must change M's key, so M re-runs
+        // instead of reusing a stale verdict (the dependency-closure invalidation).
+        byte[] call = callClass("com.example.Foo", "run", "com.example.Bar", "bar");
+        byte[] calleeBefore = classWithRun("com.example.Bar", "bar", Opcodes.ICONST_1);
+        byte[] calleeAfter = classWithRun("com.example.Bar", "bar", Opcodes.ICONST_2);
+        MutationDetails mutant = mutant("com.example.Foo", "run", "()I", 10);
+
+        BytecodeKeyer before = keyer(name -> "com.example.Foo".equals(name) ? call
+                : "com.example.Bar".equals(name) ? calleeBefore : null);
+        BytecodeKeyer after = keyer(name -> "com.example.Foo".equals(name) ? call
+                : "com.example.Bar".equals(name) ? calleeAfter : null);
+
+        assertNotEquals(before.apply(mutant).methodContentHash(),
+                after.apply(mutant).methodContentHash(), "a callee body change must change the caller's key");
     }
 
     @Test
@@ -127,8 +153,9 @@ class BytecodeKeyerTest {
                 "the failure must name the class whose bytes are missing");
     }
 
-    private static BytecodeKeyer keyer(Function<String, byte[]> classBytes) {
-        return new BytecodeKeyer(classBytes, new DefaultMutantIdentity());
+    private static BytecodeKeyer keyer(Function<String, byte[]> projectClasses) {
+        ClassPathIndex index = ClassPathIndex.of(projectClasses, name -> null, Set.of());
+        return new BytecodeKeyer(index, new DefaultMutantIdentity());
     }
 
     private static MutationDetails mutant(
@@ -146,6 +173,22 @@ class BytecodeKeyerTest {
         MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, methodName, "()I", null, null);
         mv.visitCode();
         mv.visitInsn(returnOpcode);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(1, 1);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** A class whose {@code methodName()I} = {@code return calleeOwner.calleeName()} (a static call). */
+    private static byte[] callClass(
+            String className, String methodName, String calleeOwner, String calleeName) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, methodName, "()I", null, null);
+        mv.visitCode();
+        mv.visitMethodInsn(Opcodes.INVOKESTATIC, calleeOwner.replace('.', '/'), calleeName, "()I", false);
         mv.visitInsn(Opcodes.IRETURN);
         mv.visitMaxs(1, 1);
         mv.visitEnd();

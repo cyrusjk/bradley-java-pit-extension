@@ -7,21 +7,27 @@ package bradley.pit.bytecode;
 import bradley.pit.identity.MethodSource;
 import bradley.pit.identity.MutantIdentity;
 import bradley.pit.identity.MutantKey;
+import bradley.pit.run.ClassPathIndex;
 import java.util.function.Function;
 import org.pitest.mutationtest.engine.Location;
 import org.pitest.mutationtest.engine.MutationDetails;
 
 /**
- * The keyer handed to the P5.5 collector: resolves a {@link MutationDetails} to its class bytes,
- * extracts the method's instruction stream, and derives the P3.1 content-addressed key.
+ * The keyer handed to the collector and the reuse engine: resolves a {@link MutationDetails} to its
+ * method's closure-aware content hash (P6.2) and derives the content-addressed key. A change to a
+ * transitively-referenced project method, a referenced dependency jar, a field owner, or a lambda
+ * body changes the hash, so the mutant re-runs instead of reusing a stale verdict.
+ *
+ * <p>The closure hash is itself a SHA-256; {@code MutantIdentity.key} hashes it once more, which is
+ * harmless — the key stays deterministic, rename-stable, and collision-resistant.
  */
 public final class BytecodeKeyer implements Function<MutationDetails, MutantKey> {
 
-    private final Function<String, byte[]> classBytes;
+    private final ClassPathIndex index;
     private final MutantIdentity identity;
 
-    public BytecodeKeyer(Function<String, byte[]> classBytes, MutantIdentity identity) {
-        this.classBytes = classBytes;
+    public BytecodeKeyer(ClassPathIndex index, MutantIdentity identity) {
+        this.index = index;
         this.identity = identity;
     }
 
@@ -31,12 +37,15 @@ public final class BytecodeKeyer implements Function<MutationDetails, MutantKey>
         String className = location.getClassName().asJavaName();
         String methodName = location.getMethodName();
         String methodDesc = location.getMethodDesc();
-        byte[] bytes = classBytes.apply(className);
-        if (bytes == null) {
-            throw new IllegalStateException("no class bytes for " + className);
-        }
-        String instructions = InstructionStream.extract(bytes, methodName, methodDesc);
-        MethodSource method = MethodSource.of(className, methodName, methodDesc, instructions);
+        String closure = ClosureHash.compute(
+                index.projectClasses(),
+                index.jarHash(),
+                index.projectClassNames(),
+                index.rtaPolicy(),
+                className,
+                methodName,
+                methodDesc);
+        MethodSource method = MethodSource.of(className, methodName, methodDesc, closure);
         return identity.key(method, mutant);
     }
 }

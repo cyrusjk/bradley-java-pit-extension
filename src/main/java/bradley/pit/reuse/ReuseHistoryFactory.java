@@ -9,13 +9,15 @@ import bradley.pit.bytecode.BytecodeKeyer;
 import bradley.pit.history.MutantResult;
 import bradley.pit.identity.DefaultMutantIdentity;
 import bradley.pit.identity.MutantKey;
-import bradley.pit.run.ClassPathBytes;
+import bradley.pit.run.ClassPathIndex;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.Reader;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.pitest.classinfo.ClassName;
 import org.pitest.mutationtest.History;
 import org.pitest.mutationtest.HistoryFactory;
 import org.pitest.mutationtest.HistoryParams;
@@ -33,9 +35,13 @@ public final class ReuseHistoryFactory implements HistoryFactory {
 
     @Override
     public History makeHistory(HistoryParams params, WriterFactory output, Optional<Reader> input) {
-        Function<String, byte[]> classBytes = ClassPathBytes.fromClasspath(params.data().getClassPathElements());
+        ClassPathIndex index = ClassPathIndex.of(
+                params.data().getMutationClassPaths().code().stream()
+                        .map(ClassName::asJavaName)
+                        .collect(Collectors.toList()),
+                params.data().getClassPathElements());
         Function<MutationDetails, MutantKey> keyer =
-                new BytecodeKeyer(classBytes, new DefaultMutantIdentity());
+                new BytecodeKeyer(index, new DefaultMutantIdentity());
         Map<MutantKey, MutantResult> prior = input.map(ReuseHistoryFactory::readPrior).orElseGet(Map::of);
         return new ReuseHistory(keyer, new ReuseDecider(), prior, output.create());
     }
