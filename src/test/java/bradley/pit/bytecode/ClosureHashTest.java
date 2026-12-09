@@ -10,11 +10,14 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import org.pitest.reloc.asm.ClassWriter;
+import org.pitest.reloc.asm.Handle;
 import org.pitest.reloc.asm.MethodVisitor;
 import org.pitest.reloc.asm.Opcodes;
+import org.pitest.reloc.asm.Type;
 
 /**
  * Blind acceptance tests for the P6.2 dependency-closure invalidation, derived from
@@ -33,9 +36,9 @@ class ClosureHashTest {
         byte[] fooAfter = constClass("com.example.Foo", "bar", Opcodes.ICONST_2);
 
         String before = compute(classes(mapOf("com.example.M", m, "com.example.Foo", fooBefore)),
-                emptyJars(), "com.example.M", "run", "()I");
+                emptyJars(), names("com.example.M", "com.example.Foo"), "com.example.M", "run", "()I");
         String after = compute(classes(mapOf("com.example.M", m, "com.example.Foo", fooAfter)),
-                emptyJars(), "com.example.M", "run", "()I");
+                emptyJars(), names("com.example.M", "com.example.Foo"), "com.example.M", "run", "()I");
 
         assertNotEquals(before, after, "a callee body change must re-run the caller");
     }
@@ -50,10 +53,12 @@ class ClosureHashTest {
 
         String before = compute(
                 classes(mapOf("com.example.A", a, "com.example.B", b, "com.example.C", cBefore)),
-                emptyJars(), "com.example.A", "run", "()I");
+                emptyJars(), names("com.example.A", "com.example.B", "com.example.C"),
+                "com.example.A", "run", "()I");
         String after = compute(
                 classes(mapOf("com.example.A", a, "com.example.B", b, "com.example.C", cAfter)),
-                emptyJars(), "com.example.A", "run", "()I");
+                emptyJars(), names("com.example.A", "com.example.B", "com.example.C"),
+                "com.example.A", "run", "()I");
 
         assertNotEquals(before, after, "a transitive callee change must reach the root caller");
     }
@@ -65,9 +70,11 @@ class ClosureHashTest {
         byte[] m = staticCallClass("com.example.M", "run", "com.example.Library", "foo");
 
         String before = compute(classes(mapOf("com.example.M", m)),
-                jars(mapOf("com.example.Library", "libjar-v1")), "com.example.M", "run", "()I");
+                jars(mapOf("com.example.Library", "libjar-v1")), names("com.example.M"),
+                "com.example.M", "run", "()I");
         String after = compute(classes(mapOf("com.example.M", m)),
-                jars(mapOf("com.example.Library", "libjar-v2")), "com.example.M", "run", "()I");
+                jars(mapOf("com.example.Library", "libjar-v2")), names("com.example.M"),
+                "com.example.M", "run", "()I");
 
         assertNotEquals(before, after, "a referenced dependency jar's content change must re-run the caller");
     }
@@ -81,9 +88,9 @@ class ClosureHashTest {
         byte[] bAfter = twoConstClass("com.example.B", "bar", Opcodes.ICONST_1, "d", Opcodes.ICONST_2);
 
         String before = compute(classes(mapOf("com.example.M", m, "com.example.B", bBefore)),
-                emptyJars(), "com.example.M", "run", "()I");
+                emptyJars(), names("com.example.M", "com.example.B"), "com.example.M", "run", "()I");
         String after = compute(classes(mapOf("com.example.M", m, "com.example.B", bAfter)),
-                emptyJars(), "com.example.M", "run", "()I");
+                emptyJars(), names("com.example.M", "com.example.B"), "com.example.M", "run", "()I");
 
         assertEquals(before, after, "an unreferenced method change must not invalidate the caller");
     }
@@ -99,12 +106,13 @@ class ClosureHashTest {
         Function<String, byte[]> before = classes(mapOf("com.example.C", c, "com.example.B", bBefore));
         Function<String, byte[]> after = classes(mapOf("com.example.C", c, "com.example.B", bAfter));
         Function<String, String> jars = emptyJars();
+        Set<String> classNames = names("com.example.C", "com.example.B");
 
-        assertNotEquals(compute(before, jars, "com.example.C", "m1", "()I"),
-                compute(after, jars, "com.example.C", "m1", "()I"),
+        assertNotEquals(compute(before, jars, classNames, "com.example.C", "m1", "()I"),
+                compute(after, jars, classNames, "com.example.C", "m1", "()I"),
                 "the referencing method must re-run");
-        assertEquals(compute(before, jars, "com.example.C", "m2", "()I"),
-                compute(after, jars, "com.example.C", "m2", "()I"),
+        assertEquals(compute(before, jars, classNames, "com.example.C", "m2", "()I"),
+                compute(after, jars, classNames, "com.example.C", "m2", "()I"),
                 "the unreferenced sibling must be reused");
     }
 
@@ -116,10 +124,10 @@ class ClosureHashTest {
 
         String before = compute(classes(mapOf("com.example.M", m)),
                 jars(mapOf("com.example.Library", "libjar", "com.example.Guava", "guava-v1")),
-                "com.example.M", "run", "()I");
+                names("com.example.M"), "com.example.M", "run", "()I");
         String after = compute(classes(mapOf("com.example.M", m)),
                 jars(mapOf("com.example.Library", "libjar", "com.example.Guava", "guava-v2")),
-                "com.example.M", "run", "()I");
+                names("com.example.M"), "com.example.M", "run", "()I");
 
         assertEquals(before, after, "a dependency jar's own transitive change must not invalidate the caller");
     }
@@ -135,12 +143,13 @@ class ClosureHashTest {
         Function<String, byte[]> before = classes(mapOf("com.example.A", a, "com.example.B", bBefore));
         Function<String, byte[]> after = classes(mapOf("com.example.A", a, "com.example.B", bAfter));
         Function<String, String> jars = emptyJars();
+        Set<String> classNames = names("com.example.A", "com.example.B");
 
-        assertNotEquals(compute(before, jars, "com.example.A", "a", "()I"),
-                compute(after, jars, "com.example.A", "a", "()I"),
+        assertNotEquals(compute(before, jars, classNames, "com.example.A", "a", "()I"),
+                compute(after, jars, classNames, "com.example.A", "a", "()I"),
                 "a cycle member change must invalidate the other member");
-        assertNotEquals(compute(before, jars, "com.example.B", "b", "()I"),
-                compute(after, jars, "com.example.B", "b", "()I"),
+        assertNotEquals(compute(before, jars, classNames, "com.example.B", "b", "()I"),
+                compute(after, jars, classNames, "com.example.B", "b", "()I"),
                 "the changed cycle member itself must re-run");
     }
 
@@ -154,15 +163,17 @@ class ClosureHashTest {
         byte[] linked = implClass("com.example.LinkedListImpl", "com.example.List", Opcodes.ICONST_1);
         byte[] m = instantiateAndCallClass(
                 "com.example.M", "run", "com.example.ArrayListImpl", "com.example.List");
+        Set<String> classNames = names("com.example.M", "com.example.List",
+                "com.example.ArrayListImpl", "com.example.LinkedListImpl");
 
         String before = compute(
                 classes(mapOf("com.example.M", m, "com.example.List", list,
                         "com.example.ArrayListImpl", arrayBefore, "com.example.LinkedListImpl", linked)),
-                emptyJars(), "com.example.M", "run", "()I");
+                emptyJars(), classNames, "com.example.M", "run", "()I");
         String after = compute(
                 classes(mapOf("com.example.M", m, "com.example.List", list,
                         "com.example.ArrayListImpl", arrayAfter, "com.example.LinkedListImpl", linked)),
-                emptyJars(), "com.example.M", "run", "()I");
+                emptyJars(), classNames, "com.example.M", "run", "()I");
 
         assertNotEquals(before, after, "a change to the instantiated subtype's body must re-run the caller");
     }
@@ -177,15 +188,17 @@ class ClosureHashTest {
         byte[] linkedAfter = implClass("com.example.LinkedListImpl", "com.example.List", Opcodes.ICONST_2);
         byte[] m = instantiateAndCallClass(
                 "com.example.M", "run", "com.example.ArrayListImpl", "com.example.List");
+        Set<String> classNames = names("com.example.M", "com.example.List",
+                "com.example.ArrayListImpl", "com.example.LinkedListImpl");
 
         String before = compute(
                 classes(mapOf("com.example.M", m, "com.example.List", list,
                         "com.example.ArrayListImpl", array, "com.example.LinkedListImpl", linkedBefore)),
-                emptyJars(), "com.example.M", "run", "()I");
+                emptyJars(), classNames, "com.example.M", "run", "()I");
         String after = compute(
                 classes(mapOf("com.example.M", m, "com.example.List", list,
                         "com.example.ArrayListImpl", array, "com.example.LinkedListImpl", linkedAfter)),
-                emptyJars(), "com.example.M", "run", "()I");
+                emptyJars(), classNames, "com.example.M", "run", "()I");
 
         assertEquals(before, after, "a change to an uninstantiated subtype must not invalidate the caller");
     }
@@ -199,9 +212,111 @@ class ClosureHashTest {
         Function<String, byte[]> classes = classes(mapOf("com.example.M", m, "com.example.Foo", foo));
         Function<String, String> jars = emptyJars();
 
-        assertEquals(compute(classes, jars, "com.example.M", "run", "()I"),
-                compute(classes, jars, "com.example.M", "run", "()I"),
+        assertEquals(compute(classes, jars, names("com.example.M", "com.example.Foo"),
+                        "com.example.M", "run", "()I"),
+                compute(classes, jars, names("com.example.M", "com.example.Foo"),
+                        "com.example.M", "run", "()I"),
                 "identical inputs must yield identical keys");
+    }
+
+    @Test
+    void opaqueReceiverFallsBackToHashingAllSubtypes() {
+        // spec: P6.2#O10 — M calls list.sort() on an interface List with no subtype new-ed anywhere in
+        // walked code; changing one subtype's body must re-run M (CHA fallback hashes every subtype).
+        byte[] list = interfaceClass("com.example.List");
+        byte[] array = implClass("com.example.ArrayListImpl", "com.example.List", Opcodes.ICONST_1);
+        byte[] linkedBefore = implClass("com.example.LinkedListImpl", "com.example.List", Opcodes.ICONST_1);
+        byte[] linkedAfter = implClass("com.example.LinkedListImpl", "com.example.List", Opcodes.ICONST_2);
+        byte[] m = opaqueCallClass("com.example.M", "run", "com.example.List");
+        Set<String> classNames = names("com.example.M", "com.example.List",
+                "com.example.ArrayListImpl", "com.example.LinkedListImpl");
+
+        String before = compute(
+                classes(mapOf("com.example.M", m, "com.example.List", list,
+                        "com.example.ArrayListImpl", array, "com.example.LinkedListImpl", linkedBefore)),
+                emptyJars(), classNames, "com.example.M", "run", "(Lcom/example/List;)I");
+        String after = compute(
+                classes(mapOf("com.example.M", m, "com.example.List", list,
+                        "com.example.ArrayListImpl", array, "com.example.LinkedListImpl", linkedAfter)),
+                emptyJars(), classNames, "com.example.M", "run", "(Lcom/example/List;)I");
+
+        assertNotEquals(before, after, "an opaque receiver must fall back to hashing all subtypes");
+    }
+
+    @Test
+    void dependencyFieldJarChangeReRunsTheCaller() {
+        // spec: P6.2#O11 — M reads static field Config.FOO from a dependency; the dependency's jar
+        // bytes change (same name), M unchanged -> re-run.
+        byte[] m = staticFieldReadClass("com.example.M", "run", "com.example.Config", "FOO", "I");
+
+        String before = compute(classes(mapOf("com.example.M", m)),
+                jars(mapOf("com.example.Config", "libjar-v1")), names("com.example.M"),
+                "com.example.M", "run", "()I");
+        String after = compute(classes(mapOf("com.example.M", m)),
+                jars(mapOf("com.example.Config", "libjar-v2")), names("com.example.M"),
+                "com.example.M", "run", "()I");
+
+        assertNotEquals(before, after, "a field's dependency-owner jar change must re-run the caller");
+    }
+
+    @Test
+    void projectFieldInitializerChangeReRunsTheCaller() {
+        // spec: P6.2#O12 — M reads static field Config.FOO from a project class; the owner's <clinit>
+        // (where the value is set) changes -> re-run.
+        byte[] m = staticFieldReadClass("com.example.M", "run", "com.example.Config", "FOO", "I");
+        byte[] configBefore = staticFieldClass("com.example.Config", "FOO", Opcodes.ICONST_1);
+        byte[] configAfter = staticFieldClass("com.example.Config", "FOO", Opcodes.ICONST_2);
+
+        String before = compute(classes(mapOf("com.example.M", m, "com.example.Config", configBefore)),
+                emptyJars(), names("com.example.M", "com.example.Config"), "com.example.M", "run", "()I");
+        String after = compute(classes(mapOf("com.example.M", m, "com.example.Config", configAfter)),
+                emptyJars(), names("com.example.M", "com.example.Config"), "com.example.M", "run", "()I");
+
+        assertNotEquals(before, after, "a field owner's <clinit> change must re-run the caller");
+    }
+
+    @Test
+    void lambdaBodyChangeReRunsTheCaller() {
+        // spec: P6.2#O13 — M contains a lambda; the lambda's synthetic method body changes while M's
+        // non-lambda bytecode is unchanged -> re-run.
+        byte[] mBefore = lambdaClass("com.example.M", "run", "lambda$run$0", Opcodes.ICONST_1);
+        byte[] mAfter = lambdaClass("com.example.M", "run", "lambda$run$0", Opcodes.ICONST_2);
+
+        String before = compute(classes(mapOf("com.example.M", mBefore)),
+                emptyJars(), names("com.example.M"), "com.example.M", "run", "()I");
+        String after = compute(classes(mapOf("com.example.M", mAfter)),
+                emptyJars(), names("com.example.M"), "com.example.M", "run", "()I");
+
+        assertNotEquals(before, after, "a lambda-body change must re-run the caller");
+    }
+
+    @Test
+    void methodReferenceTargetChangeReRunsTheCaller() {
+        // spec: P6.2#O14 — M contains a method reference Foo::bar; Foo.bar()'s body changes -> re-run.
+        byte[] m = methodRefClass("com.example.M", "run", "com.example.Foo", "bar");
+        byte[] fooBefore = constClass("com.example.Foo", "bar", Opcodes.ICONST_1);
+        byte[] fooAfter = constClass("com.example.Foo", "bar", Opcodes.ICONST_2);
+
+        String before = compute(classes(mapOf("com.example.M", m, "com.example.Foo", fooBefore)),
+                emptyJars(), names("com.example.M", "com.example.Foo"), "com.example.M", "run", "()I");
+        String after = compute(classes(mapOf("com.example.M", m, "com.example.Foo", fooAfter)),
+                emptyJars(), names("com.example.M", "com.example.Foo"), "com.example.M", "run", "()I");
+
+        assertNotEquals(before, after, "a method-reference target body change must re-run the caller");
+    }
+
+    @Test
+    void jdkReferenceContributesNothingAndNeverThrows() {
+        // spec: P6.2#I7 — a JDK reference (java./javax./jdk./sun.) contributes nothing and is never an
+        // error: M calls a JDK method but provides no JDK class bytes or jar hash, and must still hash.
+        byte[] m = staticCallClass("com.example.M", "run", "java.lang.Math", "abs");
+
+        String hash = compute(classes(mapOf("com.example.M", m)),
+                emptyJars(), names("com.example.M"), "com.example.M", "run", "()I");
+
+        assertEquals(hash, compute(classes(mapOf("com.example.M", m)),
+                emptyJars(), names("com.example.M"), "com.example.M", "run", "()I"),
+                "a JDK reference must contribute nothing and never throw");
     }
 
     // ---- helpers ----
@@ -216,6 +331,10 @@ class ClosureHashTest {
 
     private static Function<String, String> emptyJars() {
         return jars(new HashMap<>());
+    }
+
+    private static Set<String> names(String... names) {
+        return Set.of(names);
     }
 
     @SuppressWarnings("unchecked")
@@ -337,6 +456,106 @@ class ClosureHashTest {
         cw.visitEnd();
         return cw.toByteArray();
     }
+
+    /** A class whose {@code methodName(LinterfaceOwner;)I} = {@code return ((List) arg).sort()} with no
+     * {@code new} site anywhere, so the receiver's concrete type is opaque. */
+    private static byte[] opaqueCallClass(String className, String methodName, String interfaceOwner) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(
+                Opcodes.ACC_PUBLIC, methodName, "(L" + interfaceOwner.replace('.', '/') + ";)I", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 1);
+        mv.visitMethodInsn(Opcodes.INVOKEINTERFACE, interfaceOwner.replace('.', '/'), "sort", "()I", true);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(1, 2);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** A class whose {@code methodName()I} = {@code return fieldOwner.fieldName}. */
+    private static byte[] staticFieldReadClass(
+            String className, String methodName, String fieldOwner, String fieldName, String fieldDesc) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, methodName, "()I", null, null);
+        mv.visitCode();
+        mv.visitFieldInsn(Opcodes.GETSTATIC, fieldOwner.replace('.', '/'), fieldName, fieldDesc);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(1, 1);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** A class with a static {@code fieldName} field whose {@code <clinit>} sets it to {@code constOpcode}. */
+    private static byte[] staticFieldClass(String className, String fieldName, int constOpcode) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                "java/lang/Object", null);
+        cw.visitField(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, fieldName, "I", null, null).visitEnd();
+        MethodVisitor clinit = cw.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        clinit.visitCode();
+        clinit.visitInsn(constOpcode);
+        clinit.visitFieldInsn(Opcodes.PUTSTATIC, className.replace('.', '/'), fieldName, "I");
+        clinit.visitInsn(Opcodes.RETURN);
+        clinit.visitMaxs(1, 0);
+        clinit.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** A class whose {@code methodName()I} contains an {@code invokedynamic} (a lambda) pointing at the
+     * synthetic {@code lambdaName()I}, whose body returns {@code constOpcode}. */
+    private static byte[] lambdaClass(String className, String methodName, String lambdaName, int constOpcode) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                "java/lang/Object", null);
+        emitConst(cw, lambdaName, constOpcode);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, methodName, "()I", null, null);
+        mv.visitCode();
+        emitInvokeDynamic(mv, className, lambdaName);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(1, 1);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** A class whose {@code methodName()I} contains an {@code invokedynamic} method reference
+     * {@code implOwner::implName}. */
+    private static byte[] methodRefClass(String className, String methodName, String implOwner, String implName) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, methodName, "()I", null, null);
+        mv.visitCode();
+        emitInvokeDynamic(mv, implOwner, implName);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(1, 1);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** Emits an {@code invokedynamic} whose impl handle is {@code implOwner.implName()I} (a lambda or
+     * method reference). The LambdaMetafactory and the functional interface are JDK and not folded. */
+    private static void emitInvokeDynamic(MethodVisitor mv, String implOwner, String implName) {
+        mv.visitInvokeDynamicInsn("getAsInt", "()I", LAMBDA_METAFACTORY,
+                Type.getType("()I"),
+                new Handle(Opcodes.H_INVOKESTATIC, implOwner.replace('.', '/'), implName, "()I", false),
+                Type.getType("()I"));
+    }
+
+    private static final Handle LAMBDA_METAFACTORY = new Handle(
+            Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+            "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;"
+                    + "Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)"
+                    + "Ljava/lang/invoke/CallSite;",
+            false);
 
     private static void emitConst(ClassWriter cw, String methodName, int opcode) {
         MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, methodName, "()I", null, null);

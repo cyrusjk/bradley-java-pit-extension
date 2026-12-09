@@ -20,6 +20,7 @@ import java.util.Set;
 import java.util.function.Function;
 import org.pitest.reloc.asm.ClassReader;
 import org.pitest.reloc.asm.ClassVisitor;
+import org.pitest.reloc.asm.Handle;
 import org.pitest.reloc.asm.MethodVisitor;
 import org.pitest.reloc.asm.Opcodes;
 
@@ -52,6 +53,8 @@ public final class ClosureHash {
      *     for any name that is not a project class (a dependency or unresolvable)
      * @param jarHash resolves a dependency class name to the content hash of the jar that contains
      *     it; returns {@code null} for any name it cannot place
+     * @param projectClassNames the dotted names of every project class, used to enumerate a
+     *     receiver's subtypes when a virtual call's concrete type is opaque (CHA fallback)
      * @param className the enclosing class of the method to hash (a project class)
      * @param methodName the method's name
      * @param methodDesc the method's descriptor
@@ -60,10 +63,12 @@ public final class ClosureHash {
     public static String compute(
             Function<String, byte[]> projectClasses,
             Function<String, String> jarHash,
+            Set<String> projectClassNames,
             String className,
             String methodName,
             String methodDesc) {
-        return new Walker(projectClasses, jarHash).hashOf(new MethodKey(className, methodName, methodDesc));
+        return new Walker(projectClasses, jarHash, projectClassNames)
+                .hashOf(new MethodKey(className, methodName, methodDesc));
     }
 
     /** Walks a method's reference closure and hashes it, order-independently and cycle-safely. */
@@ -71,11 +76,13 @@ public final class ClosureHash {
 
         private final Function<String, byte[]> projectClasses;
         private final Function<String, String> jarHash;
+        private final Set<String> projectClassNames;
 
         private final Map<MethodKey, NodeInfo> info = new HashMap<>();
         private final Set<MethodKey> nodes = new HashSet<>();
         private final Set<String> instantiatedTypes = new HashSet<>();
         private final Map<MethodKey, Set<MethodKey>> edges = new HashMap<>();
+        private final Map<String, Set<String>> subtypeCache = new HashMap<>();
 
         // Tarjan state, reset per hashOf() call.
         private int index;
@@ -85,9 +92,11 @@ public final class ClosureHash {
         private final Map<MethodKey, Boolean> onStack = new HashMap<>();
         private final List<List<MethodKey>> sccs = new ArrayList<>();
 
-        Walker(Function<String, byte[]> projectClasses, Function<String, String> jarHash) {
+        Walker(Function<String, byte[]> projectClasses, Function<String, String> jarHash,
+                Set<String> projectClassNames) {
             this.projectClasses = projectClasses;
             this.jarHash = jarHash;
+            this.projectClassNames = projectClassNames;
         }
 
         String hashOf(MethodKey root) {
@@ -139,17 +148,26 @@ public final class ClosureHash {
             }
         }
 
-        /** The declared target plus, for virtual calls, every instantiated subtype's method. */
+        /** The declared target plus, for virtual calls, every subtype's method (CHA edges: all are
+         * walked so their {@code new} sites and content are known; the RTA-vs-CHA choice is made in
+         * {@link #addContributions} after the fixpoint). Field references fold in the owner's
+         * {@code <clinit>}. */
         private List<MethodKey> projectTargets(Reference ref) {
             List<MethodKey> targets = new ArrayList<>();
             if (isProject(ref.owner)) {
-                targets.add(new MethodKey(ref.owner, ref.name, ref.desc));
-                if (isVirtual(ref.opcode)) {
-                    for (String type : instantiatedTypes) {
-                        if (!type.equals(ref.owner) && isSubtype(type, ref.owner)) {
-                            String declaring = findDeclaringClass(type, ref.name, ref.desc);
-                            if (declaring != null) {
-                                targets.add(new MethodKey(declaring, ref.name, ref.desc));
+                if (isField(ref.opcode)) {
+                    if (declaresClinit(ref.owner)) {
+                        targets.add(new MethodKey(ref.owner, "<clinit>", "()V"));
+                    }
+                } else {
+                    targets.add(new MethodKey(ref.owner, ref.name, ref.desc));
+                    if (isVirtual(ref.opcode)) {
+                        for (String type : allSubtypes(ref.owner)) {
+                            if (!type.equals(ref.owner)) {
+                                String declaring = findDeclaringClass(type, ref.name, ref.desc);
+                                if (declaring != null) {
+                                    targets.add(new MethodKey(declaring, ref.name, ref.desc));
+                                }
                             }
                         }
                     }
@@ -181,10 +199,26 @@ public final class ClosureHash {
         private void addContributions(
                 Reference ref, Set<MethodKey> members, Map<MethodKey, String> content, List<String> parts) {
             if (isProject(ref.owner)) {
+                if (isField(ref.opcode)) {
+                    if (declaresClinit(ref.owner)) {
+                        addMethod(new MethodKey(ref.owner, "<clinit>", "()V"), members, content, parts);
+                    }
+                    return;
+                }
                 addMethod(new MethodKey(ref.owner, ref.name, ref.desc), members, content, parts);
                 if (isVirtual(ref.opcode)) {
-                    for (String type : instantiatedTypes) {
-                        if (!type.equals(ref.owner) && isSubtype(type, ref.owner)) {
+                    Set<String> all = allSubtypes(ref.owner);
+                    Set<String> instantiated = new HashSet<>();
+                    for (String type : all) {
+                        if (instantiatedTypes.contains(type)) {
+                            instantiated.add(type);
+                        }
+                    }
+                    // RTA when at least one subtype is instantiated; otherwise the receiver is
+                    // opaque and every subtype is hashed (CHA fallback).
+                    Set<String> resolved = instantiated.isEmpty() ? all : instantiated;
+                    for (String type : resolved) {
+                        if (!type.equals(ref.owner)) {
                             String declaring = findDeclaringClass(type, ref.name, ref.desc);
                             if (declaring != null) {
                                 addMethod(new MethodKey(declaring, ref.name, ref.desc), members, content, parts);
@@ -192,13 +226,14 @@ public final class ClosureHash {
                         }
                     }
                 }
-            } else {
+            } else if (!isJdk(ref.owner)) {
                 String jar = jarHash.apply(ref.owner);
                 if (null == jar) {
                     throw new IllegalStateException("no class bytes for " + ref.owner);
                 }
                 parts.add("J:" + jar);
             }
+            // A JDK reference (java./javax./jdk./sun.) contributes nothing and is never an error (I7).
         }
 
         private void addMethod(
@@ -239,6 +274,25 @@ public final class ClosureHash {
 
         private boolean isProject(String dottedName) {
             return null != projectClasses.apply(dottedName);
+        }
+
+        /** Every project class that is a subtype of {@code dottedOwner} (cached per owner). */
+        private Set<String> allSubtypes(String dottedOwner) {
+            return subtypeCache.computeIfAbsent(dottedOwner, owner -> {
+                Set<String> subtypes = new HashSet<>();
+                for (String candidate : projectClassNames) {
+                    if (isSubtype(candidate, owner)) {
+                        subtypes.add(candidate);
+                    }
+                }
+                return subtypes;
+            });
+        }
+
+        /** Whether a project owner declares a {@code <clinit>()V} (a static field's initialiser). */
+        private boolean declaresClinit(String dottedOwner) {
+            byte[] bytes = projectClasses.apply(dottedOwner);
+            return null != bytes && declaresMethod(bytes, "<clinit>", "()V");
         }
 
         private boolean isSubtype(String dottedClass, String dottedTarget) {
@@ -350,6 +404,20 @@ public final class ClosureHash {
             return opcode == Opcodes.INVOKEVIRTUAL || opcode == Opcodes.INVOKEINTERFACE;
         }
 
+        private static boolean isField(int opcode) {
+            return opcode == Opcodes.GETFIELD
+                    || opcode == Opcodes.GETSTATIC
+                    || opcode == Opcodes.PUTFIELD
+                    || opcode == Opcodes.PUTSTATIC;
+        }
+
+        private static boolean isJdk(String dottedName) {
+            return dottedName.startsWith("java.")
+                    || dottedName.startsWith("javax.")
+                    || dottedName.startsWith("jdk.")
+                    || dottedName.startsWith("sun.");
+        }
+
         private static String sha256(String text) {
             try {
                 byte[] digest = MessageDigest.getInstance("SHA-256")
@@ -444,6 +512,27 @@ public final class ClosureHash {
             // Constructors mark instantiation (via the NEW site), not a transitive callee to walk.
             if (!"<init>".equals(name)) {
                 references.add(new Reference(opcode, toDotted(owner), name, desc));
+            }
+        }
+
+        @Override
+        public void visitFieldInsn(int opcode, String owner, String name, String desc) {
+            references.add(new Reference(opcode, toDotted(owner), name, desc));
+        }
+
+        @Override
+        public void visitInvokeDynamicInsn(String name, String desc, Handle bsm, Object... args) {
+            // args[1] is the implementation Handle: the synthetic lambda method, or the method a
+            // method reference points at. The LambdaMetafactory and the functional interface (both
+            // JDK) are deliberately not folded (I7). A constructor reference (<init>) instantiates.
+            if (args.length > 1 && args[1] instanceof Handle) {
+                Handle impl = (Handle) args[1];
+                String owner = toDotted(impl.getOwner());
+                if ("<init>".equals(impl.getName())) {
+                    newTypes.add(owner);
+                } else {
+                    references.add(new Reference(Opcodes.INVOKESTATIC, owner, impl.getName(), impl.getDesc()));
+                }
             }
         }
 
