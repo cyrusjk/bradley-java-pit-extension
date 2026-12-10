@@ -190,12 +190,13 @@ public final class StakeResolver {
     /** An erased type name ({@code int}, {@code java.lang.String}, {@code int[]}) as a JVM type descriptor. */
     private static String typeDescriptor(String type) {
         int dims = 0;
-        while (type.endsWith("[]")) {
+        String baseType = type;
+        while (baseType.endsWith("[]")) {
             dims++;
-            type = type.substring(0, type.length() - 2);
+            baseType = baseType.substring(0, baseType.length() - 2);
         }
         String base;
-        switch (type) {
+        switch (baseType) {
             case "void": base = "V"; break;
             case "boolean": base = "Z"; break;
             case "byte": base = "B"; break;
@@ -205,7 +206,7 @@ public final class StakeResolver {
             case "long": base = "J"; break;
             case "float": base = "F"; break;
             case "double": base = "D"; break;
-            default: base = "L" + type.replace('.', '/') + ";";
+            default: base = "L" + baseType.replace('.', '/') + ";";
         }
         StringBuilder descriptor = new StringBuilder();
         for (int i = 0; i < dims; i++) {

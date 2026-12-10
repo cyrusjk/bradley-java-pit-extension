@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
@@ -73,11 +74,14 @@ final class SeriesPruner {
     /** True when {@code line} parses to a recent timestamp. A malformed line is dropped, never a crash. */
     private static boolean isRecent(String line, Instant cutoff) {
         try {
-            @SuppressWarnings("unchecked")
-            Map<String, Object> obj = (Map<String, Object>) Json.parse(line);
-            String timestamp = (String) obj.get("timestamp");
-            return !Instant.parse(timestamp).isBefore(cutoff);
-        } catch (RuntimeException malformed) {
+            Object parsed = Json.parse(line);
+            if (!(parsed instanceof Map)) {
+                return false;
+            }
+            Object timestamp = ((Map<?, ?>) parsed).get("timestamp");
+            return timestamp instanceof String
+                    && !Instant.parse((String) timestamp).isBefore(cutoff);
+        } catch (IllegalArgumentException | DateTimeParseException malformed) {
             return false;
         }
     }
