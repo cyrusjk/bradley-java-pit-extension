@@ -152,6 +152,9 @@ public final class ClosureHash {
         private final Set<String> projectClassNames;
         private final RtaPolicy rtaPolicy;
 
+        /** Per-walk nonce for unresolvable dependencies: forces a re-run instead of a stale reuse. */
+        private final String unresolvedNonce;
+
         private final Map<MethodKey, NodeInfo> info = new HashMap<>();
         private final Set<MethodKey> nodes = new HashSet<>();
         private final Set<String> instantiatedTypes = new HashSet<>();
@@ -172,6 +175,7 @@ public final class ClosureHash {
             this.jarHash = jarHash;
             this.projectClassNames = projectClassNames;
             this.rtaPolicy = rtaPolicy;
+            this.unresolvedNonce = java.util.UUID.randomUUID().toString();
         }
 
         String hashOf(MethodKey root) {
@@ -511,7 +515,10 @@ public final class ClosureHash {
         private void addDependencyJar(String dependency, List<String> parts) {
             String jar = jarHash.apply(dependency);
             if (null == jar) {
-                throw new IllegalStateException("no class bytes for " + dependency);
+                // Unresolvable (e.g. a JDK module class under javax.*): fold a per-run nonce so the
+                // mutant re-runs rather than silently reusing a stale verdict, never a crash (P6.2).
+                parts.add("U:" + unresolvedNonce);
+                return;
             }
             parts.add("J:" + jar);
         }

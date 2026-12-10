@@ -82,6 +82,21 @@ class ClosureHashTest {
     }
 
     @Test
+    void unresolvableDependencyReRunsInsteadOfCrashing() {
+        // spec: P6.2 — failure behaviour: a reference to a dependency whose jar cannot be resolved
+        // (jarHash returns null, e.g. a JDK module class under javax.*) re-runs instead of crashing.
+        byte[] m = staticCallClass("com.example.M", "run", "javax.crypto.Cipher", "getInstance");
+
+        String first = compute(classes(mapOf("com.example.M", m)),
+                emptyJars(), names("com.example.M"), "com.example.M", "run", "()I");
+        String second = compute(classes(mapOf("com.example.M", m)),
+                emptyJars(), names("com.example.M"), "com.example.M", "run", "()I");
+
+        assertNotEquals(first, second,
+                "an unresolvable dependency must re-run (a fresh hash), never reuse a stale verdict");
+    }
+
+    @Test
     void unreferencedMethodChangeReusesTheCaller() {
         // spec: P6.2#O4 — M references B.bar(); changing the unrelated B.d() (not in M's closure)
         // leaves M's key unchanged.
