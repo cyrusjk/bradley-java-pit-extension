@@ -25,6 +25,8 @@ import org.junit.jupiter.api.io.TempDir;
 import org.pitest.mutationtest.ListenerArguments;
 import org.pitest.mutationtest.MutationResultListener;
 import org.pitest.mutationtest.config.ReportOptions;
+import org.pitest.plugin.Feature;
+import org.pitest.plugin.FeatureParameter;
 
 /**
  * Blind acceptance tests for the P5.4 listener factory, derived from
@@ -74,6 +76,19 @@ class CollectorListenerFactoryTest {
                 MutantKey.of("h", "OP", "<none>"), "F.java", 1, MutantStatus.SURVIVED, "d",
                 Stake.normal());
         assertDoesNotThrow(() -> CollectorListenerFactory.failOnCritical(List.of(normal)));
+    }
+
+    @Test
+    void providesDeclaresTheMetricsFeature() {
+        // spec: P6.6 — the feature is named "bradley", on by default, and carries the metricsPath and
+        // metricsRetention parameters the listener reads from args.settings().
+        Feature feature = new CollectorListenerFactory().provides();
+        assertEquals("bradley", feature.name());
+        assertTrue(feature.isOnByDefault());
+        List<String> params = feature.params().stream()
+                .map(FeatureParameter::name)
+                .collect(java.util.stream.Collectors.toList());
+        assertEquals(List.of("metricsPath", "metricsRetention"), params);
     }
 
     private static ListenerArguments listenerArguments(Path tempDir) {

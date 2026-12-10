@@ -17,13 +17,13 @@ Last audited: 2026-12-10.
 |---|---|---|---|
 | C-01 | Eleven operator families, 35 operators shipped and regression-locked by the corpus | `docs/operators.md` (generated) | `:checkOperatorTable` + script |
 | C-02 | Identity, history, and incremental reuse — dependency-closure keys, coverage fingerprints, cross-JDK stability, statistical self-verification — are done | contracts `P3.x`–`P6.5`; `:checkReuse`, `:checkCrossJdk` | gate |
-| C-03 | 416 unit tests | `src/test/java` | script |
-| C-04 | 20 packages under `bradley.pit` | `src/main/java/bradley/pit` | script |
+| C-03 | 431 unit tests | `src/test/java` | script |
+| C-04 | 21 packages under `bradley.pit` | `src/main/java/bradley/pit` | script |
 | C-05 | SPDX header on every source file | every `src/**/*.java` | script |
 | C-06 | A suite of PIT plugins (operators, scoping, storage, reporting); no engine written or forked | git history; `DESIGN.md` §1, §10 | manual |
 | C-07 | Clean-room derivation: public sources only, no vendor binaries or source inspected | `DESIGN.md` §1; git history | manual |
 | C-08 | One flat single-module build | `settings.gradle` | manual |
-| C-09 | Phase 6 in progress | `PLAN.md` §5 | manual |
+| C-09 | Phase 6 complete | `PLAN.md` §5 | manual |
 | C-10 | Eight guards wired into `verify` | `build.gradle` `verify` task | manual |
 
 ## Machine-checked values
@@ -34,6 +34,6 @@ the docs that cite the number — when a claim legitimately changes.
 ```yaml
 operators: 35
 families: 11
-tests: 416
-packages: 20
+tests: 431
+packages: 21
 ```

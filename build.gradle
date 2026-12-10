@@ -327,10 +327,21 @@ tasks.register('checkStake', Exec) {
     commandLine(['python3', 'scripts/check_stake.py', 'fixture-stake'])
 }
 
+tasks.register('checkMetrics', Exec) {
+    description = 'P6.6 end-to-end: the metrics series is appended with real run data through PIT.'
+    group = 'verification'
+    dependsOn 'preparePitestRuntime'
+    inputs.file('scripts/check_metrics.py')
+    inputs.file('scripts/corpus.py')
+    inputs.files(fileTree('corpus/fixture-stake') { include 'src/**', 'pitest.conf' })
+    outputs.upToDateWhen { false }
+    commandLine(['python3', 'scripts/check_metrics.py', 'fixture-stake'])
+}
+
 tasks.register('verify') {
     description = 'Architectural and guard checks.'
     group = 'verification'
     dependsOn 'assertNoUnrelocatedAsm', 'checkContracts', 'checkCorpus', 'checkGates', 'checkSpec',
             'checkReuse', 'checkCrossJdk', 'checkOperatorTable', 'checkClaims', 'checkDogfood',
-            'checkStake'
+            'checkStake', 'checkMetrics'
 }

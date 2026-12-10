@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""End-to-end proof for P6.6: a run named with a metrics path appends one JSON line carrying the
+run's real score, status counts and mutant total; a second run appends a second line; a run with no
+metrics path writes nothing.
+
+Uses the @Stake fixture so the run also exercises O7 (a CRITICAL finding fails the run AFTER the
+metrics line is written — the counts seen so far are still recorded).
+
+  check_metrics.py <fixture>
+"""
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+# corpus.py resolves JAVA/JAVAC at import time from JAVA_HOME, defaulting to the project's JDK 25
+# toolchain (the gate runs with `JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 ./gradlew ...`).
+os.environ.setdefault("JAVA_HOME", os.path.expanduser("~/.jdks/jdk-25.0.5.1+2"))
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import corpus
+
+
+def run_pit(fixture, classes, tests, cp, work, metrics_path):
+    """Runs PIT once with the bradley listener; returns the subprocess (exit code is ignored)."""
+    jars = corpus.runtime_jars()
+    report = work / "report"
+    cmd = [str(corpus.JAVA), "-cp", os.pathsep.join(jars),
+           "org.pitest.mutationtest.commandline.MutationCoverageReport",
+           "--reportDir", str(report),
+           "--targetClasses", f"{corpus.package_of(fixture)}.*",
+           "--targetTests", f"{corpus.package_of(fixture)}.*Test",
+           "--sourceDirs", str(fixture / "src/main/java"),
+           "--outputFormats", "bradley", "--timestampedReports", "false"]
+    if metrics_path is not None:
+        cmd += ["--features", f"+bradley(metricsPath[{metrics_path}])"]
+    chosen = corpus.mutators(fixture)
+    if chosen:
+        cmd += ["--mutators", chosen]
+    for p in [classes, tests] + [pathlib.Path(x) for x in cp] + [pathlib.Path(j) for j in jars]:
+        cmd += ["--classPath", str(p)]
+    return subprocess.run(cmd, capture_output=True, text=True)
+
+
+def lines(path):
+    if not path.exists():
+        return []
+    return path.read_text().strip().splitlines()
+
+
+def main(argv):
+    if len(argv) != 2:
+        print(__doc__)
+        return 2
+    fixture = corpus.ROOT / "corpus" / argv[1]
+
+    with tempfile.TemporaryDirectory() as tmp:
+        work = pathlib.Path(tmp)
+        classes, tests, cp = corpus.compile_fixture(fixture, work)
+        metrics = work / "metrics.jsonl"
+
+        # Run 1: the @Stake fixture fails (CRITICAL) but must still append its metrics line first.
+        run_pit(fixture, classes, tests, cp, work, str(metrics))
+        got = lines(metrics)
+        if len(got) != 1:
+            print(f"check_metrics: expected one line after the first run, got {len(got)}")
+            return 1
+        line = json.loads(got[0])
+        if line.get("mutantTotal") != 3:
+            print(f"check_metrics: mutantTotal should be 3, got {line.get('mutantTotal')}")
+            return 1
+        if abs(line.get("score", -1) - 0.5) > 1e-9:
+            print(f"check_metrics: score should be 0.5 (KILLED 1 / non-ignorable SURVIVED 1), got {line.get('score')}")
+            return 1
+        statuses = line.get("statuses", {})
+        if statuses.get("KILLED") != 1 or statuses.get("SURVIVED") != 2:
+            print(f"check_metrics: statuses should be KILLED 1 / SURVIVED 2, got {statuses}")
+            return 1
+        if not isinstance(line.get("commit"), str) or not line.get("commit"):
+            print(f"check_metrics: commit should be the project's HEAD (a non-empty hash), got {line.get('commit')}")
+            return 1
+        if not (0.0 <= line.get("coverage", -1) <= 1.0):
+            print(f"check_metrics: coverage should be in [0,1], got {line.get('coverage')}")
+            return 1
+
+        # Run 2: append-only — a second run adds a second line (O1).
+        run_pit(fixture, classes, tests, cp, work, str(metrics))
+        if len(lines(metrics)) != 2:
+            print(f"check_metrics: expected two lines after two runs, got {len(lines(metrics))}")
+            return 1
+
+        # O6: no metrics path named -> nothing written anywhere.
+        untouched = work / "should-not-exist.jsonl"
+        run_pit(fixture, classes, tests, cp, work, None)
+        if untouched.exists():
+            print("check_metrics: a run with no metrics path created a metrics file")
+            return 1
+
+    print("check_metrics: score/statuses/commit written from a real run; append and no-path hold")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

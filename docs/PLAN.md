@@ -565,6 +565,19 @@ upstream plugin documents itself as failing).
 fork's capability feeds back upstream rather than staying a fork. Only after our own impl exists and
 is proven — we upstream a working interface, not a proposal.
 
+### Phase 6 — checkpoint (2026-12-10)
+
+**Complete.** All six items shipped and gated:
+
+- **P6.1–P6.5** (incremental reuse) landed earlier: `History` fork, dependency-closure
+  invalidation (`ClosureHash`), test fingerprints, cross-JDK key stability, and statistical
+  self-verification (`verifyRate`) — proven by `:checkReuse` and `:checkCrossJdk`.
+- **P6.6** (long-term metrics event series) shipped this session: one append-only JSONL line per run
+  (mutation score, line coverage, per-status counts, mutant total, duration, timestamp, commit sha),
+  retention by count or age, wired through a `metricsPath`/`metricsRetention` feature on the bradley
+  listener and proven end-to-end by `:checkMetrics`. Contract `P6.6.md` is `approved`.
+- The upstream follow-up above remains open (deliberately — it is post-P6, not part of it).
+
 ### Phase 7 — Execution economy (3–6 S, conditional)
 
 Prioritisation and killing-test memoisation first; measure. The accelerated runner is built **only**

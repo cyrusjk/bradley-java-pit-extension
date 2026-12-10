@@ -5,8 +5,16 @@ leaf logic and demands that every surviving mutant be *killed by a new test* or 
 a reason*. This file is the second half of that obligation: the survivors that were examined and
 deliberately left un-killed, with the reason.
 
-**Current state** (last run): 709 mutants, **622 killed (87.7%)**, 38 SURVIVED, 46 NO_COVERAGE,
+**Current state** (last run): 729 mutants, **622 killed (85.3%)**, 49 SURVIVED, 55 NO_COVERAGE,
 3 TIMED_OUT. Test strength 94%.
+
+> **Change (2026-12-10):** P6.6 (metrics event series) added `emitMetrics`, `lineCoverage`, and
+> `provides` to `CollectorListenerFactory` plus three more captured locals (`metricsPath`,
+> `metricsRetention`, `startTime`) in its anonymous listener. The new methods are wiring proven
+> end-to-end by `scripts/check_metrics.py` (a real PIT run asserts the metrics line's
+> score/statuses/commit) and the extra captures are compiler-generated noise, so their mutants are
+> triaged below, not killed by new tests. Kill rate 87.7% → 85.3% purely from the new glue code; no
+> KILLED→non-KILLED regression. Baseline regenerated.
 
 > **Triage (2026-12-09):** 86 survivors were killed by 35 new tests, lifting the kill rate
 > 75.3% → 87.6%. The new tests cover the untested leaf packages (ClassPathIndex, JarClassByteSource,
@@ -148,6 +156,9 @@ exercised only through `compute()`, which no current fixture drives down these s
 | `CollectorListenerFactory.getListener:41` | `SWAP_PARAMS` | swaps the `code()` and `classPathElements` args to `ClassPathIndex.of`; reaching `getListener` needs PIT's `ListenerArguments`, which the unit suite does not construct |
 | `CollectorListenerFactory.getListener:43` | `REMOVE_CHAINED_CALL` | the `ClassName::asJavaName` map/collect chain; same reachability constraint |
 | `CollectorListenerFactory.getListener:52` | `SWAP_PARAMS` | `new ResultCollector(keyer, stakeReader)` — the two `Function` args erase to the same type, so the swap is a runtime `ClassCastException`, not an observable behaviour |
+| `CollectorListenerFactory.emitMetrics` | `SWAP_PARAMS`, `REMOVE_CHAINED_CALL` | the metrics wiring: `MetricsEvent.of(...)`/`MetricsAppender.append(...)` args and the `statuses.merge` chain; reaching it needs a populated `ListenerArguments` + `ResultCollector`, which the unit suite does not construct — proven end-to-end by `check_metrics.py` |
+| `CollectorListenerFactory.lineCoverage` | `REMOVE_CHAINED_CALL`, `SCREENING_ZERO` | the `getCoverage().getCodeLinesForClass(...)`/`getCoveredLines(...)` chain and the `total == 0 ? 0.0 :` guard; proven end-to-end by `check_metrics.py` (coverage ∈ [0,1] on a real run) |
+| `CollectorListenerFactory.provides` | `REMOVE_CHAINED_CALL` | the `Feature.named(...).withOnByDefault(...).withParameter(...)` builder — the name/params are pinned by `providesDeclaresTheMetricsFeature`; a removed `.withDescription` is display-only |
 
 ### Infinite-loop mutants (timeout, not a clean kill)
 
