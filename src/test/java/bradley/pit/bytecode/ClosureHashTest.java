@@ -97,6 +97,28 @@ class ClosureHashTest {
     }
 
     @Test
+    void projectSubtypeOfDependencyOwnerChangeReRunsTheCaller() {
+        // spec: P6.2#I1 — a virtual call declared on a dependency type folds every project subtype,
+        // so changing a project impl of a library interface re-runs the caller (soundness).
+        byte[] m = virtualCallClass("com.example.M", "run", "com.example.lib.Function", "apply");
+        byte[] implBefore = implClass("com.example.MyFunc", "com.example.lib.Function", "apply",
+                Opcodes.ICONST_1);
+        byte[] implAfter = implClass("com.example.MyFunc", "com.example.lib.Function", "apply",
+                Opcodes.ICONST_2);
+
+        Function<String, byte[]> before = classes(
+                mapOf("com.example.M", m, "com.example.MyFunc", implBefore));
+        Function<String, byte[]> after = classes(
+                mapOf("com.example.M", m, "com.example.MyFunc", implAfter));
+        Function<String, String> jars = jars(mapOf("com.example.lib.Function", "libjar-v1"));
+        Set<String> names = names("com.example.M", "com.example.MyFunc");
+
+        assertNotEquals(compute(before, jars, names, "com.example.M", "run", "()I"),
+                compute(after, jars, names, "com.example.M", "run", "()I"),
+                "a project subtype's override change must re-run the caller");
+    }
+
+    @Test
     void unreferencedMethodChangeReusesTheCaller() {
         // spec: P6.2#O4 — M references B.bar(); changing the unrelated B.d() (not in M's closure)
         // leaves M's key unchanged.
@@ -670,6 +692,39 @@ class ClosureHashTest {
         cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
                 "java/lang/Object", null);
         emitStaticCall(cw, methodName, calleeOwner, calleeName);
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** A class whose {@code methodName()I} invokes {@code owner.name()I} virtually (INVOKEINTERFACE)
+     * on a null receiver, then returns it — a virtual reference to a (possibly dependency) owner. */
+    private static byte[] virtualCallClass(
+            String className, String methodName, String owner, String calleeName) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, methodName, "()I", null, null);
+        mv.visitCode();
+        mv.visitInsn(Opcodes.ACONST_NULL);
+        mv.visitMethodInsn(Opcodes.INVOKEINTERFACE, owner.replace('.', '/'), calleeName, "()I", true);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(1, 1);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** A project class implementing {@code interfaceName} whose {@code methodName()I} returns {@code opcode}. */
+    private static byte[] implClass(String className, String interfaceName, String methodName, int opcode) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                "java/lang/Object", new String[] { interfaceName.replace('.', '/') });
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, methodName, "()I", null, null);
+        mv.visitCode();
+        mv.visitInsn(opcode);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(1, 1);
+        mv.visitEnd();
         cw.visitEnd();
         return cw.toByteArray();
     }

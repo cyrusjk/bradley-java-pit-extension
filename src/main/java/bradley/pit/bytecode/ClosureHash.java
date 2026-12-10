@@ -267,6 +267,16 @@ public final class ClosureHash {
                         }
                     }
                 }
+            } else if (!isJdk(ref.owner) && isVirtual(ref.opcode)) {
+                // A virtual call declared on a dependency type still dispatches to project subtypes
+                // (a project class implementing a library interface); discover them so their content
+                // is computed and folded, matching the dependency-owner branch of addContributions.
+                for (String type : allSubtypes(ref.owner)) {
+                    String declaring = findDeclaringClass(type, ref.name, ref.desc);
+                    if (declaring != null) {
+                        targets.add(new MethodKey(declaring, ref.name, ref.desc));
+                    }
+                }
             }
             return targets;
         }
@@ -318,41 +328,56 @@ public final class ClosureHash {
                     addMethod(clinitKey(ref.owner), members, content, parts);
                 }
                 if (isVirtual(ref.opcode)) {
-                    Set<String> all = allSubtypes(ref.owner);
-                    Set<String> resolved;
-                    if (rtaPolicy.isRtaSafe(ref.owner)) {
-                        // RTA: only the instantiated subtypes (the type is asserted closed-world).
-                        resolved = new HashSet<>();
-                        for (String type : all) {
-                            if (instantiatedTypes.contains(type)) {
-                                resolved.add(type);
-                            }
-                        }
-                    } else {
-                        // CHA default: every subtype, instantiated or not — sound against DI and
-                        // reflection, where a receiver may be an impl with no static `new`.
-                        resolved = all;
-                    }
-                    for (String type : resolved) {
-                        if (!type.equals(ref.owner)) {
-                            String declaring = findDeclaringClass(type, ref.name, ref.desc);
-                            if (declaring != null) {
-                                addMethod(new MethodKey(declaring, ref.name, ref.desc), members, content, parts);
-                            }
-                            // The concrete impl may live in a dependency supertype (a project class
-                            // extending a dependency base): fold that dependency's jar so a change to it
-                            // invalidates (Invariant 1).
-                            String dep = dependencySupertype(type);
-                            if (dep != null) {
-                                addDependencyJar(dep, parts);
-                            }
-                        }
-                    }
+                    foldVirtualSubtypes(ref, members, content, parts);
                 }
             } else if (!isJdk(ref.owner)) {
                 addDependencyJar(ref.owner, parts);
+                // A virtual call declared on a dependency type can still dispatch to a project
+                // subtype (a project class implementing a library interface or extending a library
+                // base); fold every project subtype so a change to its override invalidates this
+                // caller (Invariant 1). The dependency's own subtypes stay leaves via its jar hash.
+                if (isVirtual(ref.opcode)) {
+                    foldVirtualSubtypes(ref, members, content, parts);
+                }
             }
             // A JDK reference (java./javax./jdk./sun.) contributes nothing and is never an error (I7).
+        }
+
+        /** Folds every resolved subtype of a virtual call's declared type (CHA default, RTA when the
+         * type is RTA-safe): each subtype's override of {@code ref} plus any dependency supertype it
+         * extends. */
+        private void foldVirtualSubtypes(
+                Reference ref, Set<MethodKey> members, Map<MethodKey, String> content, List<String> parts) {
+            Set<String> all = allSubtypes(ref.owner);
+            Set<String> resolved;
+            if (rtaPolicy.isRtaSafe(ref.owner)) {
+                // RTA: only the instantiated subtypes (the type is asserted closed-world).
+                resolved = new HashSet<>();
+                for (String type : all) {
+                    if (instantiatedTypes.contains(type)) {
+                        resolved.add(type);
+                    }
+                }
+            } else {
+                // CHA default: every subtype, instantiated or not — sound against DI and
+                // reflection, where a receiver may be an impl with no static `new`.
+                resolved = all;
+            }
+            for (String type : resolved) {
+                if (!type.equals(ref.owner)) {
+                    String declaring = findDeclaringClass(type, ref.name, ref.desc);
+                    if (declaring != null) {
+                        addMethod(new MethodKey(declaring, ref.name, ref.desc), members, content, parts);
+                    }
+                    // The concrete impl may live in a dependency supertype (a project class
+                    // extending a dependency base): fold that dependency's jar so a change to it
+                    // invalidates (Invariant 1).
+                    String dep = dependencySupertype(type);
+                    if (dep != null) {
+                        addDependencyJar(dep, parts);
+                    }
+                }
+            }
         }
 
         private void addMethod(
