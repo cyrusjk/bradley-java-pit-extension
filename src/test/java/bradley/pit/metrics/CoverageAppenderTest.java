@@ -10,6 +10,8 @@ import bradley.pit.history.Json;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -87,6 +89,23 @@ class CoverageAppenderTest {
         assertEquals(2, ls.size(), "retention \"2\" leaves exactly two lines");
         assertEquals("c1", parse(ls.get(0)).get("commit"), "the survivor is the second-newest");
         assertEquals("c2", parse(ls.get(1)).get("commit"));
+    }
+
+    @Test
+    void dayRetentionRemovesEventsOlderThanNDays() throws IOException {
+        // spec: P6.6#O10 — retention "Nd" removes coverage events older than N days and keeps the
+        // newer ones, the same grammar as the mutation series.
+        Path file = tempDir.resolve("coverage.jsonl");
+        String now = Instant.now().toString();
+        String old = Instant.now().minus(4, ChronoUnit.DAYS).toString();
+        CoverageAppender.append(file,
+                CoverageEvent.of(now, "fresh", "stake.Staked", 10, 25), "1d");
+        CoverageAppender.append(file,
+                CoverageEvent.of(old, "stale", "stake.Ledger", 1, 5), "1d");
+
+        List<String> ls = lines(file);
+        assertEquals(1, ls.size(), "the 4-day-old event is pruned, the fresh one kept");
+        assertEquals(now, parse(ls.get(0)).get("timestamp"));
     }
 
     @Test
