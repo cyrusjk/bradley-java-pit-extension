@@ -134,8 +134,36 @@ def contract_ids(md_path):
     return set(contract_rows(md_path))
 
 
+def strip_block_comments(lines):
+    """Lines with ``/* ... */`` comments blanked (multi-line aware) so an ``@Test`` inside a block
+    comment or javadoc is never mistaken for a real annotation. Line count is preserved."""
+    out = []
+    in_block = False
+    for line in lines:
+        chars = list(line)
+        i, n = 0, len(line)
+        while i < n:
+            if in_block:
+                if i + 1 < n and line[i] == "*" and line[i + 1] == "/":
+                    chars[i] = chars[i + 1] = " "
+                    i += 2
+                    in_block = False
+                else:
+                    if line[i] != "\n":
+                        chars[i] = " "
+                    i += 1
+            elif i + 1 < n and line[i] == "/" and line[i + 1] == "*":
+                chars[i] = chars[i + 1] = " "
+                i += 2
+                in_block = True
+            else:
+                i += 1
+        out.append("".join(chars))
+    return out
+
+
 def check(path):
-    lines = Path(path).read_text(encoding="utf-8").splitlines()
+    lines = strip_block_comments(Path(path).read_text(encoding="utf-8").splitlines())
     missing = []
     unresolved = []
     for i, line in enumerate(lines):
@@ -163,7 +191,7 @@ def references(files):
     """{(namespace, id): {(file, line)}} from every spec: reference in the test sources."""
     refs = {}
     for path in files:
-        lines = Path(path).read_text(encoding="utf-8").splitlines()
+        lines = strip_block_comments(Path(path).read_text(encoding="utf-8").splitlines())
         for i, line in enumerate(lines):
             if not ANN.search(line) or line.strip().startswith("//"):
                 continue

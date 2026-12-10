@@ -170,6 +170,16 @@ class StakeResolverTest {
     }
 
     @Test
+    void tiedLevelsResolveDeterministicallyAcrossOrders() {
+        // spec: P7.1#I3 — two stakes at the same level with different text resolve to the same stake
+        // regardless of arrival order, so discovery order cannot flip which text is reported.
+        Stake alpha = Stake.of(StakeLevel.CRITICAL, Set.of(), "alpha");
+        Stake beta = Stake.of(StakeLevel.CRITICAL, Set.of(), "beta");
+        assertEquals(StakeResolver.resolve(List.of(alpha, beta), "op"),
+                StakeResolver.resolve(List.of(beta, alpha), "op"));
+    }
+
+    @Test
     void ofTestReadsTheMethodStakeFromTheIdentifier() {
         // spec: P7.1#O9 — a killing/covering test identifier resolves to its method's @Stake
         // (method-level overriding class-level), read through the byte reader.

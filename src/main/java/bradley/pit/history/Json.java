@@ -11,7 +11,8 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * Minimal JSON parser for the delta-log wire format: objects, arrays, strings, ints and {@code null}.
+ * Minimal JSON parser for the delta-log wire format: objects, arrays, strings, longs and
+ * {@code null}.
  * It is not a general JSON reader — it exists only to read the log this project writes, so it has no
  * dependency and no tolerance for constructs the writer never emits.
  */
@@ -62,13 +63,18 @@ public final class Json {
                     sb.append("\\t");
                     break;
                 default:
-                    if (c < 0x20) {
-                        String hex = Integer.toHexString(c);
-                        sb.append("\\u");
-                        for (int pad = hex.length(); pad < 4; pad++) {
-                            sb.append('0');
+                    // C1 controls and unpaired surrogates are not legal raw in JSON; escape them. A
+                    // surrogate pair (high+low) is one code point and passes through verbatim.
+                    if (c < 0x20 || (c >= 0x7f && c <= 0x9f)) {
+                        escape(sb, c);
+                    } else if (Character.isHighSurrogate(c)) {
+                        if (i + 1 < value.length() && Character.isLowSurrogate(value.charAt(i + 1))) {
+                            sb.append(c).append(value.charAt(++i));
+                        } else {
+                            escape(sb, c);
                         }
-                        sb.append(hex);
+                    } else if (Character.isLowSurrogate(c)) {
+                        escape(sb, c);
                     } else {
                         sb.append(c);
                     }
@@ -76,6 +82,16 @@ public final class Json {
         }
         sb.append('"');
         return sb.toString();
+    }
+
+    /** Appends {@code c} as a four-hex-digit {@code \\u} escape. */
+    private static void escape(StringBuilder sb, char c) {
+        String hex = Integer.toHexString(c);
+        sb.append("\\u");
+        for (int pad = hex.length(); pad < 4; pad++) {
+            sb.append('0');
+        }
+        sb.append(hex);
     }
 
     private Object value() {
@@ -213,7 +229,9 @@ public final class Json {
         if (num.indexOf('.') >= 0 || num.indexOf('e') >= 0 || num.indexOf('E') >= 0) {
             return Double.parseDouble(num);
         }
-        return Integer.parseInt(num);
+        // Whole numbers are longs: JSON makes no int/long distinction, and a long field (durationMs)
+        // parsed as an int would silently overflow past ~2.1B.
+        return Long.parseLong(num);
     }
 
     private void expect(char c) {

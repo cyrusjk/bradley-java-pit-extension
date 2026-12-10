@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
@@ -86,12 +87,20 @@ final class SeriesPruner {
         }
     }
 
-    /** Replaces the file with the given lines, each terminated by a newline (safe to append after). */
+    /** Replaces the file with the given lines, each terminated by a newline. Written to a sibling temp
+     * file and renamed over the target, so a crash never leaves a truncated series. */
     private static void rewrite(Path file, List<String> lines) throws IOException {
-        if (lines.isEmpty()) {
-            Files.writeString(file, "", StandardCharsets.UTF_8);
-            return;
+        Path dir = file.toAbsolutePath().getParent();
+        if (dir == null) {
+            dir = Path.of(".").toAbsolutePath();
         }
-        Files.writeString(file, String.join("\n", lines) + "\n", StandardCharsets.UTF_8);
+        Path temp = Files.createTempFile(dir, file.getFileName().toString(), ".tmp");
+        try {
+            Files.writeString(temp, lines.isEmpty() ? "" : String.join("\n", lines) + "\n",
+                    StandardCharsets.UTF_8);
+            Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(temp);
+        }
     }
 }

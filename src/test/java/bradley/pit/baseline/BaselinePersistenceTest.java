@@ -188,6 +188,17 @@ class BaselinePersistenceTest {
         assertTrue(lines.get(2).contains("\"op\":\"op-b\""), "op-b sorts last: " + lines.get(2));
     }
 
+    @Test
+    void loadOnUnknownEntryShapeFailsLoudly() {
+        // spec: P5.3 Failure behaviour — an entry with neither a mutant ('h') nor a fingerprint ('c')
+        // is a foreign shape; the loader must fail rather than silently drop a mutant the run produced.
+        Path path = tempDir.resolve("unknown-shape.json");
+        write(path, "{\"unexpected\":\"field\"}");
+
+        assertThrows(IOException.class, () -> Baseline.load(path),
+                "an unrecognised baseline entry must fail, not be silently dropped");
+    }
+
     private static void write(Path path, String content) {
         try {
             Files.writeString(path, content);

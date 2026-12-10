@@ -72,6 +72,10 @@ public final class Baseline {
                         throw new IllegalArgumentException("fingerprint entry must carry string c/fp; got " + entry);
                     }
                     fingerprints.put((String) c, (String) fp);
+                } else {
+                    // An entry with neither a mutant ('h') nor a fingerprint ('c') is a foreign shape:
+                    // fail loudly rather than silently drop a mutant the run actually produced.
+                    throw new IllegalArgumentException("unrecognised baseline entry; got " + entry);
                 }
             }
         } catch (IllegalArgumentException | ClassCastException e) {

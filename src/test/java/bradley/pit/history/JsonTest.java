@@ -5,6 +5,7 @@
 package bradley.pit.history;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -64,5 +65,19 @@ class JsonTest {
         // reader must return empty collections, not treat the shape as a parse error.
         assertEquals(java.util.Map.of(), Json.parse("{}"));
         assertEquals(java.util.List.of(), Json.parse("[]"));
+    }
+
+    @Test
+    void quoteEscapesC1ControlsAndUnpairedSurrogates() {
+        // spec: P4.1#I2 — a C1 control or unpaired surrogate is not legal raw JSON; escaping keeps
+        // the line parseable and lossless rather than emitting a control char or a lone surrogate.
+        List<String> values = List.of("a\u0085b", "\ud800", "\udc00", "\ud800x");
+        for (String value : values) {
+            String quoted = Json.quote(value);
+            assertTrue(quoted.contains("\\u"), "must escape: " + value);
+            assertEquals(value, Json.parse(quoted), "round-trips losslessly: " + value);
+        }
+        // A valid surrogate pair is one code point and stays raw, not split into two escapes.
+        assertEquals("\ud83d\ude00", Json.parse(Json.quote("\ud83d\ude00")));
     }
 }

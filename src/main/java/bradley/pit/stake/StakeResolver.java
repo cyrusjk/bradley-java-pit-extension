@@ -7,6 +7,7 @@ package bradley.pit.stake;
 import bradley.annotations.StakeLevel;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -97,7 +98,12 @@ public final class StakeResolver {
      */
     public static Stake resolve(Collection<Stake> owningStakes, String operator) {
         Stake max = null;
-        for (Stake stake : owningStakes) {
+        // Sort for a stable tie-break: a collection built by ASM traversal has no guaranteed order, so
+        // two stakes at the same level would resolve by discovery order (P7.1 determinism). Sorting by
+        // level then text makes the same annotations always pick the same stake.
+        List<Stake> ordered = new ArrayList<>(owningStakes);
+        ordered.sort(Comparator.comparing(Stake::level).thenComparing(Stake::text));
+        for (Stake stake : ordered) {
             if (stake.mutators().isEmpty()
                     || stake.mutators().contains(operator)
                     || stake.mutators().contains(simpleNameOf(operator))) {

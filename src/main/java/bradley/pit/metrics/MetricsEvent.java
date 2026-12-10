@@ -20,11 +20,11 @@ public final class MetricsEvent {
     private final String timestamp;
     private final String commit;
     private final long durationMs;
-    private final int mutantTotal;
+    private final long mutantTotal;
     private final double score;
     private final Map<MutantStatus, Integer> statuses;
 
-    private MetricsEvent(String timestamp, String commit, long durationMs, int mutantTotal,
+    private MetricsEvent(String timestamp, String commit, long durationMs, long mutantTotal,
             double score, Map<MutantStatus, Integer> statuses) {
         this.timestamp = timestamp;
         this.commit = commit;
@@ -36,7 +36,7 @@ public final class MetricsEvent {
 
     public static MetricsEvent of(String timestamp, String commit, long durationMs,
             double score, Map<MutantStatus, Integer> statuses) {
-        int total = 0;
+        long total = 0;
         for (Integer count : statuses.values()) {
             total += count;
         }
@@ -55,7 +55,7 @@ public final class MetricsEvent {
         return durationMs;
     }
 
-    public int mutantTotal() {
+    public long mutantTotal() {
         return mutantTotal;
     }
 
