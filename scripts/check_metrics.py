@@ -69,15 +69,15 @@ def main(argv):
             print(f"check_metrics: expected one line after the first run, got {len(got)}")
             return 1
         line = json.loads(got[0])
-        if line.get("mutantTotal") != 3:
-            print(f"check_metrics: mutantTotal should be 3, got {line.get('mutantTotal')}")
+        if line.get("mutantTotal") != 4:
+            print(f"check_metrics: mutantTotal should be 4, got {line.get('mutantTotal')}")
             return 1
-        if abs(line.get("score", -1) - 0.5) > 1e-9:
-            print(f"check_metrics: score should be 0.5 (KILLED 1 / non-ignorable SURVIVED 1), got {line.get('score')}")
+        if abs(line.get("score", -1) - 2.0 / 3.0) > 1e-9:
+            print(f"check_metrics: score should be 2/3 (KILLED 2 / non-ignorable SURVIVED 1), got {line.get('score')}")
             return 1
         statuses = line.get("statuses", {})
-        if statuses.get("KILLED") != 1 or statuses.get("SURVIVED") != 2:
-            print(f"check_metrics: statuses should be KILLED 1 / SURVIVED 2, got {statuses}")
+        if statuses.get("KILLED") != 2 or statuses.get("SURVIVED") != 2:
+            print(f"check_metrics: statuses should be KILLED 2 / SURVIVED 2, got {statuses}")
             return 1
         if not isinstance(line.get("commit"), str) or not line.get("commit"):
             print(f"check_metrics: commit should be the project's HEAD (a non-empty hash), got {line.get('commit')}")
@@ -96,14 +96,15 @@ def main(argv):
         coverage = work / "coverage.jsonl"
         run_pit(fixture, classes, tests, cp, work, coverage_path=str(coverage))
         cov = lines(coverage)
-        if not cov:
-            print("check_metrics: expected at least one coverage line, got none")
+        if len(cov) != 2:
+            print(f"check_metrics: expected 2 coverage lines (one per covered class), got {len(cov)}")
+            return 1
+        class_names = {json.loads(cl).get("className") for cl in cov}
+        if class_names != {"stake.Staked", "stake.Ledger"}:
+            print(f"check_metrics: coverage should name Staked and Ledger (all covered classes reported), got {sorted(class_names)}")
             return 1
         for cl in cov:
             obj = json.loads(cl)
-            if not isinstance(obj.get("className"), str) or not obj.get("className"):
-                print(f"check_metrics: coverage line missing className: {cl}")
-                return 1
             covered, total = obj.get("coveredLines"), obj.get("totalLines")
             if not (isinstance(covered, int) and isinstance(total, int)
                     and covered >= 0 and total > 0 and covered <= total):

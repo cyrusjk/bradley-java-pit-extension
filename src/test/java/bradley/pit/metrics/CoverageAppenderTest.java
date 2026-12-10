@@ -55,6 +55,25 @@ class CoverageAppenderTest {
     }
 
     @Test
+    void threeAppendsLeaveThreeLinesNoneDropped() throws IOException {
+        // spec: P6.6#O8 — every emitted event is received: N appends leave N lines, none silently
+        // dropped, in append order.
+        Path file = tempDir.resolve("coverage.jsonl");
+        CoverageAppender.append(file,
+                CoverageEvent.of("2026-12-10T14:03:22Z", "a", "stake.Staked", 10, 25), null);
+        CoverageAppender.append(file,
+                CoverageEvent.of("2026-12-10T14:03:22Z", "b", "stake.Ledger", 1, 5), null);
+        CoverageAppender.append(file,
+                CoverageEvent.of("2026-12-10T14:03:22Z", "c", "stake.Other", 3, 9), null);
+
+        List<String> ls = lines(file);
+        assertEquals(3, ls.size(), "three appends leave three lines, none dropped");
+        assertEquals("stake.Staked", parse(ls.get(0)).get("className"));
+        assertEquals("stake.Ledger", parse(ls.get(1)).get("className"));
+        assertEquals("stake.Other", parse(ls.get(2)).get("className"));
+    }
+
+    @Test
     void countRetentionPrunesToTheMostRecentN() throws IOException {
         // spec: P6.6#O10 — retention "N" prunes the coverage file to the most recent N lines.
         Path file = tempDir.resolve("coverage.jsonl");

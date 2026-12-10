@@ -24,4 +24,9 @@ class StakedTest {
     void normalLabelIsOnlyTouched() {
         Staked.normalLabel();
     }
+
+    @Test
+    void ledgerTotalIsExact() {
+        assertEquals(7, Ledger.total());
+    }
 }
