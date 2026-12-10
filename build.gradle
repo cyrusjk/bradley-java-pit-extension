@@ -316,9 +316,21 @@ tasks.register('checkDogfood', Exec) {
     commandLine(['bash', 'scripts/check_dogfood.sh'])
 }
 
+tasks.register('checkStake', Exec) {
+    description = 'P7.1 end-to-end: a @Stake-annotated fixture drives the significance ladder through PIT.'
+    group = 'verification'
+    dependsOn 'preparePitestRuntime'
+    inputs.file('scripts/check_stake.py')
+    inputs.file('scripts/corpus.py')
+    inputs.files(fileTree('corpus/fixture-stake') { include 'src/**', 'pitest.conf' })
+    outputs.upToDateWhen { false }
+    commandLine(['python3', 'scripts/check_stake.py', 'fixture-stake'])
+}
+
 tasks.register('verify') {
     description = 'Architectural and guard checks.'
     group = 'verification'
     dependsOn 'assertNoUnrelocatedAsm', 'checkContracts', 'checkCorpus', 'checkGates', 'checkSpec',
-            'checkReuse', 'checkCrossJdk', 'checkOperatorTable', 'checkClaims', 'checkDogfood'
+            'checkReuse', 'checkCrossJdk', 'checkOperatorTable', 'checkClaims', 'checkDogfood',
+            'checkStake'
 }

@@ -10,14 +10,17 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import bradley.annotations.StakeLevel;
 import bradley.pit.history.MutantResult;
 import bradley.pit.history.MutantStatus;
 import bradley.pit.identity.MutantKey;
 import bradley.pit.report.MutationFinding;
+import bradley.pit.stake.Stake;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.pitest.classinfo.ClassName;
 import org.pitest.mutationtest.ClassMutationResults;
@@ -226,6 +229,34 @@ class ResultCollectorTest {
         assertEquals("desc", finding.description());
         assertEquals("bradley.FIELD_WRITES", finding.operatorId());
         assertEquals(keyer(mutant(10)), finding.key());
+    }
+
+    @Test
+    void findingCarriesTheKillingTestsStake() {
+        // spec: P7.1#O1 — the finding's stake is its killing test's stake, resolved through the reader.
+        ResultCollector collector = new ResultCollector(ResultCollectorTest::keyer,
+                id -> Stake.of(StakeLevel.CRITICAL, Set.of(), ""));
+        collector.handleMutationResult(
+                classOf(result(10, 1, DetectionStatus.KILLED, "com.example.T.kills")));
+        assertEquals(StakeLevel.CRITICAL, collector.findings().get(0).stake().level());
+    }
+
+    @Test
+    void scoreExcludesIgnorableFindings() {
+        // spec: P7.1#O8 — an IGNORABLE finding is excluded from the mutation score, so the score
+        // counts only NORMAL-and-up findings.
+        ResultCollector collector = new ResultCollector(ResultCollectorTest::keyer,
+                id -> id.contains("ignorable")
+                        ? Stake.of(StakeLevel.IGNORABLE, Set.of(), "")
+                        : Stake.normal());
+        // NORMAL killed (counts), IGNORABLE killed (excluded), NORMAL survivor (counts).
+        collector.handleMutationResult(classOf(
+                result(10, 1, DetectionStatus.KILLED, "T.normal"),
+                result(20, 1, DetectionStatus.KILLED, "T.ignorable"),
+                result(30, 1, DetectionStatus.SURVIVED, null)));
+
+        // 1 killed / (1 killed + 1 survived) = 0.5; the IGNORABLE killed mutant is not counted.
+        assertEquals(0.5, collector.score(), 1e-9);
     }
 
     private static List<MutantKey> collectOrderedKeys(List<MutationResult> sequence) {

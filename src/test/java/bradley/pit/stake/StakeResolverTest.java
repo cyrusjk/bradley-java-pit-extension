@@ -1,0 +1,208 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ * Copyright 2026 the Bradley authors.
+ */
+package bradley.pit.stake;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import bradley.annotations.StakeLevel;
+import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import org.pitest.reloc.asm.AnnotationVisitor;
+import org.pitest.reloc.asm.ClassWriter;
+import org.pitest.reloc.asm.MethodVisitor;
+import org.pitest.reloc.asm.Opcodes;
+
+/**
+ * Blind acceptance tests for the {@link StakeResolver} surface (contract P7.1). Each test encodes
+ * one obligation or invariant row from {@code docs/contracts/P7.1.md}; the methods under test are
+ * currently throwing skeletons, so the whole class is expected to be red until S5 lands.
+ */
+class StakeResolverTest {
+
+    // --- resolve() -----------------------------------------------------------
+
+    @Test
+    void criticalKillCarriesLevelAndText() {
+        // spec: P7.1#O1 — a test @Stake(CRITICAL, text="null-input branch") kills mutant M; M's
+        // finding is CRITICAL and carries the text, not the mutation's own description alone.
+        Stake resolved = StakeResolver.resolve(
+                List.of(Stake.of(StakeLevel.CRITICAL, Set.of(), "null-input branch")), "someOp");
+        assertEquals(StakeLevel.CRITICAL, resolved.level());
+        assertEquals("null-input branch", resolved.text());
+    }
+
+    @Test
+    void ignorableCoveringSurvivorIsIgnorable() {
+        // spec: P7.1#O2 — a survivor covered only by an @Stake(IGNORABLE) test reports IGNORABLE,
+        // not NORMAL; the covering test's level is read, not just the killing test's.
+        Stake resolved = StakeResolver.resolve(
+                List.of(Stake.of(StakeLevel.IGNORABLE, Set.of(), "")), "someOp");
+        assertEquals(StakeLevel.IGNORABLE, resolved.level());
+    }
+
+    @Test
+    void maximumWinsRegardlessOfOrder() {
+        // spec: P7.1#O3 — covered by CRITICAL and NORMAL tests, the finding is the maximum CRITICAL
+        // regardless of the order the stakes appear, so discovery order cannot flip the level.
+        assertEquals(StakeLevel.CRITICAL,
+                StakeResolver.resolve(
+                        List.of(
+                                Stake.of(StakeLevel.CRITICAL, Set.of(), ""),
+                                Stake.of(StakeLevel.NORMAL, Set.of(), "")),
+                        "someOp")
+                        .level());
+        assertEquals(StakeLevel.CRITICAL,
+                StakeResolver.resolve(
+                        List.of(
+                                Stake.of(StakeLevel.NORMAL, Set.of(), ""),
+                                Stake.of(StakeLevel.CRITICAL, Set.of(), "")),
+                        "someOp")
+                        .level());
+    }
+
+    @Test
+    void unannotatedKillAndEmptyCollectionAreNormal() {
+        // spec: P7.1#O4 — a test with no @Stake kills M: the finding is NORMAL with no text; an
+        // empty collection of owning stakes resolves to the same NORMAL default.
+        Stake normal = StakeResolver.resolve(List.of(Stake.normal()), "someOp");
+        assertEquals(StakeLevel.NORMAL, normal.level());
+        assertEquals("", normal.text());
+        Stake empty = StakeResolver.resolve(List.of(), "someOp");
+        assertEquals(StakeLevel.NORMAL, empty.level());
+        assertEquals("", empty.text());
+    }
+
+    @Test
+    void mutatorScopeLimitsTheLevel() {
+        // spec: P7.1#O5 — @Stake(CRITICAL, mutators={SWAP_PARAMS}) inflates only the SWAP_PARAMS
+        // finding; a FIELD_WRITES mutant killed by the same scoped test stays NORMAL.
+        List<Stake> scoped = List.of(Stake.of(StakeLevel.CRITICAL, Set.of("SWAP_PARAMS"), ""));
+        assertEquals(StakeLevel.CRITICAL, StakeResolver.resolve(scoped, "SWAP_PARAMS").level());
+        assertEquals(StakeLevel.NORMAL, StakeResolver.resolve(scoped, "FIELD_WRITES").level());
+    }
+
+    // --- read() --------------------------------------------------------------
+
+    @Test
+    void methodLevelOverridesClassLevel() {
+        // spec: P7.1#O6 — a class @Stake(CRITICAL) whose one method is @Stake(IGNORABLE): the
+        // overridden method resolves IGNORABLE, every other method falls back to the class CRITICAL.
+        byte[] bytes = classWithCriticalAndIgnorableMethod();
+        assertEquals(StakeLevel.IGNORABLE, StakeResolver.read(bytes, "m").level());
+        assertEquals(StakeLevel.CRITICAL, StakeResolver.read(bytes, "n").level());
+    }
+
+    // --- failsBuild() --------------------------------------------------------
+
+    @Test
+    void onlyCriticalFailsTheBuild() {
+        // spec: P7.1#O7 — any CRITICAL finding fails the build; IMPORTANT and below do not, and an
+        // empty set of findings does not fail.
+        assertTrue(StakeResolver.failsBuild(List.of(StakeLevel.CRITICAL, StakeLevel.NORMAL)));
+        assertFalse(StakeResolver.failsBuild(List.of(StakeLevel.NORMAL, StakeLevel.IMPORTANT)));
+        assertFalse(StakeResolver.failsBuild(List.of()));
+    }
+
+    // --- countedInStats() ----------------------------------------------------
+
+    @Test
+    void onlyIgnorableIsExcludedFromStats() {
+        // spec: P7.1#O8 — IGNORABLE is the one level excluded from the main stats; NORMAL, IMPORTANT
+        // and CRITICAL all count.
+        assertFalse(StakeResolver.countedInStats(StakeLevel.IGNORABLE));
+        assertTrue(StakeResolver.countedInStats(StakeLevel.NORMAL));
+        assertTrue(StakeResolver.countedInStats(StakeLevel.IMPORTANT));
+        assertTrue(StakeResolver.countedInStats(StakeLevel.CRITICAL));
+    }
+
+    // --- invariants ----------------------------------------------------------
+
+    @Test
+    void unannotatedTestIsNormalWithoutText() {
+        // spec: P7.1#I2 — no @Stake contributes NORMAL and no text, so absence is the default, not
+        // a distinct state a scanner could misread.
+        byte[] bytes = unannotatedClass();
+        Stake normal = StakeResolver.read(bytes, "m");
+        assertEquals(StakeLevel.NORMAL, normal.level());
+        assertEquals("", normal.text());
+        assertEquals(Set.of(), normal.mutators());
+    }
+
+    @Test
+    void resolveIsDeterministic() {
+        // spec: P7.1#I3 — the same stakes and operator resolve to the same level on every call,
+        // regardless of discovery order or map/hash iteration order.
+        List<Stake> stakes = List.of(
+                Stake.of(StakeLevel.NORMAL, Set.of(), ""),
+                Stake.of(StakeLevel.CRITICAL, Set.of(), "x"));
+        Stake first = StakeResolver.resolve(stakes, "op");
+        Stake second = StakeResolver.resolve(stakes, "op");
+        assertEquals(first, second);
+    }
+
+    @Test
+    void ofTestReadsTheMethodStakeFromTheIdentifier() {
+        // spec: P7.1#O9 — a killing/covering test identifier resolves to its method's @Stake
+        // (method-level overriding class-level), read through the byte reader.
+        byte[] bytes = classWithCriticalAndIgnorableMethod();
+        String id = "com.example.T.[engine:junit-jupiter]/[class:com.example.T]/[method:m()]";
+        Stake stake = StakeResolver.ofTest(id, name -> "com.example.T".equals(name) ? bytes : null);
+        assertEquals(StakeLevel.IGNORABLE, stake.level());
+    }
+
+    @Test
+    void ofTestFallsBackToNormalWhenTheClassIsAbsent() {
+        // spec: P7.1#O9 — a test whose class bytes are absent contributes NORMAL, not a failure.
+        String id = "com.example.Missing.[engine:junit-jupiter]/[class:com.example.Missing]/[method:m()]";
+        Stake stake = StakeResolver.ofTest(id, name -> null);
+        assertEquals(StakeLevel.NORMAL, stake.level());
+    }
+
+    private static byte[] unannotatedClass() {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "com/example/U", null, "java/lang/Object", null);
+        MethodVisitor m = cw.visitMethod(Opcodes.ACC_PUBLIC, "m", "()V", null, null);
+        m.visitCode();
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /**
+     * Builds {@code com/example/T} with a class-level {@code @Stake(CRITICAL)}, a method {@code m()}
+     * carrying {@code @Stake(IGNORABLE)}, and a method {@code n()} with no method annotation.
+     */
+    private static byte[] classWithCriticalAndIgnorableMethod() {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "com/example/T", null, "java/lang/Object", null);
+
+        AnnotationVisitor ca = cw.visitAnnotation("Lbradley/annotations/Stake;", false);
+        ca.visitEnum("level", "Lbradley/annotations/StakeLevel;", "CRITICAL");
+        ca.visitEnd();
+
+        MethodVisitor m = cw.visitMethod(Opcodes.ACC_PUBLIC, "m", "()V", null, null);
+        AnnotationVisitor ma = m.visitAnnotation("Lbradley/annotations/Stake;", false);
+        ma.visitEnum("level", "Lbradley/annotations/StakeLevel;", "IGNORABLE");
+        ma.visitEnd();
+        m.visitCode();
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+
+        MethodVisitor n = cw.visitMethod(Opcodes.ACC_PUBLIC, "n", "()V", null, null);
+        n.visitCode();
+        n.visitInsn(Opcodes.RETURN);
+        n.visitMaxs(0, 0);
+        n.visitEnd();
+
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+}

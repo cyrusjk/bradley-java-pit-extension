@@ -4,13 +4,22 @@
  */
 package bradley.pit.run;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import bradley.annotations.StakeLevel;
+import bradley.pit.history.MutantStatus;
+import bradley.pit.identity.MutantKey;
+import bradley.pit.report.MutationFinding;
+import bradley.pit.stake.Stake;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Properties;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.pitest.mutationtest.ListenerArguments;
@@ -45,6 +54,26 @@ class CollectorListenerFactoryTest {
 
         assertNotNull(first, "the factory must return a real listener, not a no-op");
         assertNotSame(first, second, "each call must return a distinct listener");
+    }
+
+    @Test
+    void failOnCriticalThrowsWhenACriticalFindingExists() {
+        // spec: P7.1#O7 — a CRITICAL finding fails the run, after every mutant has been processed.
+        MutationFinding critical = MutationFinding.of(
+                MutantKey.of("h", "OP", "<none>"), "F.java", 1, MutantStatus.SURVIVED, "d",
+                Stake.of(StakeLevel.CRITICAL, Set.of(), ""));
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> CollectorListenerFactory.failOnCritical(List.of(critical)));
+        assertTrue(e.getMessage().contains("CRITICAL"));
+    }
+
+    @Test
+    void failOnCriticalIsANoOpWithoutACriticalFinding() {
+        // spec: P7.1#O7 — no CRITICAL finding, no failure.
+        MutationFinding normal = MutationFinding.of(
+                MutantKey.of("h", "OP", "<none>"), "F.java", 1, MutantStatus.SURVIVED, "d",
+                Stake.normal());
+        assertDoesNotThrow(() -> CollectorListenerFactory.failOnCritical(List.of(normal)));
     }
 
     private static ListenerArguments listenerArguments(Path tempDir) {

@@ -9,10 +9,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import bradley.annotations.StakeLevel;
 import bradley.pit.history.MutantStatus;
 import bradley.pit.identity.MutantKey;
+import bradley.pit.stake.Stake;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -78,7 +81,8 @@ class SarifWriterContractTest {
     @Test
     void survivingMutantEmitsOneResultWithRuleLevelMessageAndLocation() {
         // spec: P5.2#O1, P5.2#I1 — a single SURVIVED mutant yields one result carrying the operator
-        // as ruleId, "error" as level, the description as message.text, and the file/line location.
+        // as ruleId, the significance as level (NORMAL -> "note"), the description as message.text,
+        // and the file/line location.
         String json = SarifWriter.write(
                 List.of(finding("OP", "Foo.java", 42, MutantStatus.SURVIVED, "changed + to -")),
                 TOOL_NAME);
@@ -93,7 +97,7 @@ class SarifWriterContractTest {
         assertEquals(1, results.size(), "one surviving mutant yields exactly one result");
         Map<String, Object> result = result(results, 0);
         assertEquals("OP", result.get("ruleId"), "ruleId is the operator id");
-        assertEquals("error", result.get("level"), "a SURVIVED mutant is severity error");
+        assertEquals("note", result.get("level"), "a NORMAL-stake finding is severity note");
         assertEquals("changed + to -", object(result.get("message")).get("text"),
                 "message.text is the mutant description");
 
@@ -207,23 +211,26 @@ class SarifWriterContractTest {
     // ---------------------------------------------------------------- O4
 
     @Test
-    void nonKilledNonSurvivedStatusEmitsWarning() {
-        // spec: P5.2#O4 — a status that is neither killed nor survived (NO_COVERAGE) is a finding at
-        // "warning", not "error".
+    void nonKilledNonSurvivedStatusEmitsNote() {
+        // spec: P5.2#O4 — a status that is neither killed nor survived (NO_COVERAGE) is still a
+        // finding, at the default NORMAL significance ("note"), and its status is preserved as a property.
         String json = SarifWriter.write(
                 List.of(finding("OP", "Foo.java", 42, MutantStatus.NO_COVERAGE, "never run")),
                 TOOL_NAME);
         List<Object> results = results(run(parse(json)));
 
         assertEquals(1, results.size());
-        assertEquals("warning", result(results, 0).get("level"),
-                "a NO_COVERAGE mutant is severity warning, not error");
+        assertEquals("note", result(results, 0).get("level"),
+                "a NO_COVERAGE mutant is severity note (default NORMAL significance)");
+        assertEquals("NO_COVERAGE", object(result(results, 0).get("properties")).get("bradley/status"),
+                "the run's own status is preserved as a property");
     }
 
     @Test
-    void survivedAndNoCoverageLevelsDiffer() {
-        // spec: P5.2#O4 — the trap "a non-surviving non-killed status is emitted as error": a
-        // NO_COVERAGE and a SURVIVED mutant must carry different levels.
+    void levelFollowsSignificanceNotStatus() {
+        // spec: P5.2#O4 (as amended by P7.1 Amendment 1) — significance owns level; two findings with
+        // the same (NORMAL) stake but different statuses share level "note", while the status differs
+        // in properties. Catches the trap "status still drives level".
         String json = SarifWriter.write(
                 List.of(
                         finding("OP", "Foo.java", 10, MutantStatus.NO_COVERAGE, "never run"),
@@ -232,8 +239,31 @@ class SarifWriterContractTest {
         List<Object> results = results(run(parse(json)));
 
         assertEquals(2, results.size());
-        assertTrue(!result(results, 0).get("level").equals(result(results, 1).get("level")),
-                "a NO_COVERAGE and a SURVIVED mutant must differ in level");
+        assertEquals("note", result(results, 0).get("level"), "level follows significance, not status");
+        assertEquals("note", result(results, 1).get("level"));
+        assertEquals("NO_COVERAGE", object(result(results, 0).get("properties")).get("bradley/status"));
+        assertEquals("SURVIVED", object(result(results, 1).get("properties")).get("bradley/status"));
+    }
+
+    @Test
+    void significanceMapsOntoSarifLevels() {
+        // spec: P7.1#O10 — significance maps onto SARIF's level: CRITICAL→error, IMPORTANT→warning,
+        // NORMAL→note, IGNORABLE→none.
+        List<MutationFinding> findings = List.of(
+                MutationFinding.of(MutantKey.of("h1", "OP", "<none>"), "F.java", 1,
+                        MutantStatus.SURVIVED, "d", Stake.of(StakeLevel.CRITICAL, Set.of(), "")),
+                MutationFinding.of(MutantKey.of("h2", "OP", "<none>"), "F.java", 2,
+                        MutantStatus.SURVIVED, "d", Stake.of(StakeLevel.IMPORTANT, Set.of(), "")),
+                MutationFinding.of(MutantKey.of("h3", "OP", "<none>"), "F.java", 3,
+                        MutantStatus.SURVIVED, "d", Stake.normal()),
+                MutationFinding.of(MutantKey.of("h4", "OP", "<none>"), "F.java", 4,
+                        MutantStatus.SURVIVED, "d", Stake.of(StakeLevel.IGNORABLE, Set.of(), "")));
+        List<Object> results = results(run(parse(SarifWriter.write(findings, TOOL_NAME))));
+
+        assertEquals("error", result(results, 0).get("level"));
+        assertEquals("warning", result(results, 1).get("level"));
+        assertEquals("note", result(results, 2).get("level"));
+        assertEquals("none", result(results, 3).get("level"));
     }
 
     // --------------------------------------------------- Amendment 1 (O5)

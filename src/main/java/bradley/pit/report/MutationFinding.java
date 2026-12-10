@@ -6,11 +6,12 @@ package bradley.pit.report;
 
 import bradley.pit.history.MutantStatus;
 import bradley.pit.identity.MutantKey;
+import bradley.pit.stake.Stake;
 import java.util.Objects;
 
 /**
  * One finding for the SARIF writer: a mutant with its stable identity, its source location, its
- * status, and a human-readable description of the mutation.
+ * status, its significance ({@link Stake}), and a human-readable description of the mutation.
  */
 public final class MutationFinding {
 
@@ -19,19 +20,31 @@ public final class MutationFinding {
     private final int line;
     private final MutantStatus status;
     private final String description;
+    private final Stake stake;
 
     private MutationFinding(
-            MutantKey key, String file, int line, MutantStatus status, String description) {
+            MutantKey key, String file, int line, MutantStatus status, String description, Stake stake) {
         this.key = key;
         this.file = file;
         this.line = line;
         this.status = status;
         this.description = description;
+        this.stake = stake;
     }
 
     public static MutationFinding of(
             MutantKey key, String file, int line, MutantStatus status, String description) {
-        return new MutationFinding(key, file, line, status, description);
+        return of(key, file, line, status, description, Stake.normal());
+    }
+
+    public static MutationFinding of(
+            MutantKey key,
+            String file,
+            int line,
+            MutantStatus status,
+            String description,
+            Stake stake) {
+        return new MutationFinding(key, file, line, status, description, stake);
     }
 
     public MutantKey key() {
@@ -58,6 +71,10 @@ public final class MutationFinding {
         return description;
     }
 
+    public Stake stake() {
+        return stake;
+    }
+
     @Override
     public boolean equals(Object other) {
         if (this == other) {
@@ -71,12 +88,13 @@ public final class MutationFinding {
                 && key.equals(that.key)
                 && file.equals(that.file)
                 && status == that.status
-                && description.equals(that.description);
+                && description.equals(that.description)
+                && stake.equals(that.stake);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(key, file, line, status, description);
+        return Objects.hash(key, file, line, status, description, stake);
     }
 
     @Override
@@ -85,6 +103,7 @@ public final class MutationFinding {
                 + ", file='" + file
                 + "', line=" + line
                 + ", status=" + status
+                + ", stake=" + stake
                 + '}';
     }
 }

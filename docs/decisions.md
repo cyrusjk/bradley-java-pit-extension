@@ -145,3 +145,26 @@ report now.
 
 **Revisit when.** A second contributor or public release exists — then it is a query over the
 existing `commit` field, not a schema change.
+
+---
+
+## 2026-12-10 — Annotation policy precedence: config > annotation > default
+
+**Decision.** When a Bradley annotation (e.g. `@Stake`) and configuration disagree on the same
+element, configuration wins; an absent annotation falls through to the built-in default. Order:
+`config > annotation > default`.
+
+**Why.** Config is the per-developer override — changed in seconds and re-run without a recompile,
+so it suits local experimentation. An annotation travels with the code and is checked in, so it is
+the committed, team-shared intent. The override direction (config wins) is chosen by *ease of
+change*, not specificity: the thing most easily varied for a single run is the thing that should
+win. Annotations stay with the code through release; configs are adjusted locally during
+development.
+
+**The alternative that lost.** `annotation > config` — the usual "more-local wins" rule. Rejected
+because an annotation can only be varied by editing code and recompiling, which defeats the
+per-developer, per-run adjustment that config is for.
+
+**Cost.** A checked-in annotation can be silently neutralised by an uncommitted local config —
+intended, but it means an annotation is not a hard guarantee of behaviour in anyone's local run;
+the effective policy is only authoritative when the config is also under version control.

@@ -4,6 +4,7 @@
  */
 package bradley.pit.report;
 
+import bradley.annotations.StakeLevel;
 import bradley.pit.history.MutantStatus;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -55,7 +56,10 @@ public final class SarifWriter {
     }
 
     private static String result(MutationFinding finding, int ruleIndex) {
-        String level = finding.status() == MutantStatus.SURVIVED ? "error" : "warning";
+        // Significance owns SARIF's severity (Amendment 1); status moves to a property so a scanner
+        // still renders CRITICAL as an error while the run's own status is preserved out of band.
+        String level = sarifLevel(finding.stake().level());
+        String properties = "{\"bradley/status\":" + Json.quote(finding.status().name()) + "}";
         // The mutant's stable identity (h/op/d) as partialFingerprints: a scanner correlates the
         // same mutant across runs (regression vs new, previously reviewed) instead of fresh each run.
         String fingerprints = "{\"bradley/methodContentHash\":"
@@ -70,7 +74,23 @@ public final class SarifWriter {
                 + ",\"locations\":[{\"physicalLocation\":{\"artifactLocation\":{\"uri\":"
                 + Json.quote(encodeUri(finding.file()))
                 + "},\"region\":{\"startLine\":" + finding.line() + "}}}]"
+                + ",\"properties\":" + properties
                 + ",\"partialFingerprints\":" + fingerprints + "}";
+    }
+
+    /** Maps a significance level onto SARIF's four-valued {@code level} field (Amendment 1). */
+    private static String sarifLevel(StakeLevel level) {
+        switch (level) {
+            case CRITICAL:
+                return "error";
+            case IMPORTANT:
+                return "warning";
+            case NORMAL:
+                return "note";
+            case IGNORABLE:
+                return "none";
+        }
+        throw new AssertionError("unreachable: " + level);
     }
 
     /** Percent-encodes a relative path into a SARIF URI-reference (RFC 3986 unreserved kept). */

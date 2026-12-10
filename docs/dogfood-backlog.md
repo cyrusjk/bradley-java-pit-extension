@@ -5,7 +5,7 @@ leaf logic and demands that every surviving mutant be *killed by a new test* or 
 a reason*. This file is the second half of that obligation: the survivors that were examined and
 deliberately left un-killed, with the reason.
 
-**Current state** (last run): 696 mutants, **610 killed (87.6%)**, 37 SURVIVED, 46 NO_COVERAGE,
+**Current state** (last run): 709 mutants, **622 killed (87.7%)**, 38 SURVIVED, 46 NO_COVERAGE,
 3 TIMED_OUT. Test strength 94%.
 
 > **Triage (2026-12-09):** 86 survivors were killed by 35 new tests, lifting the kill rate
@@ -145,8 +145,9 @@ exercised only through `compute()`, which no current fixture drives down these s
 
 | Site | Operator | Reason |
 |---|---|---|
-| `CollectorListenerFactory.getListener:35` | `SWAP_PARAMS` | swaps the `code()` and `classPathElements` args to `ClassPathIndex.of`; reaching `getListener` needs PIT's `ListenerArguments`, which the unit suite does not construct |
-| `CollectorListenerFactory.getListener:37` | `REMOVE_CHAINED_CALL` | the `ClassName::asJavaName` map/collect chain; same reachability constraint |
+| `CollectorListenerFactory.getListener:41` | `SWAP_PARAMS` | swaps the `code()` and `classPathElements` args to `ClassPathIndex.of`; reaching `getListener` needs PIT's `ListenerArguments`, which the unit suite does not construct |
+| `CollectorListenerFactory.getListener:43` | `REMOVE_CHAINED_CALL` | the `ClassName::asJavaName` map/collect chain; same reachability constraint |
+| `CollectorListenerFactory.getListener:52` | `SWAP_PARAMS` | `new ResultCollector(keyer, stakeReader)` — the two `Function` args erase to the same type, so the swap is a runtime `ClassCastException`, not an observable behaviour |
 
 ### Infinite-loop mutants (timeout, not a clean kill)
 
