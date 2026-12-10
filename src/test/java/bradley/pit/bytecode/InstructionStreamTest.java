@@ -135,6 +135,19 @@ class InstructionStreamTest {
                 "the lookup switch emits its keys and label targets, got: " + stream);
     }
 
+    @Test
+    void tryCatchTypeIsPartOfTheStream() {
+        // spec: P5.6#O9 — the exception table (catch type and handler range) is part of the canonical
+        // stream; two methods with byte-identical instructions but a different caught type must not
+        // collide on the content hash.
+        byte[] io = tryCatch("com.example.IO", "java/io/IOException");
+        byte[] ex = tryCatch("com.example.EX", "java/lang/Exception");
+
+        assertNotEquals(InstructionStream.extract(io, "run", "()I"),
+                InstructionStream.extract(ex, "run", "()I"),
+                "a catch-type change must change the stream");
+    }
+
     /** A method {@code run()I} = {@code ILOAD_0; TABLESWITCH(0..1); L1:ICONST_1; L2:ICONST_2; L0:ICONST_0}. */
     private static byte[] tableSwitch(String className, String methodName) {
         ClassWriter cw = new ClassWriter(0);
@@ -189,6 +202,30 @@ class InstructionStreamTest {
         return cw.toByteArray();
     }
 
+    /** A method {@code run()I} = {@code try { mayThrow(); return 0; } catch (<type>) { return 1; }}. */
+    private static byte[] tryCatch(String className, String catchType) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, "run", "()I", null, null);
+        mv.visitCode();
+        Label start = new Label();
+        Label end = new Label();
+        Label handler = new Label();
+        mv.visitTryCatchBlock(start, end, handler, catchType);
+        mv.visitLabel(start);
+        mv.visitMethodInsn(Opcodes.INVOKESTATIC, "com/example/Helper", "mayThrow", "()V", false);
+        mv.visitInsn(Opcodes.ICONST_0);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitLabel(end);
+        mv.visitLabel(handler);
+        mv.visitInsn(Opcodes.ICONST_1);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(1, 1);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
     /**
      * A method {@code run()I} = {@code ICONST_0; GOTO L; ICONST_1; IRETURN; [ICONST_2;] L: IRETURN},
      * with the label placed before ({@code labelEarly=true}) or after ({@code false}) the dead

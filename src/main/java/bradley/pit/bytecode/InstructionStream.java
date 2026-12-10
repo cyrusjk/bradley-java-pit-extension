@@ -164,5 +164,14 @@ public final class InstructionStream {
         public void visitMultiANewArrayInsn(String desc, int dims) {
             emit(Opcodes.MULTIANEWARRAY + " " + desc + " " + dims);
         }
+
+        @Override
+        public void visitTryCatchBlock(Label start, Label end, Label handler, String type) {
+            // The exception table is control-flow content: which exceptions a handler catches and the
+            // range it protects are behaviour, so a catch-type or try-range change must change the
+            // stream. `type` is null for a finally (catch-all) handler; `*` marks it as distinct.
+            emit("TRY " + labelId(start) + ".." + labelId(end) + " -> " + labelId(handler)
+                    + " " + (type == null ? "*" : type));
+        }
     }
 }
