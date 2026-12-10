@@ -11,8 +11,8 @@ import java.util.Map;
 
 /**
  * One mutation run's aggregate metrics, as recorded in the long-term series (contract P6.6). A value
- * object: {@link #of} validates that {@code mutantTotal} equals the sum of the {@code statuses} counts
- * (every mutant has exactly one status), then the accessors return the stored values.
+ * object: {@link #of} derives {@code mutantTotal} as the sum of the {@code statuses} counts (every
+ * mutant has exactly one status), so the two can never disagree.
  */
 public final class MetricsEvent {
 
@@ -36,16 +36,12 @@ public final class MetricsEvent {
     }
 
     public static MetricsEvent of(String timestamp, String commit, long durationMs,
-            int mutantTotal, double score, double coverage, Map<MutantStatus, Integer> statuses) {
-        int sum = 0;
+            double score, double coverage, Map<MutantStatus, Integer> statuses) {
+        int total = 0;
         for (Integer count : statuses.values()) {
-            sum += count;
+            total += count;
         }
-        if (sum != mutantTotal) {
-            throw new IllegalArgumentException(
-                    "mutantTotal " + mutantTotal + " != sum of statuses " + sum);
-        }
-        return new MetricsEvent(timestamp, commit, durationMs, mutantTotal, score, coverage, statuses);
+        return new MetricsEvent(timestamp, commit, durationMs, total, score, coverage, statuses);
     }
 
     public String timestamp() {

@@ -34,11 +34,7 @@ class MetricsAppenderTest {
 
     private static MetricsEvent event(String timestamp, String commit, long durationMs,
             double score, double coverage, Map<MutantStatus, Integer> statuses) {
-        int total = 0;
-        for (Integer count : statuses.values()) {
-            total += count;
-        }
-        return MetricsEvent.of(timestamp, commit, durationMs, total, score, coverage, statuses);
+        return MetricsEvent.of(timestamp, commit, durationMs, score, coverage, statuses);
     }
 
     private static MetricsEvent event(String timestamp, String commit, int killed, int survived) {

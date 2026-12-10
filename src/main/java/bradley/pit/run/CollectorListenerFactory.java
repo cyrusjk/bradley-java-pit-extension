@@ -118,7 +118,6 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
                 Instant.now().toString(),
                 CommitDetector.current(Path.of(".")),
                 System.currentTimeMillis() - startTime,
-                findings.size(),
                 collector.score(),
                 lineCoverage(args),
                 statuses);

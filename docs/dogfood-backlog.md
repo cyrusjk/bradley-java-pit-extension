@@ -5,8 +5,14 @@ leaf logic and demands that every surviving mutant be *killed by a new test* or 
 a reason*. This file is the second half of that obligation: the survivors that were examined and
 deliberately left un-killed, with the reason.
 
-**Current state** (last run): 729 mutants, **622 killed (85.3%)**, 49 SURVIVED, 55 NO_COVERAGE,
+**Current state** (last run): 729 mutants, **626 killed (85.9%)**, 53 SURVIVED, 47 NO_COVERAGE,
 3 TIMED_OUT. Test strength 94%.
+
+> **Change (2026-12-10):** P6.6's `mutantTotal`-derivation edit — `MetricsEvent.of` now derives the
+> total as Σ statuses instead of validating a separately-passed parameter — removed one argument from
+> the `MetricsEvent.of(...)` call in `emitMetrics`, re-keying seven of `emitMetrics`/`runEnd`'s glue
+> mutants (new `h`). Same logic, no new sites, no KILLED→non-KILLED change: baseline regenerated, no
+> backlog change.
 
 > **Change (2026-12-10):** P6.6 (metrics event series) added `emitMetrics`, `lineCoverage`, and
 > `provides` to `CollectorListenerFactory` plus three more captured locals (`metricsPath`,

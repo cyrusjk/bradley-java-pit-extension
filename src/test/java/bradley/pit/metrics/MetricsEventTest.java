@@ -6,7 +6,6 @@ package bradley.pit.metrics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import bradley.pit.history.MutantStatus;
 import java.util.LinkedHashMap;
@@ -28,37 +27,25 @@ class MetricsEventTest {
         return map;
     }
 
-    // ---------------------------------------------------------------- O7
-
     @Test
-    void ofRejectsMutantTotalDisagreeingWithStatusSum() {
-        // spec: P6.6#O7 — mutantTotal must equal the sum of the statuses counts; a mismatch throws
-        // IllegalArgumentException rather than producing an event that disagrees with itself.
-        assertThrows(IllegalArgumentException.class,
-                () -> MetricsEvent.of("2026-12-10T14:03:22Z", "abc123", 100L, 3, 0.5, 0.8,
-                        statuses(MutantStatus.KILLED, 1, MutantStatus.SURVIVED, 1)),
-                "mutantTotal 3 != sum 2 must be rejected");
-    }
-
-    @Test
-    void ofAcceptsMutantTotalMatchingStatusSum() {
-        // spec: P6.6#O7 — a well-formed event (mutantTotal equals the sum of the statuses counts) is
-        // accepted, never rejected as a false positive.
-        MetricsEvent event = MetricsEvent.of("2026-12-10T14:03:22Z", "abc123", 100L, 3, 0.5, 0.8,
+    void mutantTotalIsDerivedFromTheStatusSum() {
+        // spec: P6.6#O7 — mutantTotal is derived as the sum of the statuses counts, so a line can
+        // never disagree with its own statuses (there is no second number to drift).
+        MetricsEvent event = MetricsEvent.of("2026-12-10T14:03:22Z", "abc123", 100L, 0.5, 0.8,
                 statuses(MutantStatus.KILLED, 2, MutantStatus.SURVIVED, 1));
-        assertEquals(3, event.mutantTotal(), "the sum 2 + 1 == 3 matches mutantTotal");
+        assertEquals(3, event.mutantTotal(), "the derived total 2 + 1 == 3");
     }
 
     // --------------------------------------------------------------- Surface
 
     @Test
     void accessorsReturnTheStoredValues() {
-        // spec: P6.6#O1 — the value object returns exactly the values given to of(), so a caller can
-        // build the JSON line from them.
+        // spec: P6.6#O1 — the value object returns the values given to of() (mutantTotal derived
+        // from the statuses), so a caller can build the JSON line from them.
         Map<MutantStatus, Integer> statuses =
                 statuses(MutantStatus.KILLED, 2, MutantStatus.SURVIVED, 1);
         MetricsEvent event = MetricsEvent.of(
-                "2026-12-10T14:03:22Z", "abc123", 150L, 3, 0.6666667, 0.85, statuses);
+                "2026-12-10T14:03:22Z", "abc123", 150L, 0.6666667, 0.85, statuses);
 
         assertEquals("2026-12-10T14:03:22Z", event.timestamp());
         assertEquals("abc123", event.commit());
@@ -73,7 +60,7 @@ class MetricsEventTest {
     void commitMayBeNull() {
         // spec: P6.6#O5 — commit is nullable (null when git is unavailable); of() accepts null and
         // commit() returns it, so the line can carry "commit": null.
-        MetricsEvent event = MetricsEvent.of("2026-12-10T14:03:22Z", null, 100L, 1, 0.0, 0.0,
+        MetricsEvent event = MetricsEvent.of("2026-12-10T14:03:22Z", null, 100L, 0.0, 0.0,
                 statuses(MutantStatus.SURVIVED, 1));
         assertNull(event.commit());
     }
@@ -82,7 +69,7 @@ class MetricsEventTest {
     void scoreStoresTheValueItIsGiven() {
         // spec: P6.6#O2 — the event stores the score it is handed, whatever it is; the
         // killed/(killed+survived) computation is the listener's wiring, not this value object.
-        MetricsEvent event = MetricsEvent.of("2026-12-10T14:03:22Z", "abc123", 100L, 2, 0.5, 0.0,
+        MetricsEvent event = MetricsEvent.of("2026-12-10T14:03:22Z", "abc123", 100L, 0.5, 0.0,
                 statuses(MutantStatus.KILLED, 1, MutantStatus.SURVIVED, 1));
         assertEquals(0.5, event.score(), 1e-9);
     }
