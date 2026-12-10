@@ -10,9 +10,10 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * One mutation run's aggregate metrics, as recorded in the long-term series (contract P6.6). A value
+ * One mutation run's aggregate metrics, as recorded in the mutation series (contract P6.6). A value
  * object: {@link #of} derives {@code mutantTotal} as the sum of the {@code statuses} counts (every
- * mutant has exactly one status), so the two can never disagree.
+ * mutant has exactly one status), so the two can never disagree. Coverage is not here — it is its
+ * own series ({@link CoverageEvent}).
  */
 public final class MetricsEvent {
 
@@ -21,27 +22,25 @@ public final class MetricsEvent {
     private final long durationMs;
     private final int mutantTotal;
     private final double score;
-    private final double coverage;
     private final Map<MutantStatus, Integer> statuses;
 
     private MetricsEvent(String timestamp, String commit, long durationMs, int mutantTotal,
-            double score, double coverage, Map<MutantStatus, Integer> statuses) {
+            double score, Map<MutantStatus, Integer> statuses) {
         this.timestamp = timestamp;
         this.commit = commit;
         this.durationMs = durationMs;
         this.mutantTotal = mutantTotal;
         this.score = score;
-        this.coverage = coverage;
         this.statuses = new LinkedHashMap<>(statuses);
     }
 
     public static MetricsEvent of(String timestamp, String commit, long durationMs,
-            double score, double coverage, Map<MutantStatus, Integer> statuses) {
+            double score, Map<MutantStatus, Integer> statuses) {
         int total = 0;
         for (Integer count : statuses.values()) {
             total += count;
         }
-        return new MetricsEvent(timestamp, commit, durationMs, total, score, coverage, statuses);
+        return new MetricsEvent(timestamp, commit, durationMs, total, score, statuses);
     }
 
     public String timestamp() {
@@ -62,10 +61,6 @@ public final class MetricsEvent {
 
     public double score() {
         return score;
-    }
-
-    public double coverage() {
-        return coverage;
     }
 
     public Map<MutantStatus, Integer> statuses() {

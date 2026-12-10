@@ -5,8 +5,16 @@ leaf logic and demands that every surviving mutant be *killed by a new test* or 
 a reason*. This file is the second half of that obligation: the survivors that were examined and
 deliberately left un-killed, with the reason.
 
-**Current state** (last run): 729 mutants, **626 killed (85.9%)**, 53 SURVIVED, 47 NO_COVERAGE,
+**Current state** (last run): 740 mutants, **628 killed (84.9%)**, 61 SURVIVED, 48 NO_COVERAGE,
 3 TIMED_OUT. Test strength 94%.
+
+> **Change (2026-12-10):** coverage decoupled into its own series. `MetricsEvent` dropped its
+> `coverage` field (the mutation line is now pure mutation outcome); a new `emitCoverage` writes one
+> per-class line (`className`/`coveredLines`/`totalLines`) to a separate `coveragePath`, via a new
+> `CoverageEvent`/`CoverageAppender` pair that shares `SeriesPruner`'s retention logic with the
+> mutation series. 729 → 740 mutants (+11 from `emitCoverage` and two more captured locals); the 34
+> re-keyed/re-added survivors are the same glue (SPI wiring + synthetic captures), no KILLED→non-KILLED
+> regression. Baseline regenerated.
 
 > **Change (2026-12-10):** P6.6's `mutantTotal`-derivation edit — `MetricsEvent.of` now derives the
 > total as Σ statuses instead of validating a separately-passed parameter — removed one argument from
@@ -152,7 +160,7 @@ exercised only through `compute()`, which no current fixture drives down these s
 
 | Site | Operator | Reason |
 |---|---|---|
-| `CollectorListenerFactory$1.<init>:44` | `FIELD_WRITES`, `FIELD_WRITES_STRICT` | synthetic lambda-capture fields (`this$0`, `val$collector`, `val$reportDir`) — asserting on compiler-generated capture assignment carries no signal |
+| `CollectorListenerFactory$1.<init>` | `FIELD_WRITES`, `FIELD_WRITES_STRICT` | synthetic lambda-capture fields (`this$0`, `val$collector`, `val$reportDir`, and the `val$metricsPath`/`val$metricsRetention`/`val$coveragePath`/`val$coverageRetention`/`val$startTime` series locals) — asserting on compiler-generated capture assignment carries no signal |
 | `ClosureHash$Walker` / `$NodeInfo` / `$RefCollector` synthetic captures (`:114`, `:375`, `:756`) and the `AnnotationCollector` loop-index write (`:765`) | `FIELD_WRITES`, `FIELD_WRITES_STRICT` | synthetic inner-class capture fields and a loop-index reset; no signal in asserting the compiler's own assignments |
 
 ### Collector/report SPI glue — needs a full PIT run to reach
@@ -163,7 +171,7 @@ exercised only through `compute()`, which no current fixture drives down these s
 | `CollectorListenerFactory.getListener:43` | `REMOVE_CHAINED_CALL` | the `ClassName::asJavaName` map/collect chain; same reachability constraint |
 | `CollectorListenerFactory.getListener:52` | `SWAP_PARAMS` | `new ResultCollector(keyer, stakeReader)` — the two `Function` args erase to the same type, so the swap is a runtime `ClassCastException`, not an observable behaviour |
 | `CollectorListenerFactory.emitMetrics` | `SWAP_PARAMS`, `REMOVE_CHAINED_CALL` | the metrics wiring: `MetricsEvent.of(...)`/`MetricsAppender.append(...)` args and the `statuses.merge` chain; reaching it needs a populated `ListenerArguments` + `ResultCollector`, which the unit suite does not construct — proven end-to-end by `check_metrics.py` |
-| `CollectorListenerFactory.lineCoverage` | `REMOVE_CHAINED_CALL`, `SCREENING_ZERO` | the `getCoverage().getCodeLinesForClass(...)`/`getCoveredLines(...)` chain and the `total == 0 ? 0.0 :` guard; proven end-to-end by `check_metrics.py` (coverage ∈ [0,1] on a real run) |
+| `CollectorListenerFactory.emitCoverage` | `REMOVE_CHAINED_CALL`, `SWAP_PARAMS` | the `getCoverage().getCodeLinesForClass(...)`/`getCoveredLines(...)` chain and the `CoverageEvent.of(...)` args; proven end-to-end by `check_metrics.py` (per-class lines on a real run) |
 | `CollectorListenerFactory.provides` | `REMOVE_CHAINED_CALL` | the `Feature.named(...).withOnByDefault(...).withParameter(...)` builder — the name/params are pinned by `providesDeclaresTheMetricsFeature`; a removed `.withDescription` is display-only |
 
 ### Infinite-loop mutants (timeout, not a clean kill)

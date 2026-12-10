@@ -12,6 +12,8 @@ import bradley.pit.history.MutantStatus;
 import bradley.pit.identity.DefaultMutantIdentity;
 import bradley.pit.identity.MutantKey;
 import bradley.pit.metrics.CommitDetector;
+import bradley.pit.metrics.CoverageAppender;
+import bradley.pit.metrics.CoverageEvent;
 import bradley.pit.metrics.MetricsAppender;
 import bradley.pit.metrics.MetricsEvent;
 import bradley.pit.report.MutationFinding;
@@ -43,8 +45,9 @@ import org.pitest.plugin.FeatureParameter;
  * The SPI factory that wires the P5.5 collector to the P5.6 keyer, so a PIT run folds its results
  * into Bradley's model and persists them as a baseline. It also wires the P7.1 stake reader, so a
  * killing/covering test's {@code @Stake} significance reaches the findings (and the SARIF level),
- * and the P6.6 metrics series: when a {@code metricsPath} feature parameter is named, one JSON line
- * is appended to it at run end.
+ * and the P6.6 series: a {@code metricsPath} appends one aggregate line per run, and a
+ * {@code coveragePath} appends one per-class coverage line per run — two independent series, each
+ * with its own retention.
  */
 public final class CollectorListenerFactory implements MutationResultListenerFactory {
 
@@ -66,6 +69,10 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
         String metricsPath = args.settings().flatMap(s -> s.getString("metricsPath")).orElse(null);
         String metricsRetention =
                 args.settings().flatMap(s -> s.getString("metricsRetention")).orElse(null);
+        String coveragePath =
+                args.settings().flatMap(s -> s.getString("coveragePath")).orElse(null);
+        String coverageRetention =
+                args.settings().flatMap(s -> s.getString("coverageRetention")).orElse(null);
         long startTime = args.getStartTime();
         return new MutationResultListener() {
             @Override
@@ -97,15 +104,17 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
                         throw new IllegalStateException("could not write sarif " + sarifPath, e);
                     }
                 }
-                emitMetrics(args, collector, startTime, metricsPath, metricsRetention);
+                String commit = CommitDetector.current(Path.of("."));
+                emitMetrics(args, collector, startTime, commit, metricsPath, metricsRetention);
+                emitCoverage(args, commit, coveragePath, coverageRetention);
                 failOnCritical(collector.findings());
             }
         };
     }
 
-    /** Appends the run's aggregate metrics to the series, if a path was named (P6.6 O6). */
+    /** Appends the run's aggregate mutation metrics, if a path was named (P6.6 O6). */
     static void emitMetrics(ListenerArguments args, ResultCollector collector, long startTime,
-            String metricsPath, String metricsRetention) {
+            String commit, String metricsPath, String metricsRetention) {
         if (metricsPath == null) {
             return;
         }
@@ -116,10 +125,9 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
         }
         MetricsEvent event = MetricsEvent.of(
                 Instant.now().toString(),
-                CommitDetector.current(Path.of(".")),
+                commit,
                 System.currentTimeMillis() - startTime,
                 collector.score(),
-                lineCoverage(args),
                 statuses);
         try {
             MetricsAppender.append(Path.of(metricsPath), event, metricsRetention);
@@ -128,18 +136,27 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
         }
     }
 
-    /** Covered code lines ÷ total code lines over the target classes (P6.6 OQ2). */
-    static double lineCoverage(ListenerArguments args) {
-        double covered = 0;
-        double total = 0;
-        for (ClassName cls : args.data().getMutationClassPaths().code()) {
-            ClassLines lines = args.getCoverage().getCodeLinesForClass(cls);
-            if (lines != null) {
-                total += lines.getNumberOfCodeLines();
-                covered += args.getCoverage().getCoveredLines(cls).size();
-            }
+    /** Appends one per-class coverage line per covered target class, if a path was named (P6.6 O8). */
+    static void emitCoverage(ListenerArguments args, String commit, String coveragePath,
+            String coverageRetention) {
+        if (coveragePath == null) {
+            return;
         }
-        return total == 0 ? 0.0 : covered / total;
+        String timestamp = Instant.now().toString();
+        try {
+            for (ClassName cls : args.data().getMutationClassPaths().code()) {
+                ClassLines lines = args.getCoverage().getCodeLinesForClass(cls);
+                if (lines == null) {
+                    continue;
+                }
+                CoverageEvent event = CoverageEvent.of(timestamp, commit, cls.asJavaName(),
+                        args.getCoverage().getCoveredLines(cls).size(),
+                        lines.getNumberOfCodeLines());
+                CoverageAppender.append(Path.of(coveragePath), event, coverageRetention);
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("could not write coverage " + coveragePath, e);
+        }
     }
 
     /** Fails the run once a CRITICAL finding exists, after every mutant has been processed (O7). */
@@ -166,8 +183,12 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
                 .withOnByDefault(true)
                 .withDescription(description())
                 .withParameter(FeatureParameter.named("metricsPath")
-                        .withDescription("append-only metrics file, one JSON line per run; absent = no metrics"))
+                        .withDescription("append-only mutation-metrics file, one JSON line per run; absent = no metrics"))
                 .withParameter(FeatureParameter.named("metricsRetention")
-                        .withDescription("retention: \"N\" events or \"Nd\" days; absent = unbounded"));
+                        .withDescription("mutation-series retention: \"N\" events or \"Nd\" days; absent = unbounded"))
+                .withParameter(FeatureParameter.named("coveragePath")
+                        .withDescription("append-only coverage file, one JSON line per covered class; absent = no coverage series"))
+                .withParameter(FeatureParameter.named("coverageRetention")
+                        .withDescription("coverage-series retention: \"N\" events or \"Nd\" days; absent = unbounded"));
     }
 }

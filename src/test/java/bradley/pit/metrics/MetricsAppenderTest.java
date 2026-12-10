@@ -33,8 +33,8 @@ class MetricsAppenderTest {
     Path tempDir;
 
     private static MetricsEvent event(String timestamp, String commit, long durationMs,
-            double score, double coverage, Map<MutantStatus, Integer> statuses) {
-        return MetricsEvent.of(timestamp, commit, durationMs, score, coverage, statuses);
+            double score, Map<MutantStatus, Integer> statuses) {
+        return MetricsEvent.of(timestamp, commit, durationMs, score, statuses);
     }
 
     private static MetricsEvent event(String timestamp, String commit, int killed, int survived) {
@@ -47,7 +47,7 @@ class MetricsAppenderTest {
         }
         int total = killed + survived;
         double score = total == 0 ? 0.0 : (double) killed / total;
-        return event(timestamp, commit, 100L, score, 0.8, statuses);
+        return event(timestamp, commit, 100L, score, statuses);
     }
 
     @SuppressWarnings("unchecked")
@@ -159,7 +159,7 @@ class MetricsAppenderTest {
         statuses.put(MutantStatus.KILLED, 2);
         statuses.put(MutantStatus.SURVIVED, 1);
         statuses.put(MutantStatus.NO_COVERAGE, 0);
-        MetricsEvent event = event("2026-12-10T14:03:22Z", "abc123", 150L, 2.0 / 3.0, 0.85, statuses);
+        MetricsEvent event = event("2026-12-10T14:03:22Z", "abc123", 150L, 2.0 / 3.0, statuses);
 
         Path file = tempDir.resolve("metrics.jsonl");
         MetricsAppender.append(file, event, null);
@@ -170,7 +170,6 @@ class MetricsAppenderTest {
         assertEquals(150, integer(line.get("durationMs")));
         assertEquals(3, integer(line.get("mutantTotal")));
         assertEquals(2.0 / 3.0, decimal(line.get("score")), 1e-9);
-        assertEquals(0.85, decimal(line.get("coverage")), 1e-9);
 
         Map<String, Object> statusesJson = (Map<String, Object>) line.get("statuses");
         assertEquals(2, integer(statusesJson.get("KILLED")));
@@ -189,7 +188,7 @@ class MetricsAppenderTest {
         Map<MutantStatus, Integer> statuses = new LinkedHashMap<>();
         statuses.put(MutantStatus.SURVIVED, 1);
         MetricsAppender.append(file,
-                event("2026-12-10T14:03:22Z", null, 100L, 0.0, 0.0, statuses), null);
+                event("2026-12-10T14:03:22Z", null, 100L, 0.0, statuses), null);
 
         Map<String, Object> line = parse(lines(file).get(0));
         assertEquals(null, line.get("commit"), "commit is JSON null when git is unavailable");

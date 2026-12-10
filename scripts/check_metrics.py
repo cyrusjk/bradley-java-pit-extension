@@ -1,10 +1,6 @@
 #!/usr/bin/env python3
-"""End-to-end proof for P6.6: a run named with a metrics path appends one JSON line carrying the
-run's real score, status counts and mutant total; a second run appends a second line; a run with no
-metrics path writes nothing.
-
-Uses the @Stake fixture so the run also exercises O7 (a CRITICAL finding fails the run AFTER the
-metrics line is written — the counts seen so far are still recorded).
+"""End-to-end proof for P6.6: the mutation series (one line per run) and the coverage series (one
+line per covered class) are independent, append-only, and carry the run's real data.
 
   check_metrics.py <fixture>
 """
@@ -23,7 +19,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import corpus
 
 
-def run_pit(fixture, classes, tests, cp, work, metrics_path):
+def run_pit(fixture, classes, tests, cp, work, metrics_path=None, coverage_path=None):
     """Runs PIT once with the bradley listener; returns the subprocess (exit code is ignored)."""
     jars = corpus.runtime_jars()
     report = work / "report"
@@ -34,8 +30,13 @@ def run_pit(fixture, classes, tests, cp, work, metrics_path):
            "--targetTests", f"{corpus.package_of(fixture)}.*Test",
            "--sourceDirs", str(fixture / "src/main/java"),
            "--outputFormats", "bradley", "--timestampedReports", "false"]
+    params = []
     if metrics_path is not None:
-        cmd += ["--features", f"+bradley(metricsPath[{metrics_path}])"]
+        params.append(f"metricsPath[{metrics_path}]")
+    if coverage_path is not None:
+        params.append(f"coveragePath[{coverage_path}]")
+    if params:
+        cmd += ["--features", "+bradley(" + ",".join(params) + ")"]
     chosen = corpus.mutators(fixture)
     if chosen:
         cmd += ["--mutators", chosen]
@@ -62,7 +63,7 @@ def main(argv):
         metrics = work / "metrics.jsonl"
 
         # Run 1: the @Stake fixture fails (CRITICAL) but must still append its metrics line first.
-        run_pit(fixture, classes, tests, cp, work, str(metrics))
+        run_pit(fixture, classes, tests, cp, work, metrics_path=str(metrics))
         got = lines(metrics)
         if len(got) != 1:
             print(f"check_metrics: expected one line after the first run, got {len(got)}")
@@ -81,24 +82,43 @@ def main(argv):
         if not isinstance(line.get("commit"), str) or not line.get("commit"):
             print(f"check_metrics: commit should be the project's HEAD (a non-empty hash), got {line.get('commit')}")
             return 1
-        if not (0.0 <= line.get("coverage", -1) <= 1.0):
-            print(f"check_metrics: coverage should be in [0,1], got {line.get('coverage')}")
+        if "coverage" in line:
+            print("check_metrics: the mutation line must NOT carry a coverage field (it is its own series)")
             return 1
 
         # Run 2: append-only — a second run adds a second line (O1).
-        run_pit(fixture, classes, tests, cp, work, str(metrics))
+        run_pit(fixture, classes, tests, cp, work, metrics_path=str(metrics))
         if len(lines(metrics)) != 2:
             print(f"check_metrics: expected two lines after two runs, got {len(lines(metrics))}")
             return 1
 
-        # O6: no metrics path named -> nothing written anywhere.
+        # Coverage series: a run named with a coverage path appends one line per covered class (O8).
+        coverage = work / "coverage.jsonl"
+        run_pit(fixture, classes, tests, cp, work, coverage_path=str(coverage))
+        cov = lines(coverage)
+        if not cov:
+            print("check_metrics: expected at least one coverage line, got none")
+            return 1
+        for cl in cov:
+            obj = json.loads(cl)
+            if not isinstance(obj.get("className"), str) or not obj.get("className"):
+                print(f"check_metrics: coverage line missing className: {cl}")
+                return 1
+            covered, total = obj.get("coveredLines"), obj.get("totalLines")
+            if not (isinstance(covered, int) and isinstance(total, int)
+                    and covered >= 0 and total > 0 and covered <= total):
+                print(f"check_metrics: bad coverage counts {covered}/{total} in {cl}")
+                return 1
+
+        # O6/O11: no path named -> nothing written anywhere.
         untouched = work / "should-not-exist.jsonl"
-        run_pit(fixture, classes, tests, cp, work, None)
+        run_pit(fixture, classes, tests, cp, work)
         if untouched.exists():
             print("check_metrics: a run with no metrics path created a metrics file")
             return 1
 
-    print("check_metrics: score/statuses/commit written from a real run; append and no-path hold")
+    print("check_metrics: mutation series (score/statuses/commit) and coverage series (per-class "
+          "lines) both written from a real run; append and no-path hold")
     return 0
 
 

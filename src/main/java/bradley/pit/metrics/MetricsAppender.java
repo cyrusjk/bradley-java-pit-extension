@@ -11,33 +11,25 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 /**
  * Appends one {@link MetricsEvent} as a single JSON line to an append-only file, then prunes it to
- * the retention window (contract P6.6). {@code retention} is {@code "N"} (keep the last N events),
- * {@code "Nd"} (keep events from the last N days), or {@code null}/empty (unbounded). Any other
- * value is treated as unbounded.
+ * the retention window (contract P6.6, mutation series). {@code retention} is {@code "N"} (keep the
+ * last N events), {@code "Nd"} (keep events from the last N days), or {@code null}/empty
+ * (unbounded). Any other value is treated as unbounded.
  */
 public final class MetricsAppender {
 
-    private MetricsAppender() {}
+    private MetricsAppender() {
+    }
 
     public static void append(Path file, MetricsEvent event, String retention) throws IOException {
         Files.writeString(file, serialize(event) + "\n", StandardCharsets.UTF_8,
                 StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-        if (retention == null || retention.isEmpty()) {
-            return;
-        }
-        if (retention.matches("\\d+")) {
-            pruneCount(file, Integer.parseInt(retention));
-        } else if (retention.matches("\\d+d")) {
-            pruneDays(file, Integer.parseInt(retention.substring(0, retention.length() - 1)));
-        }
+        SeriesPruner.applyRetention(file, retention);
     }
 
     private static String serialize(MetricsEvent event) {
@@ -46,7 +38,6 @@ public final class MetricsAppender {
                 + ",\"durationMs\":" + event.durationMs()
                 + ",\"mutantTotal\":" + event.mutantTotal()
                 + ",\"score\":" + event.score()
-                + ",\"coverage\":" + event.coverage()
                 + ",\"statuses\":" + statusesJson(event.statuses())
                 + "}";
     }
@@ -61,36 +52,5 @@ public final class MetricsAppender {
             }
         }
         return "{" + String.join(",", parts) + "}";
-    }
-
-    private static void pruneCount(Path file, int n) throws IOException {
-        List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
-        if (lines.size() <= n) {
-            return;
-        }
-        rewrite(file, lines.subList(lines.size() - n, lines.size()));
-    }
-
-    private static void pruneDays(Path file, int n) throws IOException {
-        Instant cutoff = Instant.now().minus(n, ChronoUnit.DAYS);
-        List<String> kept = new ArrayList<>();
-        for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
-            @SuppressWarnings("unchecked")
-            Map<String, Object> obj = (Map<String, Object>) Json.parse(line);
-            String timestamp = (String) obj.get("timestamp");
-            if (!Instant.parse(timestamp).isBefore(cutoff)) {
-                kept.add(line);
-            }
-        }
-        rewrite(file, kept);
-    }
-
-    /** Replaces the file with the given lines, each terminated by a newline (safe to append after). */
-    private static void rewrite(Path file, List<String> lines) throws IOException {
-        if (lines.isEmpty()) {
-            Files.writeString(file, "", StandardCharsets.UTF_8);
-            return;
-        }
-        Files.writeString(file, String.join("\n", lines) + "\n", StandardCharsets.UTF_8);
     }
 }

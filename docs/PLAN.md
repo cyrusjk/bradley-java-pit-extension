@@ -554,7 +554,7 @@ Phase 6 (incremental analysis) is unblocked.
 | P6.3 | Test fingerprints and `run_tests[false]`-equivalent mode |
 | P6.4 | Stability: identical keys across two JDK versions on identical sources |
 | P6.5 | Reuse with statistical self-verification: sample ~1% of reused results and re-run them; fail the build when the mismatch rate exceeds a threshold (moved from P4) |
-| P6.6 | *(optional CI/CD add-on)* Long-term metrics event series — one JSON line per run (mutation score, coverage %, per-status counts, mutant total, duration, timestamp, commit sha when git is present), append-only, retention configurable as N events or T days. The aggregate record that survives the reuse cache's N=1 prune. |
+| P6.6 | *(optional CI/CD add-on)* Long-term metrics event series — two independent append-only series: one JSON line per run (mutation score, per-status counts, mutant total, duration, timestamp, commit sha when git is present), and one per-class line per run (line coverage), each with its own retention (N events or T days). The aggregate record that survives the reuse cache's N=1 prune. |
 
 **DoD:** two runs on unchanged code reuse everything and take seconds; a change in a transitive
 dependency re-analyses the dependent; keys are identical across two JDK versions (the test the
@@ -572,10 +572,12 @@ is proven — we upstream a working interface, not a proposal.
 - **P6.1–P6.5** (incremental reuse) landed earlier: `History` fork, dependency-closure
   invalidation (`ClosureHash`), test fingerprints, cross-JDK key stability, and statistical
   self-verification (`verifyRate`) — proven by `:checkReuse` and `:checkCrossJdk`.
-- **P6.6** (long-term metrics event series) shipped this session: one append-only JSONL line per run
-  (mutation score, line coverage, per-status counts, mutant total, duration, timestamp, commit sha),
-  retention by count or age, wired through a `metricsPath`/`metricsRetention` feature on the bradley
-  listener and proven end-to-end by `:checkMetrics`. Contract `P6.6.md` is `approved`.
+- **P6.6** (long-term metrics event series) shipped this session: two independent append-only JSONL
+  series — a mutation line per run (score, per-status counts, mutant total, duration, timestamp,
+  commit sha) and a coverage line per covered class (covered/total line counts) — each with its own
+  retention, wired through `metricsPath`/`metricsRetention` and `coveragePath`/`coverageRetention`
+  features on the bradley listener and proven end-to-end by `:checkMetrics`. Contract `P6.6.md` is
+  `approved`.
 - The upstream follow-up above remains open (deliberately — it is post-P6, not part of it).
 
 ### Phase 7 — Execution economy (3–6 S, conditional)
