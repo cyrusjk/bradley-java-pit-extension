@@ -4,6 +4,7 @@
  */
 package bradley.pit.baseline;
 
+import bradley.annotations.StakeLevel;
 import bradley.pit.history.Json;
 import bradley.pit.history.MutantResult;
 import bradley.pit.history.MutantStatus;
@@ -102,7 +103,20 @@ public final class Baseline {
         Object killingTest = entry.get("t");
         return MutantResult.of(
                 MutantStatus.valueOf((String) status),
-                killingTest == null ? null : (String) killingTest);
+                killingTest == null ? null : (String) killingTest,
+                levelOf(entry));
+    }
+
+    /** The {@code l} field, defaulting to NORMAL for pre-level baselines. */
+    private static StakeLevel levelOf(Map<String, Object> entry) {
+        Object level = entry.get("l");
+        if (level == null) {
+            return StakeLevel.NORMAL;
+        }
+        if (!(level instanceof String)) {
+            throw new IllegalArgumentException("mutant entry must carry a string l field; got " + entry);
+        }
+        return StakeLevel.valueOf((String) level);
     }
 
     public void write(Path path) throws IOException {
@@ -134,6 +148,7 @@ public final class Baseline {
                     .append(",\"s\":").append(Json.quote(result.status().name()))
                     .append(",\"t\":")
                     .append(killingTest == null ? "null" : Json.quote(killingTest))
+                    .append(",\"l\":").append(Json.quote(result.level().name()))
                     .append("}\n");
         }
         List<String> classNames = new ArrayList<>(fingerprints.keySet());

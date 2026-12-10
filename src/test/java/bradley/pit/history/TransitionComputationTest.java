@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import bradley.annotations.StakeLevel;
 import bradley.pit.identity.MutantAddress;
 import bradley.pit.identity.MutantKey;
 import java.util.HashMap;
@@ -230,5 +231,26 @@ class TransitionComputationTest {
         assertEquals(1, delta.transitions().size(), "exactly one transition");
         assertEquals(MutantStatus.TIMED_OUT, delta.transitions().get(0).to());
         assertNull(delta.transitions().get(0).killingTest(), "no killing test for a non-KILLED to");
+    }
+
+    @Test
+    void levelOnlyChangeIsATransitionNotSilentlyDropped() {
+        // spec: P7.1#O8 — a mutant whose status is unchanged but whose level changed (a covering
+        // test gained @Stake(IGNORABLE)) is still a transition, so a reconstructed snapshot excludes
+        // it from the score exactly as the live run did.
+        Map<MutantKey, MutantResult> previous =
+                Map.of(key("10"), MutantResult.of(MutantStatus.SURVIVED, null, StakeLevel.NORMAL));
+        Map<MutantKey, MutantResult> current =
+                Map.of(key("10"), MutantResult.of(MutantStatus.SURVIVED, null, StakeLevel.IGNORABLE));
+
+        RunDelta delta =
+                TransitionComputation.compute(
+                        CONFIG_A, CONFIG_A, previous, current, addresses("10"));
+
+        assertEquals(1, delta.transitions().size(), "the level change is one transition");
+        Transition t = delta.transitions().get(0);
+        assertEquals(MutantStatus.SURVIVED, t.from());
+        assertEquals(MutantStatus.SURVIVED, t.to());
+        assertEquals(StakeLevel.IGNORABLE, t.level(), "the new level is carried");
     }
 }

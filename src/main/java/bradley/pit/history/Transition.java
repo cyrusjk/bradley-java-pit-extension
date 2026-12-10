@@ -4,13 +4,16 @@
  */
 package bradley.pit.history;
 
+import bradley.annotations.StakeLevel;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /**
- * One status transition for one mutant: its status changed from {@code from} to {@code to}, or
- * (both {@link MutantStatus#KILLED}) its killing test changed. {@code killingTest} is the current
- * test, and is absent when {@code to} is not {@link MutantStatus#KILLED}.
+ * One status transition for one mutant: its status changed from {@code from} to {@code to}, its
+ * level changed (so {@code from} may equal {@code to}), or (both {@link MutantStatus#KILLED}) its
+ * killing test changed. {@code killingTest} is the current test, and is absent when {@code to} is
+ * not {@link MutantStatus#KILLED}. {@code level} is the significance level of the {@code to} state
+ * (contract P7.1), persisted so a reconstructed snapshot excludes IGNORABLE findings from its score.
  */
 public final class Transition {
 
@@ -18,18 +21,27 @@ public final class Transition {
     private final MutantStatus to;
     private final MutantRef mutant;
     private final @Nullable String killingTest;
+    private final StakeLevel level;
 
     private Transition(
-            MutantStatus from, MutantStatus to, MutantRef mutant, @Nullable String killingTest) {
+            MutantStatus from, MutantStatus to, MutantRef mutant, @Nullable String killingTest,
+            StakeLevel level) {
         this.from = from;
         this.to = to;
         this.mutant = mutant;
         this.killingTest = killingTest;
+        this.level = Objects.requireNonNull(level, "level");
     }
 
     public static Transition of(
             MutantStatus from, MutantStatus to, MutantRef mutant, @Nullable String killingTest) {
-        return new Transition(from, to, mutant, killingTest);
+        return new Transition(from, to, mutant, killingTest, StakeLevel.NORMAL);
+    }
+
+    public static Transition of(
+            MutantStatus from, MutantStatus to, MutantRef mutant, @Nullable String killingTest,
+            StakeLevel level) {
+        return new Transition(from, to, mutant, killingTest, level);
     }
 
     public MutantStatus from() {
@@ -48,6 +60,10 @@ public final class Transition {
         return killingTest;
     }
 
+    public StakeLevel level() {
+        return level;
+    }
+
     @Override
     public boolean equals(Object other) {
         if (this == other) {
@@ -59,13 +75,14 @@ public final class Transition {
         Transition that = (Transition) other;
         return from == that.from
                 && to == that.to
+                && level == that.level
                 && mutant.equals(that.mutant)
                 && Objects.equals(killingTest, that.killingTest);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(from, to, mutant, killingTest);
+        return Objects.hash(from, to, mutant, killingTest, level);
     }
 
     @Override

@@ -111,6 +111,8 @@ public final class DeltaLog {
                 + refJson(transition.mutant())
                 + ",\"test\":"
                 + test
+                + ",\"l\":"
+                + Json.quote(transition.level().name())
                 + "}";
     }
 
@@ -129,6 +131,8 @@ public final class DeltaLog {
                     .append(Json.quote(mutant.result().status().name()))
                     .append(",\"test\":")
                     .append(test)
+                    .append(",\"l\":")
+                    .append(Json.quote(mutant.result().level().name()))
                     .append('}');
         }
         return sb.append("]}").toString();

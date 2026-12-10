@@ -14,13 +14,16 @@ import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Shared JSONL retention pruning for the mutation and coverage series (contract P6.6). A retention
- * value of {@code "N"} keeps the last N lines, {@code "Nd"} keeps lines within the last N days, and
- * anything else (null, empty, unparseable) leaves the file unbounded.
+ * value of {@code "N"} keeps the last N runs (a run being one line in the mutation series, or a
+ * group of lines sharing a timestamp in the coverage series), {@code "Nd"} keeps lines within the
+ * last N days, and anything else (null, empty, unparseable) leaves the file unbounded.
  */
 final class SeriesPruner {
 
@@ -32,7 +35,7 @@ final class SeriesPruner {
             return;
         }
         if (retention.matches("\\d+")) {
-            pruneCount(file, parseCount(retention));
+            pruneRuns(file, parseCount(retention));
         } else if (retention.matches("\\d+d")) {
             pruneDays(file, parseCount(retention.substring(0, retention.length() - 1)));
         }
@@ -47,15 +50,51 @@ final class SeriesPruner {
         }
     }
 
-    private static void pruneCount(Path file, int n) throws IOException {
+    /**
+     * Keeps the last {@code n} runs. A run is a maximal group of consecutive lines sharing one
+     * {@code timestamp}: the mutation series emits one line per run (so a run is one line), while
+     * the coverage series emits one line per covered class and all of a run's lines share the run's
+     * single timestamp (so a run is several lines). Lines are appended run-by-run, so a run's lines
+     * are contiguous and the last {@code n} runs are the tail groups.
+     */
+    private static void pruneRuns(Path file, int n) throws IOException {
         if (n < 0) {
             return; // over int range: effectively unbounded, never a crash
         }
         List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
-        if (lines.size() <= n) {
+        if (lines.isEmpty()) {
             return;
         }
-        rewrite(file, lines.subList(lines.size() - n, lines.size()));
+        int keepFrom = lines.size();
+        Set<String> runs = new LinkedHashSet<>();
+        for (int i = lines.size() - 1; i >= 0; i--) {
+            String timestamp = timestampOf(lines.get(i));
+            runs.add(timestamp == null ? "?" + i : timestamp); // unparseable line is its own run
+            if (runs.size() > n) {
+                keepFrom = i + 1;
+                break;
+            }
+        }
+        if (keepFrom < lines.size()) {
+            rewrite(file, lines.subList(keepFrom, lines.size()));
+        }
+    }
+
+    /** The {@code timestamp} field of a series line, or {@code null} when the line is not a parseable
+     * JSON object with a string timestamp. */
+    private static String timestampOf(String line) {
+        try {
+            Object parsed = Json.parse(line);
+            if (parsed instanceof Map) {
+                Object timestamp = ((Map<?, ?>) parsed).get("timestamp");
+                if (timestamp instanceof String) {
+                    return (String) timestamp;
+                }
+            }
+            return null;
+        } catch (IllegalArgumentException malformed) {
+            return null; // treated as its own run by the caller
+        }
     }
 
     private static void pruneDays(Path file, int n) throws IOException {
@@ -94,7 +133,8 @@ final class SeriesPruner {
         if (dir == null) {
             dir = Path.of(".").toAbsolutePath();
         }
-        Path temp = Files.createTempFile(dir, file.getFileName().toString(), ".tmp");
+        Path fileName = file.getFileName();
+        Path temp = Files.createTempFile(dir, fileName == null ? "series" : fileName.toString(), ".tmp");
         try {
             Files.writeString(temp, lines.isEmpty() ? "" : String.join("\n", lines) + "\n",
                     StandardCharsets.UTF_8);

@@ -57,8 +57,8 @@ public final class ResultCollector implements MutationResultListener {
             MutantKey key = keyer.apply(details);
             MutantStatus status = statusOf(result.getStatus());
             String killingTest = result.getKillingTest().orElse(null);
-            results.put(key, MutantResult.of(status, killingTest));
             Stake stake = stakeOf(result, status, key);
+            results.put(key, MutantResult.of(status, killingTest, stake.level()));
             findings.add(MutationFinding.of(
                     key, details.getFilename(), details.getLineNumber(), status, details.getDescription(), stake));
         }

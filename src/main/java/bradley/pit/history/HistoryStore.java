@@ -4,6 +4,7 @@
  */
 package bradley.pit.history;
 
+import bradley.annotations.StakeLevel;
 import bradley.pit.identity.MutantAddress;
 import bradley.pit.identity.MutantKey;
 import java.io.BufferedReader;
@@ -145,7 +146,8 @@ public final class HistoryStore {
                 MutantStatus.valueOf(str(obj, "from")),
                 MutantStatus.valueOf(str(obj, "to")),
                 parseRef(mapField(obj, "m")),
-                nullableString(obj.get("test")));
+                nullableString(obj.get("test")),
+                level(obj));
     }
 
     private static List<IntroducedMutant> parseNew(Map<String, Object> obj) {
@@ -158,9 +160,22 @@ public final class HistoryStore {
                             parseRef(mapField(entry, "m")),
                             MutantResult.of(
                                     MutantStatus.valueOf(str(entry, "status")),
-                                    nullableString(entry.get("test")))));
+                                    nullableString(entry.get("test")),
+                                    level(entry))));
         }
         return newMutants;
+    }
+
+    /** The {@code l} field, defaulting to NORMAL for pre-level logs so old deltas still load. */
+    private static StakeLevel level(Map<String, Object> obj) {
+        Object value = obj.get("l");
+        if (value == null) {
+            return StakeLevel.NORMAL;
+        }
+        if (!(value instanceof String)) {
+            throw new IllegalArgumentException(missing("l", "a string"));
+        }
+        return StakeLevel.valueOf((String) value);
     }
 
     private static List<MutantKey> parseRemoved(Map<String, Object> obj) {

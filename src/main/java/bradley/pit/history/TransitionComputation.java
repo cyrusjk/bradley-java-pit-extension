@@ -42,18 +42,18 @@ public final class TransitionComputation {
             MutantResult prev = previous.get(key);
             if (prev == null) {
                 newMutants.add(IntroducedMutant.of(ref(key, addresses), curr));
-            } else if (prev.status() != curr.status()) {
+            } else if (prev.status() != curr.status()
+                    || prev.level() != curr.level()
+                    || (curr.status() == MutantStatus.KILLED
+                            && !Objects.equals(prev.killingTest(), curr.killingTest()))) {
+                // A level change alone (same status, different @Stake) is a transition too: the
+                // reconstructed snapshot must exclude IGNORABLE findings exactly as the live run did.
                 transitions.add(
                         Transition.of(
-                                prev.status(), curr.status(), ref(key, addresses), curr.killingTest()));
-            } else if (curr.status() == MutantStatus.KILLED
-                    && !Objects.equals(prev.killingTest(), curr.killingTest())) {
-                transitions.add(
-                        Transition.of(
-                                MutantStatus.KILLED, MutantStatus.KILLED, ref(key, addresses),
-                                curr.killingTest()));
+                                prev.status(), curr.status(), ref(key, addresses),
+                                curr.killingTest(), curr.level()));
             }
-            // else: unchanged status (and unchanged killing test) — no transition.
+            // else: unchanged status, level and killing test — no transition.
         }
         for (Map.Entry<MutantKey, MutantResult> entry : previous.entrySet()) {
             if (!current.containsKey(entry.getKey())) {

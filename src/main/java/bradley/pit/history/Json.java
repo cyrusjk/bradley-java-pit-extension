@@ -44,8 +44,10 @@ public final class Json {
     public static String quote(String value) {
         StringBuilder sb = new StringBuilder(value.length() + 2);
         sb.append('"');
-        for (int i = 0; i < value.length(); i++) {
+        int i = 0;
+        while (i < value.length()) {
             char c = value.charAt(i);
+            int advance = 1;
             switch (c) {
                 case '"':
                     sb.append("\\\"");
@@ -67,18 +69,18 @@ public final class Json {
                     // surrogate pair (high+low) is one code point and passes through verbatim.
                     if (c < 0x20 || (c >= 0x7f && c <= 0x9f)) {
                         escape(sb, c);
-                    } else if (Character.isHighSurrogate(c)) {
-                        if (i + 1 < value.length() && Character.isLowSurrogate(value.charAt(i + 1))) {
-                            sb.append(c).append(value.charAt(++i));
-                        } else {
-                            escape(sb, c);
-                        }
-                    } else if (Character.isLowSurrogate(c)) {
+                    } else if (Character.isHighSurrogate(c)
+                            && i + 1 < value.length()
+                            && Character.isLowSurrogate(value.charAt(i + 1))) {
+                        sb.append(c).append(value.charAt(i + 1));
+                        advance = 2;
+                    } else if (Character.isHighSurrogate(c) || Character.isLowSurrogate(c)) {
                         escape(sb, c);
                     } else {
                         sb.append(c);
                     }
             }
+            i += advance;
         }
         sb.append('"');
         return sb.toString();

@@ -4,14 +4,15 @@
  */
 package bradley.pit.history;
 
+import bradley.annotations.StakeLevel;
 import bradley.pit.identity.MutantKey;
 import java.util.Map;
 
 /**
  * The reconstructed state of one run: its header, the full mutant→result map at that run, and the
  * mutation score derived from it. {@code score} is {@code KILLED / (KILLED + SURVIVED)}; the
- * "broken" statuses ({@code TIMED_OUT}, {@code MEMORY_ERROR}, {@code NON_VIABLE}, {@code RUN_ERROR})
- * and {@code NO_COVERAGE} are excluded from both counts.
+ * "broken" statuses ({@code TIMED_OUT}, {@code MEMORY_ERROR}, {@code NON_VIABLE}, {@code RUN_ERROR}),
+ * {@code NO_COVERAGE}, and IGNORABLE findings (P7.1 O8) are excluded from both counts.
  */
 public final class RunSnapshot {
 
@@ -35,6 +36,10 @@ public final class RunSnapshot {
         int killed = 0;
         int survived = 0;
         for (MutantResult result : results.values()) {
+            // IGNORABLE findings are excluded from the main stats (P7.1 O8), matching the live run.
+            if (result.level() == StakeLevel.IGNORABLE) {
+                continue;
+            }
             if (result.status() == MutantStatus.KILLED) {
                 killed++;
             } else if (result.status() == MutantStatus.SURVIVED) {

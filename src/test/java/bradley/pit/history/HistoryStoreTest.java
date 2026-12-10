@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import bradley.annotations.StakeLevel;
 import bradley.pit.identity.MutantAddress;
 import bradley.pit.identity.MutantKey;
 import java.io.StringReader;
@@ -49,6 +50,11 @@ class HistoryStoreTest {
 
     private static IntroducedMutant nm(String signature, MutantStatus status, String killingTest) {
         return IntroducedMutant.of(ref(signature), MutantResult.of(status, killingTest));
+    }
+
+    private static IntroducedMutant nm(String signature, MutantStatus status, String killingTest,
+            StakeLevel level) {
+        return IntroducedMutant.of(ref(signature), MutantResult.of(status, killingTest, level));
     }
 
     private static RunHeader header(String runId, String commit, String base) {
@@ -138,6 +144,22 @@ class HistoryStoreTest {
         RunSnapshot snapshot = HistoryStore.load(log).snapshot(1);
 
         assertEquals(0.5, snapshot.score(), 0.0, "one KILLED of two scorable mutants");
+    }
+
+    @Test
+    void scoreExcludesIgnorableFindings() {
+        // spec: P7.1#O8, P4.3#RunSnapshot.score — an IGNORABLE finding is excluded from the main
+        // score, so one KILLED and one IGNORABLE survivor score 1.0, not 0.5. The level survives the
+        // delta log and is read back into the reconstructed result.
+        Path log = tempDir.resolve("ignorable.jsonl");
+        DeltaLog.append(log, header("run-1", "c1", "c0"), List.of(),
+                List.of(
+                        nm("1", MutantStatus.KILLED, "T", StakeLevel.NORMAL),
+                        nm("2", MutantStatus.SURVIVED, null, StakeLevel.IGNORABLE)));
+
+        RunSnapshot snapshot = HistoryStore.load(log).snapshot(0);
+
+        assertEquals(1.0, snapshot.score(), 0.0, "the IGNORABLE survivor is excluded, so 1/1 scored");
     }
 
     @Test

@@ -85,7 +85,6 @@ than silently reuse", but `addDependencyJar` throws `IllegalStateException` — 
 - `SeriesPruner.rewrite` is non-atomic (truncate-then-write) — a data-loss window on the artifact.
 - `MetricsEvent.mutantTotal` sums into `int` (overflow >2.1B).
 - `Json.parse` reads int but `durationMs` is written long (int/long asymmetry).
-- `CommitDetector` resolves git HEAD against JVM CWD, not the project dir.
 - `coverageRetention` prunes per-line not per-run (inconsistent unit vs the mutation series).
 - `StakeResolver.resolve` strict `>` means tied-max `text()` is discovery-order dependent.
 - `Baseline.parse` silently drops unknown shapes (vs `HistoryStore.parse` throwing).
@@ -98,3 +97,7 @@ than silently reuse", but `addDependencyJar` throws `IllegalStateException` — 
 
 - `deltaSignature` is positional instruction index, not semantic delta — an acknowledged, deferred
   shortcut (P5.6 non-goals), not a bug.
+- `CommitDetector` resolving git HEAD against JVM CWD, not the project dir — false positive: for a
+  build-tool run (Gradle/Maven) the JVM CWD *is* the project root, and `git rev-parse HEAD` already
+  resolves the repo from any subdirectory. Anchoring at the report dir instead is actively wrong (the
+  corpus harness scopes it under `/tmp`).
