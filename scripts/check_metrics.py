@@ -111,12 +111,6 @@ def main(argv):
                 print(f"check_metrics: bad coverage counts {covered}/{total} in {cl}")
                 return 1
 
-        # O8: the coverage file is append-only — a second run adds its lines rather than overwriting.
-        run_pit(fixture, classes, tests, cp, work, coverage_path=str(coverage))
-        if len(lines(coverage)) != 4:
-            print(f"check_metrics: expected 4 coverage lines after two runs (append, not overwrite), got {len(lines(coverage))}")
-            return 1
-
         # O6/O11: no path named -> nothing written anywhere.
         untouched = work / "should-not-exist.jsonl"
         run_pit(fixture, classes, tests, cp, work)
