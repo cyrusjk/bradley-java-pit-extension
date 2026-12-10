@@ -80,10 +80,34 @@ class StakeResolverTest {
     @Test
     void mutatorScopeLimitsTheLevel() {
         // spec: P7.1#O5 — @Stake(CRITICAL, mutators={SWAP_PARAMS}) inflates only the SWAP_PARAMS
-        // finding; a FIELD_WRITES mutant killed by the same scoped test stays NORMAL.
+        // finding; a FIELD_WRITES mutant killed by the same scoped test stays NORMAL. The operator
+        // arrives as the fully-qualified id ("bradley.SWAP_PARAMS"), so the bare name in the
+        // annotation must still match.
         List<Stake> scoped = List.of(Stake.of(StakeLevel.CRITICAL, Set.of("SWAP_PARAMS"), ""));
-        assertEquals(StakeLevel.CRITICAL, StakeResolver.resolve(scoped, "SWAP_PARAMS").level());
-        assertEquals(StakeLevel.NORMAL, StakeResolver.resolve(scoped, "FIELD_WRITES").level());
+        assertEquals(StakeLevel.CRITICAL, StakeResolver.resolve(scoped, "bradley.SWAP_PARAMS").level());
+        assertEquals(StakeLevel.NORMAL, StakeResolver.resolve(scoped, "bradley.FIELD_WRITES").level());
+        // A fully-qualified name in the annotation matches too.
+        List<Stake> qualified = List.of(Stake.of(StakeLevel.CRITICAL, Set.of("bradley.SWAP_PARAMS"), ""));
+        assertEquals(StakeLevel.CRITICAL, StakeResolver.resolve(qualified, "bradley.SWAP_PARAMS").level());
+    }
+
+    @Test
+    void readResolvesOverloadedMethodsByDescriptor() {
+        // spec: P7.1#O9 — an overloaded test-method name (m() vs m(int)) is resolved by parameter
+        // descriptor, not treated as an ambiguous name that aborts the whole report.
+        byte[] bytes = classWithOverloadedMethods();
+        assertEquals(StakeLevel.CRITICAL, StakeResolver.read(bytes, "m", "()").level());
+        assertEquals(StakeLevel.IGNORABLE, StakeResolver.read(bytes, "m", "(I)").level());
+    }
+
+    @Test
+    void ofTestResolvesOverloadedMethodFromTheIdentifier() {
+        // spec: P7.1#O9 — the [method:name(params)] segment carries the parameter types, so an
+        // overloaded name resolves to the correct method's stake through the identifier.
+        byte[] bytes = classWithOverloadedMethods();
+        String id = "com.example.O.[engine:junit-jupiter]/[class:com.example.O]/[method:m(int)]";
+        Stake stake = StakeResolver.ofTest(id, name -> "com.example.O".equals(name) ? bytes : null);
+        assertEquals(StakeLevel.IGNORABLE, stake.level());
     }
 
     // --- read() --------------------------------------------------------------
@@ -201,6 +225,34 @@ class StakeResolverTest {
         n.visitInsn(Opcodes.RETURN);
         n.visitMaxs(0, 0);
         n.visitEnd();
+
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** Builds {@code com/example/O} with two overloads of {@code m}: {@code m()} {@code @Stake(CRITICAL)}
+     * and {@code m(int)} {@code @Stake(IGNORABLE)}. */
+    private static byte[] classWithOverloadedMethods() {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "com/example/O", null, "java/lang/Object", null);
+
+        MethodVisitor noArg = cw.visitMethod(Opcodes.ACC_PUBLIC, "m", "()V", null, null);
+        AnnotationVisitor noArgStake = noArg.visitAnnotation("Lbradley/annotations/Stake;", false);
+        noArgStake.visitEnum("level", "Lbradley/annotations/StakeLevel;", "CRITICAL");
+        noArgStake.visitEnd();
+        noArg.visitCode();
+        noArg.visitInsn(Opcodes.RETURN);
+        noArg.visitMaxs(0, 0);
+        noArg.visitEnd();
+
+        MethodVisitor intArg = cw.visitMethod(Opcodes.ACC_PUBLIC, "m", "(I)V", null, null);
+        AnnotationVisitor intArgStake = intArg.visitAnnotation("Lbradley/annotations/Stake;", false);
+        intArgStake.visitEnum("level", "Lbradley/annotations/StakeLevel;", "IGNORABLE");
+        intArgStake.visitEnd();
+        intArg.visitCode();
+        intArg.visitInsn(Opcodes.RETURN);
+        intArg.visitMaxs(0, 0);
+        intArg.visitEnd();
 
         cw.visitEnd();
         return cw.toByteArray();
