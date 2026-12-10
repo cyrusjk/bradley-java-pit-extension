@@ -29,9 +29,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.pitest.classinfo.ClassName;
+import org.pitest.coverage.ClassLine;
 import org.pitest.coverage.ClassLines;
 import org.pitest.mutationtest.ClassMutationResults;
 import org.pitest.mutationtest.ListenerArguments;
@@ -145,12 +147,16 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
         String timestamp = Instant.now().toString();
         try {
             for (ClassName cls : args.data().getMutationClassPaths().code()) {
+                Set<ClassLine> covered = args.getCoverage().getCoveredLines(cls);
+                if (covered.isEmpty()) {
+                    continue;
+                }
                 ClassLines lines = args.getCoverage().getCodeLinesForClass(cls);
                 if (lines == null) {
                     continue;
                 }
                 CoverageEvent event = CoverageEvent.of(timestamp, commit, cls.asJavaName(),
-                        args.getCoverage().getCoveredLines(cls).size(),
+                        covered.size(),
                         lines.getNumberOfCodeLines());
                 CoverageAppender.append(Path.of(coveragePath), event, coverageRetention);
             }
