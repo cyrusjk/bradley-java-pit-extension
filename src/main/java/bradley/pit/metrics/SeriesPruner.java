@@ -30,13 +30,25 @@ final class SeriesPruner {
             return;
         }
         if (retention.matches("\\d+")) {
-            pruneCount(file, Integer.parseInt(retention));
+            pruneCount(file, parseCount(retention));
         } else if (retention.matches("\\d+d")) {
-            pruneDays(file, Integer.parseInt(retention.substring(0, retention.length() - 1)));
+            pruneDays(file, parseCount(retention.substring(0, retention.length() - 1)));
+        }
+    }
+
+    /** The numeric part of a retention value, or {@code -1} when it overflows an {@code int}. */
+    private static int parseCount(String digits) {
+        try {
+            return Integer.parseInt(digits);
+        } catch (NumberFormatException overRange) {
+            return -1;
         }
     }
 
     private static void pruneCount(Path file, int n) throws IOException {
+        if (n < 0) {
+            return; // over int range: effectively unbounded, never a crash
+        }
         List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
         if (lines.size() <= n) {
             return;
@@ -45,17 +57,29 @@ final class SeriesPruner {
     }
 
     private static void pruneDays(Path file, int n) throws IOException {
+        if (n < 0) {
+            return; // over int range: effectively unbounded, never a crash
+        }
         Instant cutoff = Instant.now().minus(n, ChronoUnit.DAYS);
         List<String> kept = new ArrayList<>();
         for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
-            @SuppressWarnings("unchecked")
-            Map<String, Object> obj = (Map<String, Object>) Json.parse(line);
-            String timestamp = (String) obj.get("timestamp");
-            if (!Instant.parse(timestamp).isBefore(cutoff)) {
+            if (isRecent(line, cutoff)) {
                 kept.add(line);
             }
         }
         rewrite(file, kept);
+    }
+
+    /** True when {@code line} parses to a recent timestamp. A malformed line is dropped, never a crash. */
+    private static boolean isRecent(String line, Instant cutoff) {
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> obj = (Map<String, Object>) Json.parse(line);
+            String timestamp = (String) obj.get("timestamp");
+            return !Instant.parse(timestamp).isBefore(cutoff);
+        } catch (RuntimeException malformed) {
+            return false;
+        }
     }
 
     /** Replaces the file with the given lines, each terminated by a newline (safe to append after). */

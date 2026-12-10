@@ -148,6 +148,20 @@ class MetricsAppenderTest {
         assertEquals(now, parse(lines.get(0)).get("timestamp"));
     }
 
+    @Test
+    void dayRetentionDropsAMalformedLineInsteadOfCrashing() throws IOException {
+        // spec: P6.6 — failure behaviour: a malformed pre-existing line is dropped during a
+        // day-prune, never a crash that wedges the series.
+        Path file = tempDir.resolve("metrics.jsonl");
+        Files.writeString(file, "not valid json\n");
+        String now = Instant.now().toString();
+        MetricsAppender.append(file, event(now, "fresh", 1, 1), "1d");
+
+        List<String> lines = lines(file);
+        assertEquals(1, lines.size(), "the malformed line is dropped, the fresh event kept");
+        assertEquals(now, parse(lines.get(0)).get("timestamp"));
+    }
+
     // ---------------------------------------------------------------- I2
 
     @Test
@@ -209,5 +223,16 @@ class MetricsAppenderTest {
 
         assertEquals(3, lines(nullFile).size(), "null retention never prunes");
         assertEquals(3, lines(emptyFile).size(), "empty retention never prunes");
+    }
+
+    @Test
+    void overRangeRetentionIsTreatedAsUnbounded() throws IOException {
+        // spec: P6.6 — failure behaviour: an over-range retention value ("9999999999") is treated
+        // as no retention (unbounded), never a crash.
+        Path file = tempDir.resolve("over.jsonl");
+        MetricsAppender.append(file, event("2026-12-10T14:00:00Z", "c0", 1, 1), "9999999999");
+        MetricsAppender.append(file, event("2026-12-10T14:01:00Z", "c1", 1, 1), "9999999999");
+
+        assertEquals(2, lines(file).size(), "over-range retention leaves the file unbounded, no crash");
     }
 }
