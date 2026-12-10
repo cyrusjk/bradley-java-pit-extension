@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.pitest.classinfo.ClassByteArraySource;
 import org.pitest.classinfo.ClassName;
@@ -105,6 +106,19 @@ class RemoveChainedCallMutatorTest {
         assertEquals(1, found.size(), "only the trim call mutates, got: " + found);
         assertTrue(sourceLineAt(found.get(0).getLineNumber()).contains(".trim("),
                 "the single mutant must be the owner-typed call");
+    }
+
+    @Test
+    void aStreamStageYieldsNoMutant() throws Exception {
+        // spec: P2.3#O4 — Stream.map returns Stream<R> (a different element type), not the receiver's
+        // own type; the erased descriptor alone cannot tell it from a self-typed builder, so the
+        // fluent stream/reactive types owned by dedicated operators must not match. Only the
+        // owner-typed trim call mutates.
+        final List<MutationDetails> found = mutantsOf(SWAP, StreamStageFixture.class);
+
+        assertEquals(1, found.size(), "only the trim call mutates, got: " + found);
+        assertTrue(sourceLineAt(found.get(0).getLineNumber()).contains(".trim("),
+                "the single mutant must be the owner-typed call, not the Stream.map stage");
     }
 
     @Test
@@ -378,6 +392,18 @@ final class O4Fixture {
         final Object o = s;
         final String ts = o.toString();
         return s.trim() + len + ts;
+    }
+}
+
+final class StreamStageFixture {
+
+    private StreamStageFixture() {
+    }
+
+    static String run() {
+        final String s = " abc ".trim();
+        final long n = Stream.of("a", "bb").map(String::length).count();
+        return s + n;
     }
 }
 

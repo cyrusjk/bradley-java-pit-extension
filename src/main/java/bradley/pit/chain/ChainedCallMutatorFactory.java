@@ -55,11 +55,32 @@ abstract class ChainedCallMutatorFactory implements MethodMutatorFactory {
     /** True for an instance call (not static) whose return type equals its declaring owner type. */
     static boolean matches(final int opcode, final String owner, final String name,
             final String desc, final boolean itf) {
-        return opcode != Opcodes.INVOKESTATIC && returnsOwner(owner, desc);
+        return opcode != Opcodes.INVOKESTATIC
+                && !FLUENT_STAGE_OWNERS.contains(owner)
+                && returnsOwner(owner, desc);
     }
 
     private static boolean returnsOwner(final String owner, final String desc) {
         final Type ret = Type.getReturnType(desc);
         return ret.getSort() == Type.OBJECT && owner.equals(ret.getInternalName());
     }
+
+    /**
+     * Fluent generic types whose stage methods are owned by dedicated operators (P2.1 stream,
+     * P2.10 reactive). For them "same erased owner" does not imply "same element type":
+     * {@code Stream.map}/{@code Flux.flatMap} return a {@code …<R>} of a different type parameter, so
+     * removing the call changes the receiver's type — the exact unsoundness P2.3 O4 excludes, and a
+     * match would duplicate the dedicated operators. The erased descriptor cannot tell a self-typed
+     * builder from a type-changing stage, so these owners are carved out by name (the generic
+     * resolution that would make it type-driven is deferred — P2.3 Non-goals).
+     */
+    private static final java.util.Set<String> FLUENT_STAGE_OWNERS = java.util.Set.of(
+            "java/util/stream/Stream",
+            "reactor/core/publisher/Flux",
+            "reactor/core/publisher/Mono",
+            "io/reactivex/rxjava3/core/Observable",
+            "io/reactivex/rxjava3/core/Flowable",
+            "akka/stream/javadsl/Source",
+            "akka/stream/javadsl/Flow",
+            "io/smallrye/mutiny/Multi");
 }
