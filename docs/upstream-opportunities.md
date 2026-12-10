@@ -11,6 +11,14 @@ not yet proposed to PIT; `upstream proposed` = an issue/PR exists.
 The floor is parity: none of these make PIT's own behaviour worse; each either preserves it or closes
 a gap. No item here is a regression — that is a hard constraint, not an aspiration.
 
+**Scope note:** "improve the base" does not mean modifying PIT's mutation operators or engine.
+Bradley *adds* operators through the `Mutator` SPI and improves *reuse granularity* through its own
+keyer + cache; it never changes what PIT's existing mutators generate or how PIT's core decides to
+run them. The improvements below close a gap PIT's own behaviour leaves open — soundness or
+scalability — rather than alter PIT's core mutation behaviour. And item 1 is operator-agnostic: when
+Bradley runs, mutant-level reuse applies to *every* mutant (PIT's standard mutators and Bradley's
+operators alike), not just Bradley's own.
+
 ## Core improvements (upstream-contributable)
 
 ### 1. Mutant-level history — vs PIT's class-hash `History` SPI
@@ -69,3 +77,15 @@ Base PIT reports mutation score at run/class level. The per-mutant events enable
 
 Base PIT has no notion of a test's significance. `@Stake`'s IGNORABLE→CRITICAL levels drive
 build-failure and report nuance that base PIT's HTML ("basic, unfiltered, no nuance") lacks.
+
+## Unexploited extension points
+
+PIT's extension surface beyond the four above, and Bradley's status on each. The rows marked "needs
+SPI verification" have not been checked against PIT's actual seam — they are directions, not
+established opportunities.
+
+| Point | Bradley status | Notes |
+|---|---|---|
+| RTA precision (reachable test analysis) | untouched | the "walk project code + one step into dependencies" thread — tuning PIT's reachability for precision vs cost. |
+| Test prioritisation (fail-fast kill) | untouched | order tests to kill mutants fastest; a performance lever on the execution side. Needs SPI verification. |
+| Test-framework plugins (`TestPluginFactory`) | rides PIT's JUnit/TestNG | Bradley relies on PIT's adapters; a custom plugin is a possible seam for framework-specific hooks. Needs SPI verification. |
