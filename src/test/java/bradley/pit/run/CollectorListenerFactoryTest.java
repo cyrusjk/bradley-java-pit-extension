@@ -79,17 +79,17 @@ class CollectorListenerFactoryTest {
     }
 
     @Test
-    void providesDeclaresTheMetricsFeature() {
-        // spec: P6.6 — the feature is named "bradley", on by default, and carries the mutation-series
-        // (metricsPath/metricsRetention) and coverage-series (coveragePath/coverageRetention)
-        // parameters the listener reads from args.settings().
+    void providesDeclaresTheCoverageFeature() {
+        // spec: P6.6 — the feature is named "bradley", on by default, and carries the coverage-series
+        // (coveragePath/coverageRetention) parameters the listener reads from args.settings(). The
+        // mutation series is retired (derived from the delta log), so no metrics parameters remain.
         Feature feature = new CollectorListenerFactory().provides();
         assertEquals("bradley", feature.name());
         assertTrue(feature.isOnByDefault());
         List<String> params = feature.params().stream()
                 .map(FeatureParameter::name)
                 .collect(java.util.stream.Collectors.toList());
-        assertEquals(List.of("metricsPath", "metricsRetention", "coveragePath", "coverageRetention"),
+        assertEquals(List.of("coveragePath", "coverageRetention"),
                 params);
     }
 

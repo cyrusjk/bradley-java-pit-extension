@@ -123,24 +123,28 @@ public final class DeltaLog {
     }
 
     private static String newMutantLine(IntroducedMutant mutant) {
+        String killingTest = mutant.result().killingTest();
+        String test = killingTest == null ? "null" : Json.quote(killingTest);
         return "{\"new\":{\"m\":"
                 + refJson(mutant.ref())
                 + ",\"status\":"
                 + Json.quote(mutant.result().status().name())
                 + ",\"test\":"
-                + (mutant.result().killingTest() == null ? "null" : Json.quote(mutant.result().killingTest()))
+                + test
                 + ",\"l\":"
                 + Json.quote(mutant.result().level().name())
                 + "}}";
     }
 
     private static String removedLine(RemovedMutant mutant) {
+        String killingTest = mutant.result().killingTest();
+        String test = killingTest == null ? "null" : Json.quote(killingTest);
         return "{\"removed\":{\"m\":"
                 + refJson(mutant.ref())
                 + ",\"status\":"
                 + Json.quote(mutant.result().status().name())
                 + ",\"test\":"
-                + (mutant.result().killingTest() == null ? "null" : Json.quote(mutant.result().killingTest()))
+                + test
                 + ",\"l\":"
                 + Json.quote(mutant.result().level().name())
                 + "}}";

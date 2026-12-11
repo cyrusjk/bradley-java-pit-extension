@@ -29,7 +29,7 @@ class CommitDetectorTest {
 
     @Test
     void currentReturnsNullWhenDirectoryIsNotARepository() {
-        // spec: P6.6#O5 — git unavailable (not a repository) yields null, and the call itself
+        // spec: P6.6#O12 — git unavailable (not a repository) yields null, and the call itself
         // succeeds rather than failing the run.
         assertNull(CommitDetector.current(tempDir),
                 "a non-repository directory yields a null commit, not a thrown error");
@@ -37,7 +37,7 @@ class CommitDetectorTest {
 
     @Test
     void currentResolvesHeadFromASubdirectoryOfTheRepository() throws Exception {
-        // spec: P6.6#OQ1 — git resolves the repository from any subdirectory, so anchoring the
+        // spec: P6.6#O12 — git resolves the repository from any subdirectory, so anchoring the
         // lookup at the report dir (inside the project) yields the same HEAD as the repo root, never
         // a null just because the anchor is not the project root.
         Path repo = tempDir.resolve("repo");

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""End-to-end proof for P6.6: the mutation series (one line per run) and the coverage series (one
-line per covered class) are independent, append-only, and carry the run's real data.
+"""End-to-end proof for P6.6: the coverage series (one line per covered class) is append-only and
+carries the run's real coverage data. The mutation series is retired — its score/statuses are
+derived from the delta log (P4.1), not stored a second time here.
 
   check_metrics.py <fixture>
 """
@@ -19,7 +20,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import corpus
 
 
-def run_pit(fixture, classes, tests, cp, work, metrics_path=None, coverage_path=None):
+def run_pit(fixture, classes, tests, cp, work, coverage_path=None):
     """Runs PIT once with the bradley listener; returns the subprocess (exit code is ignored)."""
     jars = corpus.runtime_jars()
     report = work / "report"
@@ -31,8 +32,6 @@ def run_pit(fixture, classes, tests, cp, work, metrics_path=None, coverage_path=
            "--sourceDirs", str(fixture / "src/main/java"),
            "--outputFormats", "bradley", "--timestampedReports", "false"]
     params = []
-    if metrics_path is not None:
-        params.append(f"metricsPath[{metrics_path}]")
     if coverage_path is not None:
         params.append(f"coveragePath[{coverage_path}]")
     if params:
@@ -60,37 +59,6 @@ def main(argv):
     with tempfile.TemporaryDirectory() as tmp:
         work = pathlib.Path(tmp)
         classes, tests, cp = corpus.compile_fixture(fixture, work)
-        metrics = work / "metrics.jsonl"
-
-        # Run 1: the @Stake fixture fails (CRITICAL) but must still append its metrics line first.
-        run_pit(fixture, classes, tests, cp, work, metrics_path=str(metrics))
-        got = lines(metrics)
-        if len(got) != 1:
-            print(f"check_metrics: expected one line after the first run, got {len(got)}")
-            return 1
-        line = json.loads(got[0])
-        if line.get("mutantTotal") != 4:
-            print(f"check_metrics: mutantTotal should be 4, got {line.get('mutantTotal')}")
-            return 1
-        if abs(line.get("score", -1) - 2.0 / 3.0) > 1e-9:
-            print(f"check_metrics: score should be 2/3 (KILLED 2 / non-ignorable SURVIVED 1), got {line.get('score')}")
-            return 1
-        statuses = line.get("statuses", {})
-        if statuses.get("KILLED") != 2 or statuses.get("SURVIVED") != 2:
-            print(f"check_metrics: statuses should be KILLED 2 / SURVIVED 2, got {statuses}")
-            return 1
-        if not isinstance(line.get("commit"), str) or not line.get("commit"):
-            print(f"check_metrics: commit should be the project's HEAD (a non-empty hash), got {line.get('commit')}")
-            return 1
-        if "coverage" in line:
-            print("check_metrics: the mutation line must NOT carry a coverage field (it is its own series)")
-            return 1
-
-        # Run 2: append-only — a second run adds a second line (O1).
-        run_pit(fixture, classes, tests, cp, work, metrics_path=str(metrics))
-        if len(lines(metrics)) != 2:
-            print(f"check_metrics: expected two lines after two runs, got {len(lines(metrics))}")
-            return 1
 
         # Coverage series: a run named with a coverage path appends one line per covered class (O8).
         coverage = work / "coverage.jsonl"
@@ -111,15 +79,19 @@ def main(argv):
                 print(f"check_metrics: bad coverage counts {covered}/{total} in {cl}")
                 return 1
 
-        # O6/O11: no path named -> nothing written anywhere.
-        untouched = work / "should-not-exist.jsonl"
-        run_pit(fixture, classes, tests, cp, work)
-        if untouched.exists():
-            print("check_metrics: a run with no metrics path created a metrics file")
+        # Append-only: a second run appends the same per-class set (O8).
+        run_pit(fixture, classes, tests, cp, work, coverage_path=str(coverage))
+        if len(lines(coverage)) != 4:
+            print(f"check_metrics: expected 4 coverage lines after two runs, got {len(lines(coverage))}")
             return 1
 
-    print("check_metrics: mutation series (score/statuses/commit) and coverage series (per-class "
-          "lines) both written from a real run; append and no-path hold")
+        # O11: no path named -> nothing new written.
+        run_pit(fixture, classes, tests, cp, work)
+        if len(lines(coverage)) != 4:
+            print("check_metrics: a run with no coverage path modified the coverage file")
+            return 1
+
+    print("check_metrics: coverage series (per-class lines) written from a real run; append and no-path hold")
     return 0
 
 
