@@ -9,8 +9,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import bradley.annotations.StakeLevel;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 import org.junit.jupiter.api.Test;
 import org.pitest.reloc.asm.AnnotationVisitor;
 import org.pitest.reloc.asm.ClassWriter;
@@ -119,6 +124,54 @@ class StakeResolverTest {
         byte[] bytes = classWithCriticalAndIgnorableMethod();
         assertEquals(StakeLevel.IGNORABLE, StakeResolver.read(bytes, "m").level());
         assertEquals(StakeLevel.CRITICAL, StakeResolver.read(bytes, "n").level());
+    }
+
+    // --- mutators-array convention (ruled 2026-12-11: omitted = ALL, empty = NONE) ---
+
+    @Test
+    void explicitlyEmptyMutatorsMeansNoneAndWarns() {
+        // An explicitly empty mutators array applies to no operator: the annotation is discarded as
+        // absent (read() falls through to the class stake, then normal), and the likely user error
+        // is warned about.
+        byte[] bytes = classWithEmptyMutatorsStake();
+        List<LogRecord> records = captureWarnings(() -> {
+            Stake resolved = StakeResolver.read(bytes, "m");
+            assertEquals(StakeLevel.NORMAL, resolved.level());
+        });
+        assertEquals(1, records.size());
+        assertTrue(records.get(0).getMessage().contains("no mutators set"));
+    }
+
+    @Test
+    void omittedMutatorsMeansAllAndDoesNotWarn() {
+        // The omitted form is the documented blanket: @Stake with no mutators pair applies to every
+        // operator, and no warning is logged.
+        byte[] bytes = classWithCriticalAndIgnorableMethod();
+        List<LogRecord> records = captureWarnings(() -> {
+            Stake resolved = StakeResolver.read(bytes, "m");
+            assertEquals(StakeLevel.IGNORABLE, resolved.level());
+        });
+        assertTrue(records.isEmpty());
+    }
+
+    @Test
+    void explicitlyEmptyClassStakeIsInertNotBlanket() {
+        // An explicitly empty class-level array is inert, not blanket: with no method annotation the
+        // read falls through to normal (there is no class stake to inherit), with one warning.
+        byte[] bytes = classWithEmptyMutatorsClassStake();
+        List<LogRecord> records = captureWarnings(() -> {
+            assertEquals(StakeLevel.NORMAL, StakeResolver.read(bytes, "m").level());
+        });
+        assertEquals(1, records.size());
+    }
+
+    @Test
+    void readerReadsAnExplicitMutatorList() {
+        // Reader-level scoped form: @Stake(CRITICAL, mutators={"SWAP_PARAMS"}) reads the array
+        // values into the stake.
+        Stake resolved = StakeResolver.read(classWithScopedStake(), "m");
+        assertEquals(StakeLevel.CRITICAL, resolved.level());
+        assertEquals(Set.of("SWAP_PARAMS"), resolved.mutators());
     }
 
     // --- failsBuild() --------------------------------------------------------
@@ -254,5 +307,94 @@ class StakeResolverTest {
 
         cw.visitEnd();
         return cw.toByteArray();
+    }
+
+    /**
+     * Builds {@code com/example/E} whose method {@code m()} carries
+     * {@code @Stake(CRITICAL, mutators={})} — an explicitly empty array.
+     */
+    private static byte[] classWithEmptyMutatorsStake() {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "com/example/E", null, "java/lang/Object", null);
+        MethodVisitor m = cw.visitMethod(Opcodes.ACC_PUBLIC, "m", "()V", null, null);
+        AnnotationVisitor ma = m.visitAnnotation("Lbradley/annotations/Stake;", false);
+        ma.visitEnum("level", "Lbradley/annotations/StakeLevel;", "CRITICAL");
+        ma.visitArray("mutators").visitEnd();
+        ma.visitEnd();
+        m.visitCode();
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /**
+     * Builds {@code com/example/EC} with a class-level {@code @Stake(CRITICAL, mutators={})} and a
+     * plain method {@code m()} carrying no annotation.
+     */
+    private static byte[] classWithEmptyMutatorsClassStake() {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "com/example/EC", null, "java/lang/Object", null);
+        AnnotationVisitor ca = cw.visitAnnotation("Lbradley/annotations/Stake;", false);
+        ca.visitEnum("level", "Lbradley/annotations/StakeLevel;", "CRITICAL");
+        ca.visitArray("mutators").visitEnd();
+        ca.visitEnd();
+        MethodVisitor m = cw.visitMethod(Opcodes.ACC_PUBLIC, "m", "()V", null, null);
+        m.visitCode();
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /**
+     * Builds {@code com/example/S} whose method {@code m()} carries
+     * {@code @Stake(CRITICAL, mutators={"SWAP_PARAMS"})}.
+     */
+    private static byte[] classWithScopedStake() {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "com/example/S", null, "java/lang/Object", null);
+        MethodVisitor m = cw.visitMethod(Opcodes.ACC_PUBLIC, "m", "()V", null, null);
+        AnnotationVisitor ma = m.visitAnnotation("Lbradley/annotations/Stake;", false);
+        ma.visitEnum("level", "Lbradley/annotations/StakeLevel;", "CRITICAL");
+        AnnotationVisitor arr = ma.visitArray("mutators");
+        arr.visit("mutators", "SWAP_PARAMS");
+        arr.visitEnd();
+        ma.visitEnd();
+        m.visitCode();
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** Runs {@code body} with WARNING records on the {@code bradley.pit.stake} logger captured. */
+    private static List<LogRecord> captureWarnings(Runnable body) {
+        Logger log = Logger.getLogger("bradley.pit.stake");
+        List<LogRecord> records = new ArrayList<>();
+        Handler handler = new Handler() {
+            @Override
+            public void publish(LogRecord record) {
+                if (Level.WARNING.equals(record.getLevel())) {
+                    records.add(record);
+                }
+            }
+
+            @Override
+            public void flush() {}
+
+            @Override
+            public void close() {}
+        };
+        log.addHandler(handler);
+        try {
+            body.run();
+        } finally {
+            log.removeHandler(handler);
+        }
+        return records;
     }
 }

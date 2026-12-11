@@ -15,8 +15,9 @@ import java.lang.annotation.Target;
  * Bradley never requires this annotation in production classes.
  *
  * <p>{@link #level()} is the significance; {@link #mutators()} optionally scopes that level to
- * specific mutation operators (an empty array means "all operators"); {@link #text()} carries a
- * short note that contextualises — never replaces — the mutation's own description.
+ * specific mutation operators (omitted means all operators; an explicitly empty array means none —
+ * the annotation is inert and a warning is logged); {@link #text()} carries a short note that
+ * contextualises — never replaces — the mutation's own description.
  */
 @Target({ElementType.TYPE, ElementType.METHOD})
 @Retention(RetentionPolicy.CLASS)
@@ -25,7 +26,10 @@ public @interface Stake {
     /** The significance level. Defaults to {@link StakeLevel#NORMAL}. */
     StakeLevel level() default StakeLevel.NORMAL;
 
-    /** The operators this level applies to; empty means all. */
+    /**
+     * The operators this level applies to. Omitted = all operators; an explicitly empty array =
+     * none (the annotation is inert and a warning is logged).
+     */
     String[] mutators() default {};
 
     /** A short contextual note. */

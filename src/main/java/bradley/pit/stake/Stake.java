@@ -10,8 +10,10 @@ import java.util.Set;
 
 /**
  * A test's effective stake (contract P7.1): the significance level, the operators it is scoped to
- * (empty means every operator), and the contextual text. A {@link #normal()} stake is the default a
- * test contributes when it carries no {@code @Stake} annotation.
+ * (an empty set means every operator — the omitted form; an explicitly empty annotation array never
+ * reaches this layer: the reader discards it as absent and warns), and the contextual text. A
+ * {@link #normal()} stake is the default a test contributes when it carries no {@code @Stake}
+ * annotation.
  */
 public final class Stake {
 

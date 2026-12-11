@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.logging.Logger;
 import org.pitest.reloc.asm.AnnotationVisitor;
 import org.pitest.reloc.asm.ClassReader;
 import org.pitest.reloc.asm.ClassVisitor;
@@ -26,6 +27,8 @@ import org.pitest.reloc.asm.Opcodes;
 public final class StakeResolver {
 
     private static final String STAKE_DESCRIPTOR = "Lbradley/annotations/Stake;";
+
+    private static final Logger LOG = Logger.getLogger("bradley.pit.stake");
 
     private StakeResolver() {}
 
@@ -54,7 +57,7 @@ public final class StakeResolver {
                             public AnnotationVisitor visitAnnotation(
                                     String descriptor, boolean visible) {
                                 return STAKE_DESCRIPTOR.equals(descriptor)
-                                        ? new CollectingVisitor(stake -> classStake[0] = stake)
+                                        ? new CollectingVisitor(stake -> classStake[0] = stake, "class-level")
                                         : null;
                             }
 
@@ -78,7 +81,7 @@ public final class StakeResolver {
                                             String desc, boolean visible) {
                                         return STAKE_DESCRIPTOR.equals(desc)
                                                 ? new CollectingVisitor(
-                                                        stake -> methodStake[0] = stake)
+                                                        stake -> methodStake[0] = stake, "method " + name)
                                                 : null;
                                     }
                                 };
@@ -94,7 +97,9 @@ public final class StakeResolver {
     /**
      * A finding's stake from the stakes of the tests that own the mutant: the maximum-level stake
      * among those that apply to {@code operator}. A stake applies when its {@code mutators} is empty
-     * or contains the operator. No applicable stake resolves to {@link Stake#normal()}.
+     * (the omitted/blanket form) or contains the operator. An explicitly empty annotation array never
+     * reaches here — the reader discards it as absent and warns. No applicable stake resolves to
+     * {@link Stake#normal()}.
      */
     public static Stake resolve(Collection<Stake> owningStakes, String operator) {
         Stake max = null;
@@ -220,13 +225,16 @@ public final class StakeResolver {
     private static final class CollectingVisitor extends AnnotationVisitor {
 
         private final Consumer<Stake> onComplete;
+        private final String location;
         private StakeLevel level = StakeLevel.NORMAL;
+        private boolean mutatorsSeen = false;
         private Set<String> mutators = Set.of();
         private String text = "";
 
-        CollectingVisitor(Consumer<Stake> onComplete) {
+        CollectingVisitor(Consumer<Stake> onComplete, String location) {
             super(Opcodes.ASM9);
             this.onComplete = onComplete;
+            this.location = location;
         }
 
         @Override
@@ -248,6 +256,7 @@ public final class StakeResolver {
             if (!"mutators".equals(name)) {
                 return null;
             }
+            mutatorsSeen = true;
             return new AnnotationVisitor(Opcodes.ASM9) {
                 private final List<String> values = new ArrayList<>();
 
@@ -265,6 +274,15 @@ public final class StakeResolver {
 
         @Override
         public void visitEnd() {
+            if (mutatorsSeen && mutators.isEmpty()) {
+                // Ruled 2026-12-11: an explicitly empty mutators array means NONE — the annotation
+                // applies to no operator. Treated as absent (omitted stays the blanket form), and
+                // the likely user error is warned about.
+                LOG.warning(location + " @Stake: mutators array is empty — no mutators set, so the "
+                        + "annotation applies to no operator and is treated as absent; omit mutators "
+                        + "to apply to all operators");
+                return;
+            }
             onComplete.accept(Stake.of(level, mutators, text));
         }
     }
