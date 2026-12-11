@@ -241,8 +241,9 @@ string-typed member carries disappears; the only residual is version skew, which
 on. Constants match operators by bare name — the shipped matching rule. The alternative that
 lost: keeping strings, which would carry that runtime edge. A consequence noted: a closed enum
 cannot name third-party plugin operators. *(The enum-typed portion of this record was contested
-the same day — a Bradley-only closed enum forces blanket whenever PIT built-ins matter;
-direction moved to strings + validation, verdict pending: see `annotations.md` §5 #8.)*
+and superseded the same day — a Bradley-only closed enum forces blanket whenever PIT built-ins
+matter; the member type is settled as strings + runtime validation: see the record below and
+`annotations.md` §5 #8.)*
 
 **Why.** The distinction is the difference between "acknowledge everything that survives here" and
 "acknowledge nothing" — collapsing them silently turns a likely user mistake (an empty array where
@@ -262,3 +263,33 @@ shipped `@Stake` (`String[]` → enum), landing with the `@Survivable` build unl
 
 **Revisit when.** A concrete case wants an inert method-level annotation to suppress a class-level
 one.
+
+---
+
+## 2026-12-11 — mutators member type: strings, validated at runtime (fail-fast, early sweep)
+
+**Decision.** The `mutators` member stays `String[]`. Names are validated at runtime: an early
+sweep at `runStart` checks every annotation mutator name against the run's configured operator
+universe and fails the run — before any mutation work — on a name that matches nothing,
+reporting all mismatches at once (annotation element, name, valid set). Matching stays the
+shipped bare-name rule. (Supersedes the enum-typed portion of the mutators-arrays record above.)
+
+**Why.** Full per-operator control across every operator source: Bradley's, PIT's built-ins,
+and third-party plugins. The enum's compile-time validation was its only remaining advantage,
+and a runtime fail-fast sweep recovers it — with a strictly better universe: the run's
+*configured* operators, catching "you named an operator this run does not enable," which no
+compile-time check can see. The seams are all wired today (`runStart()` hook,
+`ReportOptions.getMutators()`, `ClassPathBytes` test-bytecode reads).
+
+**The alternative that lost.** A Bradley-owned closed enum mirroring the operator registry:
+cannot name PIT built-ins or third-party operators — including them meant blanket (omitted),
+stripping all per-operator control ("severely limits the usefulness", maintainer). Compile-time
+APT validation: validates the registry, not the run's enabled operators, and needs build
+integration Bradley does not ship. Post-compile gate task: same universe and host problems.
+
+**Cost.** The error surfaces at run start, not compile time — one phase later than an APT
+check, against the wrong universe anyway. The sweep reads test-class bytecode at start (the
+same reads `StakeResolver` performs per result today, front-loaded).
+
+**Revisit when.** A user project hits the run-start latency with very large test suites, or a
+compile-time error path becomes demonstrably worth its machinery.

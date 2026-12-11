@@ -29,21 +29,19 @@ Four annotations, all `@Retention(CLASS)`, all `@Repeatable` (the single
 | `@Stake` | `TYPE, METHOD` | Weight the significance of an outcome involving this test | `level`, `mutators?`, `text?` |
 | `@Survivable` | `TYPE, METHOD` | Declare these mutations survivable here: a survivor is acknowledged and excluded from the score; `text` surfaces downstream | `mutators`, `text?` |
 
-**`mutators`-array convention (ruled 2026-12-11):** the array is typed with an enum of
-operators, not strings (maintainer ruling, per the 2026-12-10 design discussion: a string-typed
-member carries a runtime `IllegalArgumentException` edge for unparseable values; an enum-typed
-member is compile-time validated — the only residual is version skew, which `valueOf` throws on).
-The enum mirrors the operator registry (its name is a contract-time detail); constants match
-operators by bare name — the shipped matching rule. A closed enum cannot name third-party plugin
-operators: a noted limitation.
+**`mutators`-array convention (ruled 2026-12-11; member type settled same day):** the member
+stays `String[]` — a closed enum cannot name PIT built-in operators, which would force blanket
+(all-or-nothing) whenever they matter; strings keep full per-operator control (maintainer).
+Names are validated at **runtime, fail-fast**: an early sweep at `runStart` checks every
+annotation mutator name against the run's configured operator universe and fails the run —
+before any mutation work — if a name matches nothing, reporting all mismatches at once with
+their annotation locations. Matching stays the shipped bare-name rule.
 Omitted = ALL (the annotation applies to
 every operator — the blanket form, no warning); an explicitly empty array = NONE (applies to no
 operator — inert, treated as absent; `@Stake` logs a warning, because an empty array where
 operators were meant is almost always a mistake). The distinction is bytecode-visible: ASM's
 `visitArray` never fires for an omitted pair and fires with zero values for `mutators={}`
-(probe-verified). Fixed in the shipped `@Stake` reader — see §5.6. The shipped `@Stake` still
-declares `String[] mutators()`; migrating it is a breaking pre-1.0 API change — it lands with
-the `@Survivable` build unless ruled sooner.
+(probe-verified). Fixed in the shipped `@Stake` reader — see §5.6.
 
 `@Domain` and `@Mutate` are partners — together they read "for this domain,
 apply only these operators". Domains extend to methods (ruled 2026-12-11):
@@ -197,29 +195,18 @@ the unfiltered floor; Bradley's report is where the nuance lives.
    empty set only ever means "all", since inert annotations never reach it.
 7. **Survivability history** — design ruled 2026-12-11, settled in §4; the
    contract is the next step.
-8. **Mutator member type + validation** — the enum ruling (2026-12-11) was
-   contested by the maintainer the same day: a Bradley-only closed enum forces
-   blanket (omitted) whenever PIT built-ins matter — all-or-nothing control,
-   "severely limits the usefulness of the annotation." Direction: **strings +
-   validation** (maintainer proposal; verdict pending). Validation-host
-   evaluation (2026-12-11): (a) compile-time annotation processor — validates
-   the *registry*, not the run's enabled operators, so config-mismatch names
-   pass compile and die silently at runtime; needs processor machinery + build
-   integration Bradley does not ship (no Gradle plugin — confirmed
-   single-module repo). (b) Post-compile gate task — same universe limitation,
-   same missing host; in-repo it would only gate Bradley's own fixtures.
-   (c) **Run-time listener validation (recommended)** — the PIT run is part of
-   the build; the seam is proven: `ListenerArguments` exposes the engine
-   (operator universe), `issues()` (PIT's BuildMessage channel), and `data()`
-   (classpath → test bytecode; StakeResolver already reads annotations from
-   there). Every annotation mutator name must match the run's universe
-   (bare-name rule); unmatched → BuildMessage, warn or error (error fails the
-   run like a CRITICAL stake). The only host that validates against the
-   actual run configuration. Cost: surfaces at run time, one phase later than
-   compile — but (a) would validate the wrong universe anyway. Open: host
-   verdict; warn vs fail. Optional ergonomic: a constants class of operator
-   names recovers IDE completion (annotation members accept compile-time
-   String constants).
+8. **Mutator member type + validation** — resolved (2026-12-11): **strings, validated at
+   runtime, fail-fast, early sweep.** The enum direction was contested and dropped: a
+   Bradley-only closed enum cannot name PIT built-ins, forcing blanket (all-or-nothing)
+   whenever they matter. The sweep's seams are verified in the shipped wiring: `runStart()`
+   is a listener hook already overridden by the collector (`CollectorListenerFactory`), the
+   configured operator universe is `ReportOptions.getMutators()` (already wired for
+   `ConfigHash`), and test bytecode is reachable via `ClassPathBytes` + the test class-name
+   list (`StakeResolver`'s existing read path). A name that matches nothing fails the run
+   before mutation work begins, with every mismatch reported at once (element, name, valid
+   set). Contract-time details: exception→exit-code propagation shape; whether to also emit
+   through PIT's BuildMessage verify channel; sweep enumeration source (test class-name list
+   vs full-classpath scan); universe = configured set vs engine-registered names.
 
 *Parked:* `@Forget`/`@Remember` (reuse override), `@MustKill` — see
 `parking-lot.md`.
