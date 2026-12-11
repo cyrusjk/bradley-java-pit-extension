@@ -275,7 +275,11 @@ that matches nothing. Startup detection reports every mismatch in one error (ann
 name, valid set). Classes outside the test list are ignored — curation (`targetTests`,
 `excludedTestClasses`, `includedTestMethods`, test-plugin filtering) keeps them out of the run,
 so their annotations cannot affect results — and a test that *runs* from an unswept class fails
-the run with a regular clear exception. Matching stays the shipped bare-name rule. (Supersedes
+the run with a regular clear exception. *(Guard premise refined after this record was written —
+verified PIT discovery is bounded to supplied classes, but suites, `@Nested` and inherited tests
+can legitimately execute from unsupplied classes, so a literal guard would false-positive on
+them; expansion-aware comparison or removal is pending a re-ruling: `annotations.md` §5 #8.)*
+Matching stays the shipped bare-name rule. (Supersedes
 the enum-typed portion of the mutators-arrays record above.)
 
 **Why.** Full per-operator control across every operator source: Bradley's, PIT's built-ins,

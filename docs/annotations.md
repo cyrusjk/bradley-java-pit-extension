@@ -210,11 +210,19 @@ the unfiltered floor; Bradley's report is where the nuance lives.
    (`getMutationClassPaths().test()`); classes outside it are ignored — curation (`targetTests`,
    `excludedTestClasses`, `includedTestMethods`, test-plugin filtering) keeps them out of the
    run, so their annotations cannot affect results — and a test that runs from an unswept class
-   fails the run with a regular clear exception. The guard assumes discovery stays within the
-   candidate list plus top-level containment (nested classes inherit the outer class's sweep);
-   if a test plugin can discover beyond the list, the guard needs its scope — contract-time
-   check. Still contract-time: exception→exit-code propagation shape; BuildMessage verify
-   channel complement; universe = configured set vs engine-registered names.
+   fails the run with a regular clear exception. Guard premise refined (verified 2026-12-11):
+   discovery is bounded to supplied classes (`CoverageMinion.getTestsFromParent` →
+   `findTestUnitsForAllSuppliedClasses`; the parent sends the `.test()`-pipeline classes), but
+   framework-level expansions can execute tests from classes outside the supplied set: JUnit4
+   suites (PIT ships `JUnit4SuiteFinder` explicitly — a `@SuiteClasses` list can reference
+   unsupplied classes), JUnit5 `@Nested` (platform discovery within a supplied outer; whether
+   `.test()` already includes `Foo$Nested` depends on Glob/findClasses semantics — unverified),
+   inherited `@Test` from a base class outside the glob (identifier attribution unverified). A
+   literal "not in the list → puke" guard would false-positive on these legitimate patterns; the
+   guard either needs expansion-aware comparison (suite references, nested containment,
+   inheritance attribution) or removal — YAGNI is the maintainer's call. Still contract-time:
+   exception→exit-code propagation shape; BuildMessage verify channel complement; universe =
+   configured set vs engine-registered names.
 
 *Parked:* `@Forget`/`@Remember` (reuse override), `@MustKill` — see
 `parking-lot.md`.
