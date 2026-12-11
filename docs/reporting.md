@@ -175,8 +175,12 @@ report may carry several switches and possibly a flag for a separate config.
   Bradley's fields (stake level, delta info) means Bradley-owned format factories — which
   fields land in which format is a contract-time design item.
 - **Axis 4 (verbosity/explain): ruled** — two switches. Console logging: on by default,
-  disableable via config or flags. Trace file: off unless explicitly specified. (Resolution
-  reading: the effective value comes from the standard chain params > config > default.)
+  disableable via config or flags. Trace file: off unless explicitly specified.
+  **Addendum (same day):** the trace file's output path is a specifiable key (established
+  path-param shape) plus a *separate disable key* — so a run can skip writing, leaving a
+  previous trace file untouched, without taking the path out of config/command line.
+  Disable is typically a command-line override; present in config for parity. Resolution:
+  the standard chain params > config > default.
 - **Axis 5 (gate inputs): ruled** — keep PIT's native flags (`--mutationThreshold`,
   `--maxSurviving`, `--coverageThreshold`, `--failWhenNoMutations`); add one new gate — a
   threshold on the deltas, active only when delta tracking (`historyPath`) is enabled.
