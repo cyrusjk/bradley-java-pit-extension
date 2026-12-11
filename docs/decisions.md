@@ -184,6 +184,21 @@ presence. Acknowledged survivors get a dedicated report section (per test class/
 killed/survived line items), never in the totals; a stale annotation is the engineer's to
 adjust, surfaced by visibility rather than failure.
 
+Two follow-up rulings the same day refined it. **Any result, not just
+survivors:** a mutant under `@Survivable` — killed, survived or timed out —
+is kept out of the totals and lives in the survivable section; a TIMED_OUT
+under an in-scope annotation (list covers the operator, or the list is
+null/blanket) is an explicitly identified "could survive" outcome, never a
+regression. This supersedes the earlier "exclude a survivor; a kill helps
+the score" reading. **Best-effort history:** the bar is keyed by the
+content-addressed `MutantKey`, which carries no class name, method name or
+line number, so a rename leaves it unchanged and the report presents the
+current class & method names with the matched history; logic edits and moves
+that shift the key restart history, and that loss is expected — best effort,
+not a failure condition. The alternative that lost: coarse (class, method,
+operator) aggregation to stitch histories across key shifts — machinery for
+a loss the maintainer explicitly accepts.
+
 **Why.** `@MustKill` collapsed into the shipped `@Stake(CRITICAL, mutators=…)`: same test-side
 placement, same trigger (a named mutator survives), same outcome (a CRITICAL finding fails the
 run, P7.1 O7) — no distinct use case, "a solution in search of a problem" (maintainer). The

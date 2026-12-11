@@ -100,9 +100,15 @@ check before that tranche.
 
 ## 4. Score interaction
 
-@Survivable = run the mutation, capture the actual verdict, and exclude a
-survivor from the score totals — a kill is fine and helps the score either
-way. Running beats skipping: the verdict is captured either way.
+@Survivable = run the mutation, capture the actual verdict, and keep every
+result of the annotated mutant out of the score totals: any verdict — killed,
+survived, timed out — belongs to the survivable section, not the totals
+(ruled 2026-12-11, superseding the earlier "exclude a survivor; a kill helps
+the score" reading). Running beats skipping: the verdict is captured either
+way. A TIMED_OUT under an in-scope annotation (the list covers the operator,
+or the list is null/blanket) is an explicitly identified "could survive"
+outcome — never a regression, never in the totals; on the history bar it
+stays gray (not a decisive verdict).
 
 **Parameter semantics (ruled 2026-12-11):** `mutators` omitted = blanket —
 every mutation that survives at this element is acknowledged. `mutators={}`
@@ -111,13 +117,14 @@ An explicit list acknowledges only those operators. The distinction is
 bytecode-visible and probe-verified: javac writes no `mutators` pair when
 omitted and a `mutators=[]` pair when explicitly empty, so the reader tracks
 pair presence ("never visited" = blanket, "visited but empty" = inert). The
-shipped `@Stake` reader conflates the two today (empty set = blanket) — see
-§5 open question.
+shipped `@Stake` reader conflated the two (empty set = blanket); it was
+fixed to track pair presence — see §5.6 and §1's convention note.
 
-**Report space (ruled 2026-12-11):** acknowledged survivors get their own
-report section — per test class/domain/method, a line item of Survivable
-mutations killed/survived (domain grouping waits for the `@Domain` tranche;
-package/class until then). They cannot be included in the totals. A
+**Report space (ruled 2026-12-11):** annotated mutants — any verdict, per the
+totals ruling above — live in their own report section: per test
+class/domain/method, a line item of Survivable mutations killed/survived
+(domain grouping waits for the `@Domain` tranche; package/class until then).
+They cannot be included in the totals. A
 once-survivable mutation that is no longer survivable is the engineer's to
 adjust: the report makes it visible, the tool never fails on it.
 
@@ -130,12 +137,14 @@ name (above or below it) for compactness. Decisive vocabulary matches
 data. TIMED_OUT is *not* a survival — PIT counts it detected ("might indicate
 that the mutation caused an infinite loop but we don't know for sure"), and
 Bradley excludes it as broken. The bar spans the mutant key's own history
-window and never a rebaseline boundary. Class & method history is re-derivable
-at report time: log records carry `MutantAddress` (className, methodName,
-operatorId, sourceLine, …), so a coarse (class, method, operator) identity
-that survives key shifts needs no new store — fine-key vs coarse-identity per
-bar is a contract-time choice. A mutation whose annotation went away drops
-out of the section.
+window and never a rebaseline boundary. History is best effort, keyed by
+`MutantKey` (ruled 2026-12-11): the key is content-addressed and carries no
+class name, method name or line number, so a rename leaves it unchanged —
+the report presents the current class & method names (developers navigate by
+them) with the matched history. Logic edits and moves that shift the key
+restart history; that loss is expected and is not a failure. No coarse
+(class, method, operator) aggregation is built — the fine key is the best
+effort. A mutation whose annotation went away drops out of the section.
 
 Bradley computes its own score from its own `MutantStatus` model (where
 `EQUIVALENT` is already a distinct, excluded status), so this is a Bradley-side
