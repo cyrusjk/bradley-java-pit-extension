@@ -201,3 +201,32 @@ territory, when actually needed).
 
 **Revisit when.** A concrete trigger distinct from `@Stake(CRITICAL, mutators=…)` is
 demonstrated for `@MustKill`, or config policy grows an operator-kill requirement.
+
+---
+
+## 2026-12-11 — mutators arrays: omitted = ALL, explicitly empty = NONE
+
+**Decision.** For annotations carrying a `mutators` array (`@Stake`, `@Survivable`): omitted means
+ALL operators (blanket); an explicitly empty array means NONE — the annotation applies to no
+operator and is treated as absent. `@Stake` logs a warning when the array is explicitly empty (no
+mutators set); omission never warns. The shipped `@Stake` reader conflated the two (empty =
+blanket); it was fixed to track bytecode pair presence — ASM's `visitArray` never fires for an
+omitted pair and fires with zero values for `mutators={}` (probe-verified).
+
+**Why.** The distinction is the difference between "acknowledge everything that survives here" and
+"acknowledge nothing" — collapsing them silently turns a likely user mistake (an empty array where
+operators were meant) into blanket behaviour. Empty = NONE with a warning makes the mistake
+visible; omitted = ALL keeps the documented blanket form quiet.
+
+**The alternative that lost.** Keep the shipped conflation (empty = blanket, effect unchanged) with
+the warning keyed off emptiness. Rejected: it inverted the stated rule — empty would still mean
+ALL — leaving the warning describing behaviour the maintainer did not rule. (An earlier record of
+this decision made the same inversion; corrected the same day.)
+
+**Cost.** A shipped-behaviour change for code that explicitly writes `mutators={}` (previously
+blanket, now inert + warned). No fixture or test does this; the warning covers migration. An inert
+annotation is treated as absent, so an inert method-level `@Stake` falls through to the class
+stake rather than suppressing it.
+
+**Revisit when.** A concrete case wants an inert method-level annotation to suppress a class-level
+one.

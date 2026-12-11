@@ -29,6 +29,13 @@ Four annotations, all `@Retention(CLASS)`, all `@Repeatable` (the single
 | `@Stake` | `TYPE, METHOD` | Weight the significance of an outcome involving this test | `level`, `mutators?`, `text?` |
 | `@Survivable` | `TYPE, METHOD` | Declare these mutations survivable here: a survivor is acknowledged and excluded from the score; `text` surfaces downstream | `mutators`, `text?` |
 
+**`mutators`-array convention (ruled 2026-12-11):** omitted = ALL (the annotation applies to
+every operator — the blanket form, no warning); an explicitly empty array = NONE (applies to no
+operator — inert, treated as absent; `@Stake` logs a warning, because an empty array where
+operators were meant is almost always a mistake). The distinction is bytecode-visible: ASM's
+`visitArray` never fires for an omitted pair and fires with zero values for `mutators={}`
+(probe-verified). Fixed in the shipped `@Stake` reader — see §5.6.
+
 `@Domain` and `@Mutate` are partners — together they read "for this domain,
 apply only these operators". Domains extend to methods (ruled 2026-12-11):
 multiple domains may apply to the same package, class, or method (DB access,
@@ -155,13 +162,14 @@ the unfiltered floor; Bradley's report is where the nuance lives.
    space surfaces the killed/survived line items; the tool never fails on a
    marked mutant being killed; the engineer adjusts the annotation when it
    goes stale.
-6. **`@Stake` empty-vs-omitted** — resolved (2026-12-11): effect unchanged
-   (empty = blanket, same as omitted — no shipped-behaviour change), but an
-   explicitly empty `mutators` array logs a warning ("no mutators set —
-   treated as blanket"); an omitted array does not. The ASM probe proved the
-   reader can distinguish the two: `visitArray` never fires for an omitted
-   pair, fires with zero values for `mutators={}`. `@Survivable`'s empty =
-   inert is a deliberate ruling, so no warning there.
+6. **`@Stake` empty-vs-omitted** — corrected ruling (2026-12-11, superseding the
+   earlier note here, which inverted it): **empty array = NONE, omitted = ALL** —
+   for `@Stake` as well as `@Survivable`. The shipped reader had conflated them
+   (empty = blanket); fixed: the reader tracks bytecode pair presence, discards an
+   explicitly empty array as absent (the annotation applies to no operator — an
+   inert method-level array falls through to the class stake) and logs a warning;
+   omitted stays blanket with no warning. The runtime model is unchanged — its
+   empty set only ever means "all", since inert annotations never reach it.
 7. **Survivability history** — design ruled 2026-12-11, settled in §4; the
    contract is the next step.
 
