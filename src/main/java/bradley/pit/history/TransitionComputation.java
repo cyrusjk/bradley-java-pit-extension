@@ -29,9 +29,11 @@ public final class TransitionComputation {
             Map<MutantKey, MutantResult> current,
             Map<MutantKey, MutantAddress> addresses,
             Map<MutantKey, MutantRef> previousRefs) {
-        if (!previousConfigHash.equals(currentConfigHash)) {
+        if (!Objects.equals(previousConfigHash, currentConfigHash)) {
             return RunDelta.rebaseline(
-                    "config changed: " + previousConfigHash + " -> " + currentConfigHash,
+                    previousConfigHash == null
+                            ? "first run (no prior baseline)"
+                            : "config changed: " + previousConfigHash + " -> " + currentConfigHash,
                     refs(current, addresses));
         }
 

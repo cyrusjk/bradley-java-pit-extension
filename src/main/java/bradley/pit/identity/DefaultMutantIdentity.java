@@ -33,10 +33,7 @@ public final class DefaultMutantIdentity implements MutantIdentity {
     @Override
     public List<MutantAddress> addresses(MethodSource method, List<MutationDetails> mutants) {
         List<MutationDetails> sorted = new ArrayList<>(mutants);
-        sorted.sort(
-                Comparator.comparingInt(MutationDetails::getLineNumber)
-                        .thenComparing(MutationDetails::getMutator)
-                        .thenComparing(DefaultMutantIdentity::compareIndexes));
+        sorted.sort(addressOrder());
 
         List<MutantAddress> result = new ArrayList<>(sorted.size());
         int ordinal = 1;
@@ -69,6 +66,13 @@ public final class DefaultMutantIdentity implements MutantIdentity {
                 sha256Hex(method.instructions()),
                 mutant.getMutator(),
                 canonicalIndexes(mutant.getId().getIndexes()));
+    }
+
+    /** The deterministic order {@link #addresses} assigns ordinals in: line, then mutator, then indexes. */
+    public static Comparator<MutationDetails> addressOrder() {
+        return Comparator.comparingInt(MutationDetails::getLineNumber)
+                .thenComparing(MutationDetails::getMutator)
+                .thenComparing(DefaultMutantIdentity::compareIndexes);
     }
 
     /** Compares two mutants by their full instruction-index lists, element by element. */

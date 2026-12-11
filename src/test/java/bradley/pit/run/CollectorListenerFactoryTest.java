@@ -89,7 +89,7 @@ class CollectorListenerFactoryTest {
         List<String> params = feature.params().stream()
                 .map(FeatureParameter::name)
                 .collect(java.util.stream.Collectors.toList());
-        assertEquals(List.of("coveragePath", "coverageRetention"),
+        assertEquals(List.of("coveragePath", "coverageRetention", "historyPath"),
                 params);
     }
 

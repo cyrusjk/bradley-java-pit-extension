@@ -5,13 +5,14 @@
 package bradley.pit.history;
 
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /** One run's metadata, written once at the head of the run's records. */
 public final class RunHeader {
 
     private final String runId;
-    private final String commit;
-    private final String baseCommit;
+    private final @Nullable String commit;
+    private final @Nullable String baseCommit;
     private final String configHash;
     private final int schema;
     private final String tool;
@@ -19,8 +20,8 @@ public final class RunHeader {
     private final String timestamp;
 
     private RunHeader(
-            String runId, String commit, String baseCommit, String configHash, int schema,
-            String tool, long durationMs, String timestamp) {
+            String runId, @Nullable String commit, @Nullable String baseCommit, String configHash,
+            int schema, String tool, long durationMs, String timestamp) {
         this.runId = runId;
         this.commit = commit;
         this.baseCommit = baseCommit;
@@ -32,8 +33,8 @@ public final class RunHeader {
     }
 
     public static RunHeader of(
-            String runId, String commit, String baseCommit, String configHash, int schema,
-            String tool, long durationMs, String timestamp) {
+            String runId, @Nullable String commit, @Nullable String baseCommit, String configHash,
+            int schema, String tool, long durationMs, String timestamp) {
         return new RunHeader(runId, commit, baseCommit, configHash, schema, tool, durationMs, timestamp);
     }
 
@@ -41,11 +42,13 @@ public final class RunHeader {
         return runId;
     }
 
-    public String commit() {
+    /** The run's commit, or null when git is unavailable (a non-repository working directory). */
+    public @Nullable String commit() {
         return commit;
     }
 
-    public String baseCommit() {
+    /** The previous run's commit, or null on the first run (no prior baseline to chain from). */
+    public @Nullable String baseCommit() {
         return baseCommit;
     }
 
@@ -81,8 +84,8 @@ public final class RunHeader {
         return schema == that.schema
                 && durationMs == that.durationMs
                 && runId.equals(that.runId)
-                && commit.equals(that.commit)
-                && baseCommit.equals(that.baseCommit)
+                && Objects.equals(commit, that.commit)
+                && Objects.equals(baseCommit, that.baseCommit)
                 && configHash.equals(that.configHash)
                 && tool.equals(that.tool)
                 && timestamp.equals(that.timestamp);

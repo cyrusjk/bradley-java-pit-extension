@@ -60,11 +60,11 @@ class JsonTest {
     }
 
     @Test
-    void parseHandlesEmptyObjectAndArray() {
-        // spec: P4.1#I2 — an empty object/array is a valid record shape the writer can emit; the
-        // reader must return empty collections, not treat the shape as a parse error.
+    void parseHandlesEmptyObject() {
+        // spec: P4.1#I2 — an empty object is a valid record shape the writer can emit; the reader
+        // must return an empty map, not treat the shape as a parse error. Arrays are not emitted by
+        // the delta log (one record per event), so the array path is no longer part of the parser.
         assertEquals(java.util.Map.of(), Json.parse("{}"));
-        assertEquals(java.util.List.of(), Json.parse("[]"));
     }
 
     @Test

@@ -124,16 +124,16 @@ public final class HistoryStore {
         return new RunSnapshot(runs.get(runIndex), snapshots.get(runIndex));
     }
 
-    /** Latest key→ref per mutant, for analyses that must navigate to a location. Package-private. */
-    Map<MutantKey, MutantRef> refs() {
+    /** Latest key→ref per mutant, for analyses (and the listener's delta) that must navigate to a location. */
+    public Map<MutantKey, MutantRef> refs() {
         return refs;
     }
 
     private static RunHeader parseHeader(Map<String, Object> obj) {
         return RunHeader.of(
                 str(obj, "run"),
-                str(obj, "commit"),
-                str(obj, "base"),
+                nullableString(obj.get("commit")),
+                nullableString(obj.get("base")),
                 str(obj, "configHash"),
                 intField(obj, "schema"),
                 str(obj, "tool"),

@@ -25,6 +25,8 @@ import java.util.List;
  */
 public final class DeltaLog {
 
+    private static final String JSON_NULL = "null";
+
     private DeltaLog() {}
 
     public static DeltaLog append(
@@ -87,12 +89,14 @@ public final class DeltaLog {
     }
 
     private static String headerLine(RunHeader header) {
+        String commit = header.commit();
+        String base = header.baseCommit();
         return "{\"run\":"
                 + Json.quote(header.runId())
                 + ",\"commit\":"
-                + Json.quote(header.commit())
+                + (commit == null ? JSON_NULL : Json.quote(commit))
                 + ",\"base\":"
-                + Json.quote(header.baseCommit())
+                + (base == null ? JSON_NULL : Json.quote(base))
                 + ",\"configHash\":"
                 + Json.quote(header.configHash())
                 + ",\"schema\":"
@@ -108,7 +112,7 @@ public final class DeltaLog {
 
     private static String transitionLine(Transition transition) {
         String killingTest = transition.killingTest();
-        String test = killingTest == null ? "null" : Json.quote(killingTest);
+        String test = killingTest == null ? JSON_NULL : Json.quote(killingTest);
         return "{\"from\":"
                 + Json.quote(transition.from().name())
                 + ",\"to\":"
@@ -124,7 +128,7 @@ public final class DeltaLog {
 
     private static String newMutantLine(IntroducedMutant mutant) {
         String killingTest = mutant.result().killingTest();
-        String test = killingTest == null ? "null" : Json.quote(killingTest);
+        String test = killingTest == null ? JSON_NULL : Json.quote(killingTest);
         return "{\"new\":{\"m\":"
                 + refJson(mutant.ref())
                 + ",\"status\":"
@@ -138,7 +142,7 @@ public final class DeltaLog {
 
     private static String removedLine(RemovedMutant mutant) {
         String killingTest = mutant.result().killingTest();
-        String test = killingTest == null ? "null" : Json.quote(killingTest);
+        String test = killingTest == null ? JSON_NULL : Json.quote(killingTest);
         return "{\"removed\":{\"m\":"
                 + refJson(mutant.ref())
                 + ",\"status\":"

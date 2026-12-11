@@ -4,15 +4,12 @@
  */
 package bradley.pit.history;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * Minimal JSON parser for the delta-log wire format: objects, arrays, strings, longs and
- * {@code null}.
+ * Minimal JSON parser for the delta-log wire format: objects, strings, longs and {@code null}.
  * It is not a general JSON reader — it exists only to read the log this project writes, so it has no
  * dependency and no tolerance for constructs the writer never emits.
  */
@@ -102,8 +99,6 @@ public final class Json {
         switch (c) {
             case '{':
                 return object();
-            case '[':
-                return array();
             case '"':
                 return string();
             case 't':
@@ -142,28 +137,6 @@ public final class Json {
             }
             if (c != ',') {
                 throw new IllegalArgumentException("expected ',' or '}' at index " + (i - 1));
-            }
-        }
-    }
-
-    private List<Object> array() {
-        List<Object> list = new ArrayList<>();
-        expect('[');
-        skipWhitespace();
-        if (peek() == ']') {
-            i++;
-            return list;
-        }
-        while (true) {
-            list.add(value());
-            skipWhitespace();
-            char c = s.charAt(i);
-            i++;
-            if (c == ']') {
-                return list;
-            }
-            if (c != ',') {
-                throw new IllegalArgumentException("expected ',' or ']' at index " + (i - 1));
             }
         }
     }

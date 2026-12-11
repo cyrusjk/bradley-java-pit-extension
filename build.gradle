@@ -328,7 +328,7 @@ tasks.register('checkStake', Exec) {
 }
 
 tasks.register('checkMetrics', Exec) {
-    description = 'P6.6 end-to-end: the metrics series is appended with real run data through PIT.'
+    description = 'P6.6 end-to-end: the coverage series is appended with real run data through PIT.'
     group = 'verification'
     dependsOn 'preparePitestRuntime'
     inputs.file('scripts/check_metrics.py')
@@ -338,10 +338,21 @@ tasks.register('checkMetrics', Exec) {
     commandLine(['python3', 'scripts/check_metrics.py', 'fixture-stake'])
 }
 
+tasks.register('checkHistory', Exec) {
+    description = 'P4.1 end-to-end: a run appends its delta to the wired delta log.'
+    group = 'verification'
+    dependsOn 'preparePitestRuntime'
+    inputs.file('scripts/check_history.py')
+    inputs.file('scripts/corpus.py')
+    inputs.files(fileTree('corpus/fixture-screening') { include 'src/**', 'pitest.conf' })
+    outputs.upToDateWhen { false }
+    commandLine(['python3', 'scripts/check_history.py', 'fixture-screening'])
+}
+
 tasks.register('verify') {
     description = 'Architectural and guard checks.'
     group = 'verification'
     dependsOn 'assertNoUnrelocatedAsm', 'checkContracts', 'checkCorpus', 'checkGates', 'checkSpec',
             'checkReuse', 'checkCrossJdk', 'checkOperatorTable', 'checkClaims', 'checkDogfood',
-            'checkStake', 'checkMetrics'
+            'checkStake', 'checkMetrics', 'checkHistory'
 }

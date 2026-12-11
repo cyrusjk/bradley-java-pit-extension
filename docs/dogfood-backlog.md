@@ -5,8 +5,19 @@ leaf logic and demands that every surviving mutant be *killed by a new test* or 
 a reason*. This file is the second half of that obligation: the survivors that were examined and
 deliberately left un-killed, with the reason.
 
-**Current state** (last run): 740 mutants, **628 killed (84.9%)**, 61 SURVIVED, 48 NO_COVERAGE,
-3 TIMED_OUT. Test strength 94%.
+**Current state** (last run): 761 mutants, **637 killed (83.7%)**, 62 SURVIVED, 59 NO_COVERAGE,
+3 TIMED_OUT.
+
+> **Change (2026-12-11):** the delta log (P4.1) is wired to the run path — the listener computes its
+> delta against the log's prior state and appends it (`historyPath`), via `ConfigHash` (mutator set +
+> feature strings) and `MutantAddressResolver` (per-mutant addresses). The mutation metrics series is
+> retired (`MetricsEvent`/`MetricsAppender` deleted; `metricsPath`/`metricsRetention` dropped) — score
+> and statuses are now derived from the delta log, not a parallel pre-aggregated series. `RemovedMutant`,
+> `RunHeader.durationMs`/`timestamp`, and one-event-per-line serialisation re-keyed the history/run glue
+> mutants (new `h`), and `Json.array` was deleted as dead code (the object-format change removed its
+> only array consumer). One KILLED→non-KILLED flip — `SCREENING_EMPTY` on
+> `ClosureHash$AnnotationCollector#key` — is a salted tie-break in `annotationChangeReRunsTheMethod`,
+> not a defect (method and test are both unchanged); recorded, not killed. Baseline regenerated.
 
 > **Change (2026-12-10):** coverage decoupled into its own series. `MetricsEvent` dropped its
 > `coverage` field (the mutation line is now pure mutation outcome); a new `emitCoverage` writes one

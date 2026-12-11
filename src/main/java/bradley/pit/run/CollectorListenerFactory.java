@@ -4,11 +4,21 @@
  */
 package bradley.pit.run;
 
-import bradley.annotations.StakeLevel;
 import bradley.pit.baseline.Baseline;
 import bradley.pit.bytecode.BytecodeKeyer;
 import bradley.pit.collect.ResultCollector;
+import bradley.pit.history.ConfigHash;
+import bradley.pit.history.DeltaLog;
+import bradley.pit.history.HistoryStore;
+import bradley.pit.history.MutantRef;
+import bradley.pit.history.MutantResult;
+import bradley.pit.history.RunDelta;
+import bradley.pit.history.RunHeader;
+import bradley.pit.history.RunSnapshot;
+import bradley.pit.history.TransitionComputation;
 import bradley.pit.identity.DefaultMutantIdentity;
+import bradley.pit.identity.MutantAddress;
+import bradley.pit.identity.MutantAddressResolver;
 import bradley.pit.identity.MutantKey;
 import bradley.pit.metrics.CommitDetector;
 import bradley.pit.metrics.CoverageAppender;
@@ -23,8 +33,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.pitest.classinfo.ClassName;
@@ -42,10 +54,13 @@ import org.pitest.plugin.FeatureParameter;
  * The SPI factory that wires the P5.5 collector to the P5.6 keyer, so a PIT run folds its results
  * into Bradley's model and persists them as a baseline. It also wires the P7.1 stake reader, so a
  * killing/covering test's {@code @Stake} significance reaches the findings (and the SARIF level),
- * and the P6.6 coverage series: a {@code coveragePath} appends one per-class coverage line per run.
- * Mutation score/statuses are no longer written here — they are derived from the delta log (P4.1).
+ * the P6.6 coverage series ({@code coveragePath}), and the P4.1 delta log ({@code historyPath}):
+ * the run computes its delta against the log's own prior state and appends it, making the log the
+ * single source of truth for mutant results.
  */
 public final class CollectorListenerFactory implements MutationResultListenerFactory {
+
+    private static final String TOOL = "bradley";
 
     @Override
     public MutationResultListener getListener(Properties props, ListenerArguments args) {
@@ -54,18 +69,24 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
                         .map(ClassName::asJavaName)
                         .collect(Collectors.toList()),
                 args.data().getClassPathElements());
-        Function<MutationDetails, MutantKey> keyer =
-                new BytecodeKeyer(index, new DefaultMutantIdentity());
+        DefaultMutantIdentity identity = new DefaultMutantIdentity();
+        Function<MutationDetails, MutantKey> keyer = new BytecodeKeyer(index, identity);
+        Function<List<MutationDetails>, Map<MutationDetails, MutantAddress>> addresser =
+                mutants -> MutantAddressResolver.resolve(identity, mutants);
         Function<String, byte[]> allBytes =
                 ClassPathBytes.fromClasspath(args.data().getClassPathElements());
         Function<String, Stake> stakeReader =
                 testIdentifier -> StakeResolver.ofTest(testIdentifier, allBytes);
-        ResultCollector collector = new ResultCollector(keyer, stakeReader);
+        ResultCollector collector = new ResultCollector(keyer, stakeReader, addresser);
         String reportDir = args.data().getReportDir();
         String coveragePath =
                 args.settings().flatMap(s -> s.getString("coveragePath")).orElse(null);
         String coverageRetention =
                 args.settings().flatMap(s -> s.getString("coverageRetention")).orElse(null);
+        String historyPath =
+                args.settings().flatMap(s -> s.getString("historyPath")).orElse(null);
+        String configHash = ConfigHash.of(args.data().getMutators(), args.data().getFeatures());
+        long startTime = args.getStartTime();
         return new MutationResultListener() {
             @Override
             public void runStart() {
@@ -90,7 +111,7 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
                     }
                     try {
                         Files.writeString(sarifPath,
-                                SarifWriter.write(collector.findings(), "bradley"),
+                                SarifWriter.write(collector.findings(), TOOL),
                                 StandardCharsets.UTF_8);
                     } catch (IOException e) {
                         throw new IllegalStateException("could not write sarif " + sarifPath, e);
@@ -98,9 +119,53 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
                 }
                 String commit = CommitDetector.current(Path.of("."));
                 emitCoverage(args, commit, coveragePath, coverageRetention);
+                emitDelta(historyPath, configHash, collector, startTime, commit);
                 failOnCritical(collector.findings());
             }
         };
+    }
+
+    /**
+     * Appends the run's delta to the log, computing it against the log's own prior state (P4.1 O10).
+     * The first run is a re-baseline (everything new); a config change is a re-baseline; otherwise
+     * the run is diffed as transitions, new mutants, and removed mutants.
+     */
+    static void emitDelta(String historyPath, String configHash, ResultCollector collector,
+            long startTime, String commit) {
+        if (historyPath == null || configHash == null) {
+            return;
+        }
+        Path path = Path.of(historyPath);
+        Map<MutantKey, MutantResult> current = collector.results();
+        Map<MutantKey, MutantAddress> addresses = collector.addresses();
+
+        String previousConfigHash = null;
+        Map<MutantKey, MutantResult> previous = Map.of();
+        Map<MutantKey, MutantRef> previousRefs = Map.of();
+        String baseCommit = null;
+        if (Files.exists(path)) {
+            HistoryStore store = HistoryStore.load(path);
+            if (!store.runs().isEmpty()) {
+                RunSnapshot last = store.snapshot(store.runs().size() - 1);
+                previousConfigHash = last.header().configHash();
+                previous = last.results();
+                previousRefs = store.refs();
+                baseCommit = last.header().commit();
+            }
+        }
+
+        RunDelta delta = TransitionComputation.compute(
+                previousConfigHash, configHash, previous, current, addresses, previousRefs);
+        RunHeader header = RunHeader.of(
+                UUID.randomUUID().toString(),
+                commit,
+                baseCommit,
+                configHash,
+                1,
+                TOOL,
+                System.currentTimeMillis() - startTime,
+                Instant.now().toString());
+        DeltaLog.append(path, header, delta.transitions(), delta.newMutants(), delta.removed());
     }
 
     /** Appends one per-class coverage line per covered target class, if a path was named (P6.6 O8). */
@@ -140,22 +205,24 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
 
     @Override
     public String name() {
-        return "bradley";
+        return TOOL;
     }
 
     @Override
     public String description() {
-        return "bradley mutant result collector";
+        return TOOL + " mutant result collector";
     }
 
     @Override
     public Feature provides() {
-        return Feature.named("bradley")
+        return Feature.named(TOOL)
                 .withOnByDefault(true)
                 .withDescription(description())
                 .withParameter(FeatureParameter.named("coveragePath")
                         .withDescription("append-only coverage file, one JSON line per covered class; absent = no coverage series"))
                 .withParameter(FeatureParameter.named("coverageRetention")
-                        .withDescription("coverage-series retention: \"N\" events or \"Nd\" days; absent = unbounded"));
+                        .withDescription("coverage-series retention: \"N\" events or \"Nd\" days; absent = unbounded"))
+                .withParameter(FeatureParameter.named("historyPath")
+                        .withDescription("append-only delta log, the single source of truth for mutant results; absent = no delta log"));
     }
 }
