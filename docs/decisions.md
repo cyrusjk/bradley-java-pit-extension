@@ -269,10 +269,14 @@ one.
 ## 2026-12-11 — mutators member type: strings, validated at runtime (fail-fast, early sweep)
 
 **Decision.** The `mutators` member stays `String[]`. Names are validated at runtime: an early
-sweep at `runStart` checks every annotation mutator name against the run's configured operator
-universe and fails the run — before any mutation work — on a name that matches nothing,
-reporting all mismatches at once (annotation element, name, valid set). Matching stays the
-shipped bare-name rule. (Supersedes the enum-typed portion of the mutators-arrays record above.)
+sweep at `runStart` walks the run's test class list, checks every annotation mutator name against
+the run's configured operator universe, and fails the run — before any mutation work — on a name
+that matches nothing. Startup detection reports every mismatch in one error (annotation element,
+name, valid set). Classes outside the test list are ignored — curation (`targetTests`,
+`excludedTestClasses`, `includedTestMethods`, test-plugin filtering) keeps them out of the run,
+so their annotations cannot affect results — and a test that *runs* from an unswept class fails
+the run with a regular clear exception. Matching stays the shipped bare-name rule. (Supersedes
+the enum-typed portion of the mutators-arrays record above.)
 
 **Why.** Full per-operator control across every operator source: Bradley's, PIT's built-ins,
 and third-party plugins. The enum's compile-time validation was its only remaining advantage,

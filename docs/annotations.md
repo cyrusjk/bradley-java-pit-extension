@@ -32,10 +32,12 @@ Four annotations, all `@Retention(CLASS)`, all `@Repeatable` (the single
 **`mutators`-array convention (ruled 2026-12-11; member type settled same day):** the member
 stays `String[]` — a closed enum cannot name PIT built-in operators, which would force blanket
 (all-or-nothing) whenever they matter; strings keep full per-operator control (maintainer).
-Names are validated at **runtime, fail-fast**: an early sweep at `runStart` checks every
-annotation mutator name against the run's configured operator universe and fails the run —
-before any mutation work — if a name matches nothing, reporting all mismatches at once with
-their annotation locations. Matching stays the shipped bare-name rule.
+Names are validated at **runtime, fail-fast**: an early sweep at `runStart` enumerates the run's
+test class list and checks every annotation mutator name against the run's configured operator
+universe, failing before any mutation work if a name matches nothing — one error, every location
+(element, name, valid set). Classes outside the test list are ignored (curation keeps them out
+of the run, so their annotations cannot affect results); a test that *runs* from an unswept
+class is itself a failure with a clear exception. Matching stays the shipped bare-name rule.
 Omitted = ALL (the annotation applies to
 every operator — the blanket form, no warning); an explicitly empty array = NONE (applies to no
 operator — inert, treated as absent; `@Stake` logs a warning, because an empty array where
@@ -204,9 +206,15 @@ the unfiltered floor; Bradley's report is where the nuance lives.
    `ConfigHash`), and test bytecode is reachable via `ClassPathBytes` + the test class-name
    list (`StakeResolver`'s existing read path). A name that matches nothing fails the run
    before mutation work begins, with every mismatch reported at once (element, name, valid
-   set). Contract-time details: exception→exit-code propagation shape; whether to also emit
-   through PIT's BuildMessage verify channel; sweep enumeration source (test class-name list
-   vs full-classpath scan); universe = configured set vs engine-registered names.
+   set). Enumeration source ruled (2026-12-11): the sweep walks the run's test class list
+   (`getMutationClassPaths().test()`); classes outside it are ignored — curation (`targetTests`,
+   `excludedTestClasses`, `includedTestMethods`, test-plugin filtering) keeps them out of the
+   run, so their annotations cannot affect results — and a test that runs from an unswept class
+   fails the run with a regular clear exception. The guard assumes discovery stays within the
+   candidate list plus top-level containment (nested classes inherit the outer class's sweep);
+   if a test plugin can discover beyond the list, the guard needs its scope — contract-time
+   check. Still contract-time: exception→exit-code propagation shape; BuildMessage verify
+   channel complement; universe = configured set vs engine-registered names.
 
 *Parked:* `@Forget`/`@Remember` (reuse override), `@MustKill` — see
 `parking-lot.md`.
