@@ -4,7 +4,7 @@
 implementation plan, not a contract. The open questions in §4 are the decisions to settle before
 any contract (FULL pipeline) is written.
 **Author:** Project maintainer
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-11
 
 Three cross-cutting gaps, found by reading the code rather than the design. They share one theme:
 **the data model is richer than anything a human can see.** Each section states the current state
@@ -137,7 +137,8 @@ Two distinct gaps, often conflated:
 ## 4. Cross-cutting decisions to settle first
 
 These are entangled; answering one changes the others, so they are listed together rather than per
-section.
+section. **D1 is deferred (2026-12-11):** the config surface is identified first (§4.1) — the
+report may carry several switches and possibly a flag for a separate config.
 
 | # | Decision | Options | Why it gates the rest |
 |---|---|---|---|
@@ -146,6 +147,61 @@ section.
 | D3 | Remediation source | canned per operator vs access-path-derived (needs §5 model) | derived remediation requires building the access-path model, which is a whole work item |
 | D4 | `--explain` reopen | keep deferred vs build a minimal provenance now | decides whether §2 is a work item or a note |
 | D5 | Metrics: collect vs surface vs both | P6.6 collection, P4.3 surfacing, or a single merged item | decides whether P6.6 stays as written or absorbs the reporting work |
+
+### 4.1 Config surface — scoping in flight (started 2026-12-11)
+
+**Ruled by the maintainer (2026-12-11):**
+- **Absent = default, not "off."** No params and no config → the tests run and Bradley emits
+  no artifacts (or empty ones). The model is keys-with-defaults, not on/off switches.
+  Consequence to settle at contract time: today's listener writes `baseline.jsonl` +
+  `bradley.sarif` unconditionally under `reportDir`; under absent=default those become
+  config-gated, default quiet.
+- **Axis 2 (report sections): settled** — per-section toggles (delta / status taxonomy /
+  metrics / remediation) are a switch axis; D1 decides which sections exist.
+- **Axis 3 (remediation): settled, simplified** — one on/off for remediation messages;
+  custom text overrides canned. "Canned is inferior to custom" is a post-1.0 check, not a
+  design input.
+- **Axis 6 (delivery): settled** — params *and* a config file, plus a default config shipped
+  in resources. Params support experimentation and dynamic generation; a config file
+  persists them; config keys and param keys are identical where possible. Precedence
+  reading (to confirm): params > config file > shipped default — consistent with
+  `config > annotation > default` (decisions.md, 2026-12-10).
+
+**Established precedents in the codebase:** path params on the `bradley` feature
+(`historyPath`, `coveragePath`, `coverageRetention`); a numeric knob
+(`bradley-reuse(verifyRate[…])`, P6.5). Deferred doctrine bounding the config file: P3.3
+waits until it "carries policy PIT cannot express"; format decided (TOML + YAML, two
+spellings of one IR — DESIGN open questions §7); P6.1's revisit trigger names a `[history]`
+section.
+
+**PIT config conventions (verified against the pitest 1.30.2 jars + CLI, 2026-12-11):**
+- `--pluginConfiguration key=value,…` → `ReportOptions.freeFormProperties` → handed to every
+  `MutationResultListenerFactory.getListener(props, args)` as its first argument. The native
+  plugin-config channel already reaches Bradley's factory — today the factory ignores `props`
+  and reads `args.settings()` only.
+- `--configDir` is parsed into `ReportOptions` but has no consumer in the CLI/core/entry
+  jars: a pass-through in the CLI flow.
+- Other native channels: `--features` params (`settings()`), `--outputFormats` (default
+  HTML; `bradley` is a registered format name).
+- PIT already gates builds natively: `--mutationThreshold` (score floor), `--maxSurviving`
+  (survivor ceiling), `--coverageThreshold`, `--failWhenNoMutations` (default true).
+- No native PIT config-file format exists in the CLI flow — a Bradley config file is a new
+  artifact, not a collision with a PIT file convention.
+
+**Open — explained 2026-12-11, awaiting maintainer decision:**
+- **Axis 1 (output selection):** SARIF = machine-readable findings for code-scanning tools;
+  human render = the report a person reads (PIT's own default is HTML). Decide the per-output
+  keys and whether both audiences ship.
+- **Axis 4 (verbosity/explain):** verbosity = transient console logging during the run;
+  structured trace = a durable per-mutant provenance file queryable after it. D4 currently
+  defers `--explain`; decide whether a switch governs logging, a trace file, or nothing yet.
+- **Axis 5 (gate inputs):** a gate changes build outcomes — it needs deterministic comparison
+  and an escape hatch; display metrics carry no such bar. PIT's native gates are
+  absolute-per-run; a delta-log ratchet is history-relative. Extend (keep PIT's flags;
+  Bradley adds only what PIT cannot express), in-addition-to, or replace. Note `@Stake`
+  CRITICAL already fails a run (wired, P7.1 O7) — a third gating mechanism.
+- **Config file design:** against the conventions above — keys mirroring params, the same
+  resolution path, no collision (none exists to collide with).
 
 ## 5. Tentative decomposition
 
