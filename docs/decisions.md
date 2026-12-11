@@ -240,7 +240,9 @@ enum-typed annotation members are compile-time validated, so the unparseable-val
 string-typed member carries disappears; the only residual is version skew, which `valueOf` throws
 on. Constants match operators by bare name — the shipped matching rule. The alternative that
 lost: keeping strings, which would carry that runtime edge. A consequence noted: a closed enum
-cannot name third-party plugin operators.
+cannot name third-party plugin operators. *(The enum-typed portion of this record was contested
+the same day — a Bradley-only closed enum forces blanket whenever PIT built-ins matter;
+direction moved to strings + validation, verdict pending: see `annotations.md` §5 #8.)*
 
 **Why.** The distinction is the difference between "acknowledge everything that survives here" and
 "acknowledge nothing" — collapsing them silently turns a likely user mistake (an empty array where

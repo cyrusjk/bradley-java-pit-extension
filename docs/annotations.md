@@ -197,23 +197,29 @@ the unfiltered floor; Bradley's report is where the nuance lives.
    empty set only ever means "all", since inert annotations never reach it.
 7. **Survivability history** — design ruled 2026-12-11, settled in §4; the
    contract is the next step.
-8. **Mutator-enum mechanism** — type ruled (enum, not strings); how to make it
-   type-safe is open. Proposal (2026-12-11, awaiting verdict): a Bradley-owned
-   closed enum in `bradley/annotations` mirroring the registered operators' bare
-   names, plus a registry sync gate asserting `values()` == registry bare names
-   (the `checkOperatorTable` pattern — registry↔docs is already gated, so drift
-   becomes a build failure, not a maintenance habit). Hand-written enum, not a
-   generated one: a public API type should be readable source, and both sides
-   live in this repo. The read path is unaffected — CLASS retention means the
-   reader reads constant names from bytecode, never `valueOf`; the
-   omitted/empty convention carries over untouched (pair presence is
-   type-agnostic). Precise cost: explicit lists cannot name PIT built-in or
-   third-party operators; blanket (omitted) still covers every operator, so the
-   loss is naming, not coverage. Rejected alternatives: `Class[]` factory
-   references (couples test code to engine-internal class names; needs a
-   class→id mapping in the reader); `String[]` + runtime validation (keeps the
-   runtime edge the enum rules out); typed enum + String escape hatch (doubles
-   the API for a hypothetical need — that need is the revisit trigger).
+8. **Mutator member type + validation** — the enum ruling (2026-12-11) was
+   contested by the maintainer the same day: a Bradley-only closed enum forces
+   blanket (omitted) whenever PIT built-ins matter — all-or-nothing control,
+   "severely limits the usefulness of the annotation." Direction: **strings +
+   validation** (maintainer proposal; verdict pending). Validation-host
+   evaluation (2026-12-11): (a) compile-time annotation processor — validates
+   the *registry*, not the run's enabled operators, so config-mismatch names
+   pass compile and die silently at runtime; needs processor machinery + build
+   integration Bradley does not ship (no Gradle plugin — confirmed
+   single-module repo). (b) Post-compile gate task — same universe limitation,
+   same missing host; in-repo it would only gate Bradley's own fixtures.
+   (c) **Run-time listener validation (recommended)** — the PIT run is part of
+   the build; the seam is proven: `ListenerArguments` exposes the engine
+   (operator universe), `issues()` (PIT's BuildMessage channel), and `data()`
+   (classpath → test bytecode; StakeResolver already reads annotations from
+   there). Every annotation mutator name must match the run's universe
+   (bare-name rule); unmatched → BuildMessage, warn or error (error fails the
+   run like a CRITICAL stake). The only host that validates against the
+   actual run configuration. Cost: surfaces at run time, one phase later than
+   compile — but (a) would validate the wrong universe anyway. Open: host
+   verdict; warn vs fail. Optional ergonomic: a constants class of operator
+   names recovers IDE completion (annotation members accept compile-time
+   String constants).
 
 *Parked:* `@Forget`/`@Remember` (reuse override), `@MustKill` — see
 `parking-lot.md`.
