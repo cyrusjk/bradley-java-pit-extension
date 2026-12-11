@@ -190,11 +190,14 @@ operator when the list is null/omitted), any verdict — killed, survived or
 timed out — is kept out of the totals and lives in the survivable section;
 unlisted mutations stay in the totals as if the annotation did not exist
 (maintainer clarification). A TIMED_OUT under an in-scope annotation is an
-explicitly identified "could survive" outcome, never a regression, and
-renders red on the history bar — the bar vocabulary is green KILLED / red
-SURVIVED (and acknowledged TIMED_OUT) / gray missing data; TIMED_OUT never
-renders gray, even though the status model outside the bar keeps it
-broken/excluded. This supersedes the earlier "exclude a survivor; a kill
+acknowledged could-survive outcome, never a regression, and renders gray on
+the history bar — gray being every result that indicates neither pass nor
+fail (the bar vocabulary: green KILLED / red SURVIVED, the only fail / gray
+TIMED_OUT, EQUIVALENT, crashes, NO_COVERAGE, no-data). An earlier same-day
+note rendered acknowledged TIMED_OUT red, driven by an IFF framing the
+maintainer retracted ("just 'if'") — gray is for exactly the ambiguous signals
+Survivable mutations produce. The status model outside the bar keeps
+TIMED_OUT broken/excluded. This supersedes the earlier "exclude a survivor; a kill
 helps the score" reading. **Best-effort history:** the bar is keyed by the
 content-addressed `MutantKey`, which carries no class name, method name or
 line number, so a rename leaves it unchanged and the report presents the
@@ -231,7 +234,13 @@ ALL operators (blanket); an explicitly empty array means NONE — the annotation
 operator and is treated as absent. `@Stake` logs a warning when the array is explicitly empty (no
 mutators set); omission never warns. The shipped `@Stake` reader conflated the two (empty =
 blanket); it was fixed to track bytecode pair presence — ASM's `visitArray` never fires for an
-omitted pair and fires with zero values for `mutators={}` (probe-verified).
+omitted pair and fires with zero values for `mutators={}` (probe-verified). The array is
+enum-typed, not strings (maintainer ruling, same day, per the 2026-12-10 design discussion):
+enum-typed annotation members are compile-time validated, so the unparseable-value edge a
+string-typed member carries disappears; the only residual is version skew, which `valueOf` throws
+on. Constants match operators by bare name — the shipped matching rule. The alternative that
+lost: keeping strings, which would carry that runtime edge. A consequence noted: a closed enum
+cannot name third-party plugin operators.
 
 **Why.** The distinction is the difference between "acknowledge everything that survives here" and
 "acknowledge nothing" — collapsing them silently turns a likely user mistake (an empty array where
@@ -246,7 +255,8 @@ this decision made the same inversion; corrected the same day.)
 **Cost.** A shipped-behaviour change for code that explicitly writes `mutators={}` (previously
 blanket, now inert + warned). No fixture or test does this; the warning covers migration. An inert
 annotation is treated as absent, so an inert method-level `@Stake` falls through to the class
-stake rather than suppressing it.
+stake rather than suppressing it. The enum typing is itself a breaking pre-1.0 API change for the
+shipped `@Stake` (`String[]` → enum), landing with the `@Survivable` build unless ruled sooner.
 
 **Revisit when.** A concrete case wants an inert method-level annotation to suppress a class-level
 one.

@@ -29,12 +29,21 @@ Four annotations, all `@Retention(CLASS)`, all `@Repeatable` (the single
 | `@Stake` | `TYPE, METHOD` | Weight the significance of an outcome involving this test | `level`, `mutators?`, `text?` |
 | `@Survivable` | `TYPE, METHOD` | Declare these mutations survivable here: a survivor is acknowledged and excluded from the score; `text` surfaces downstream | `mutators`, `text?` |
 
-**`mutators`-array convention (ruled 2026-12-11):** omitted = ALL (the annotation applies to
+**`mutators`-array convention (ruled 2026-12-11):** the array is typed with an enum of
+operators, not strings (maintainer ruling, per the 2026-12-10 design discussion: a string-typed
+member carries a runtime `IllegalArgumentException` edge for unparseable values; an enum-typed
+member is compile-time validated — the only residual is version skew, which `valueOf` throws on).
+The enum mirrors the operator registry (its name is a contract-time detail); constants match
+operators by bare name — the shipped matching rule. A closed enum cannot name third-party plugin
+operators: a noted limitation.
+Omitted = ALL (the annotation applies to
 every operator — the blanket form, no warning); an explicitly empty array = NONE (applies to no
 operator — inert, treated as absent; `@Stake` logs a warning, because an empty array where
 operators were meant is almost always a mistake). The distinction is bytecode-visible: ASM's
 `visitArray` never fires for an omitted pair and fires with zero values for `mutators={}`
-(probe-verified). Fixed in the shipped `@Stake` reader — see §5.6.
+(probe-verified). Fixed in the shipped `@Stake` reader — see §5.6. The shipped `@Stake` still
+declares `String[] mutators()`; migrating it is a breaking pre-1.0 API change — it lands with
+the `@Survivable` build unless ruled sooner.
 
 `@Domain` and `@Mutate` are partners — together they read "for this domain,
 apply only these operators". Domains extend to methods (ruled 2026-12-11):
@@ -108,9 +117,10 @@ to the survivable section, not the totals (ruled 2026-12-11, superseding the
 earlier "exclude a survivor; a kill helps the score" reading). Unlisted
 mutations stay in the totals as if the annotation did not exist (maintainer
 clarification, same day). Running beats skipping: the verdict is captured
-either way. A TIMED_OUT under an in-scope annotation is an explicitly
-identified "could survive" outcome — never a regression, never in the totals,
-and red on the history bar (vocabulary ruled below).
+either way. A TIMED_OUT under an in-scope annotation is an acknowledged
+could-survive outcome — never a regression, never in the totals, and gray on
+the history bar: it is an ambiguous signal, neither pass nor fail (vocabulary
+below).
 
 **Parameter semantics (ruled 2026-12-11):** `mutators` omitted = blanket —
 every mutation that survives at this element is acknowledged. `mutators={}`
@@ -132,15 +142,16 @@ adjust: the report makes it visible, the tool never fails on it.
 
 **Survivability history (ruled 2026-12-11, contract pending):** each annotated
 mutation gets a history bar over the delta-log span — in the same table cell
-as the mutation name (above or below it) for compactness. **Bar vocabulary
-(settled 2026-12-11): green = KILLED; red = SURVIVED, and TIMED_OUT under an
-in-scope annotation** (an explicitly identified "could survive" outcome —
-never gray); **gray = missing data** — EQUIVALENT, crashes
-(RUN_ERROR/MEMORY_ERROR/NON_VIABLE), NO_COVERAGE and no-data iterations
-(missing data and no data are indistinguishable, both gray). The status model
+as the mutation name (above or below it) for compactness. **Bar vocabulary (settled 2026-12-11, corrected same
+day): green = KILLED; red = SURVIVED — the only fail; gray = every result
+that indicates neither pass nor fail** — TIMED_OUT (an ambiguous signal:
+"might indicate an infinite loop but we don't know for sure"), EQUIVALENT,
+crashes (RUN_ERROR/MEMORY_ERROR/NON_VIABLE), NO_COVERAGE and no-data
+iterations (missing data and no data are indistinguishable, both gray). Gray
+exists for exactly the ambiguous signals Survivable mutations produce — that
+is why the annotation and this section exist. The status model
 outside the bar is unchanged: TIMED_OUT stays broken/excluded (PIT counts it
-detected, "might indicate that the mutation caused an infinite loop but we
-don't know for sure"; Bradley excludes it as broken). The bar spans the
+detected; Bradley excludes it as broken). The bar spans the
 mutant key's own history
 window and never a rebaseline boundary. History is best effort, keyed by
 `MutantKey` (ruled 2026-12-11): the key is content-addressed and carries no
