@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """End-to-end proof for P4.1 O10: the delta log is wired — a real run appends its header and delta
-(a re-baseline on the first run), and a second identical run appends a header with no transitions
-(a delta, not a snapshot).
+(a re-baseline on the first run), a second identical run appends a header with no transitions (a
+delta, not a snapshot), and a third run with a different mutator set re-baselines again (a config
+change is never diffed, P4.1 I3).
 
 If the listener never wired the delta log, no file would exist and the first assertion fails. If
 the writer emitted a snapshot per run, the second run would append one record per mutant (not one
-header), and the "no transitions" assertion fails.
+header), and the "no transitions" assertion fails. If the config hash were not compared, the third
+run would report the previous run's mutants as removed instead of re-baselining.
 
   check_history.py <fixture>
 """
@@ -22,7 +24,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import corpus
 
 
-def run_pit(fixture, classes, tests, cp, work, history):
+def run_pit(fixture, classes, tests, cp, work, history, mutators=None):
     jars = corpus.runtime_jars()
     report = work / "report"
     cmd = [str(corpus.JAVA), "-cp", os.pathsep.join(jars),
@@ -33,7 +35,7 @@ def run_pit(fixture, classes, tests, cp, work, history):
            "--sourceDirs", str(fixture / "src/main/java"),
            "--outputFormats", "bradley", "--timestampedReports", "false",
            "--features", f"+bradley(historyPath[{history}])"]
-    chosen = corpus.mutators(fixture)
+    chosen = mutators if mutators is not None else corpus.mutators(fixture)
     if chosen:
         cmd += ["--mutators", chosen]
     for p in [classes, tests] + [pathlib.Path(x) for x in cp] + [pathlib.Path(j) for j in jars]:
@@ -83,8 +85,29 @@ def main(argv):
             print(f"check_history: an identical second run must append zero transitions, got {len(transitions)}")
             return 1
 
+        # A config change is a re-baseline, never a diff (P4.1 I3): with a different mutator set
+        # the previous run's mutants are not diffed away as `removed` — everything is `new` again.
+        run_pit(fixture, classes, tests, cp, work, history, mutators="bradley.SCREENING_ZERO")
+        third = records(history)
+        headers = [r for r in third if "run" in r]
+        if len(headers) != 3:
+            print(f"check_history: expected three headers after three runs, got {len(headers)}")
+            return 1
+        if headers[2]["configHash"] == headers[0]["configHash"]:
+            print("check_history: a different mutator set must change the configHash")
+            return 1
+        transitions = [r for r in third if "from" in r]
+        removed = [r for r in third if "removed" in r]
+        if transitions or removed:
+            print(f"check_history: a config change must re-baseline, not diff: got {len(transitions)} "
+                  f"transitions and {len(removed)} removed")
+            return 1
+        if not [r for r in third if "new" in r]:
+            print("check_history: the re-baseline must carry every mutant as new")
+            return 1
+
     print("check_history: the delta log is wired — first run is a re-baseline, an identical second "
-          "run appends a header and zero transitions")
+          "run appends a header and zero transitions, and a config change re-baselines again")
     return 0
 
 
