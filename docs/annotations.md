@@ -24,16 +24,18 @@ Four annotations, all `@Retention(CLASS)`, all `@Repeatable` (the single
 
 | Annotation | `@Target` | Purpose | Parameters |
 |---|---|---|---|
-| `@Domain` | `PACKAGE, TYPE` | Name the capability a test package/class covers; scope mutation to it | `name`, `include`, `exclude` |
+| `@Domain` | `PACKAGE, TYPE, METHOD` | Name a capability this element covers (DB access, payments, service, critical); scope mutation to it; multiple domains may apply to one element | `name`, `include`, `exclude` |
 | `@Mutate` | `PACKAGE, TYPE` | Narrow/widen operators within a domain | `include`, `exclude` |
 | `@Stake` | `TYPE, METHOD` | Weight the significance of an outcome involving this test | `level`, `mutators?`, `text?` |
 | `@Survivable` | `TYPE, METHOD` | Declare these mutations survivable here: a survivor is acknowledged and excluded from the score; `text` surfaces downstream | `mutators`, `text?` |
 
 `@Domain` and `@Mutate` are partners — together they read "for this domain,
-apply only these operators" — and belong at package/class level because a
-domain is a package/class-sized concept (`package-info.java` is the natural
-home). `@Stake`/`@Survivable` are facts *about the test*, so they live
-at method/class level.
+apply only these operators". Domains extend to methods (ruled 2026-12-11):
+multiple domains may apply to the same package, class, or method (DB access,
+payments, service, critical, …), and a per-domain fail threshold is a
+config-policy requirement for the control tranche (`package-info.java` remains
+the natural home for package-level domains). `@Stake`/`@Survivable` are facts
+*about the test*, so they live at method/class level.
 
 ### The `text` field
 
@@ -112,6 +114,22 @@ package/class until then). They cannot be included in the totals. A
 once-survivable mutation that is no longer survivable is the engineer's to
 adjust: the report makes it visible, the tool never fails on it.
 
+**Survivability history (ruled 2026-12-11, contract pending):** each annotated
+mutation gets a history bar over the delta-log span — green = KILLED, red =
+SURVIVED, gray/black = missing data — in the same table cell as the mutation
+name (above or below it) for compactness. Decisive vocabulary matches
+`RunSnapshot.score()`, which counts only KILLED/SURVIVED: EQUIVALENT, crashes
+(RUN_ERROR/MEMORY_ERROR/NON_VIABLE), TIMED_OUT and NO_COVERAGE are missing
+data. TIMED_OUT is *not* a survival — PIT counts it detected ("might indicate
+that the mutation caused an infinite loop but we don't know for sure"), and
+Bradley excludes it as broken. The bar spans the mutant key's own history
+window and never a rebaseline boundary. Class & method history is re-derivable
+at report time: log records carry `MutantAddress` (className, methodName,
+operatorId, sourceLine, …), so a coarse (class, method, operator) identity
+that survives key shifts needs no new store — fine-key vs coarse-identity per
+bar is a contract-time choice. A mutation whose annotation went away drops
+out of the section.
+
 Bradley computes its own score from its own `MutantStatus` model (where
 `EQUIVALENT` is already a distinct, excluded status), so this is a Bradley-side
 concern with no PIT-model obstacle. PIT's own HTML score has no post-hoc
@@ -137,16 +155,15 @@ the unfiltered floor; Bradley's report is where the nuance lives.
    space surfaces the killed/survived line items; the tool never fails on a
    marked mutant being killed; the engineer adjusts the annotation when it
    goes stale.
-6. **`@Stake` empty-vs-omitted** — the shipped reader conflates them (empty
-   set = blanket). `@Survivable` rules empty = inert. Align
-   `@Stake(mutators={})` to inert (a shipped-behaviour change), or keep the
-   divergence?
-7. **Survivability history (proposed 2026-12-11, under review)** — track
-   survival percentages across runs for annotated mutations (survived 9 of
-   the last 10 = 0.9), dropped when the annotation goes away. Derivable from
-   the existing delta log with a report-time join to the current annotation
-   set — no new storage. Open: the status vocabulary for the percentage,
-   rebaseline boundaries, key-shift sparsity.
+6. **`@Stake` empty-vs-omitted** — resolved (2026-12-11): effect unchanged
+   (empty = blanket, same as omitted — no shipped-behaviour change), but an
+   explicitly empty `mutators` array logs a warning ("no mutators set —
+   treated as blanket"); an omitted array does not. The ASM probe proved the
+   reader can distinguish the two: `visitArray` never fires for an omitted
+   pair, fires with zero values for `mutators={}`. `@Survivable`'s empty =
+   inert is a deliberate ruling, so no warning there.
+7. **Survivability history** — design ruled 2026-12-11, settled in §4; the
+   contract is the next step.
 
 *Parked:* `@Forget`/`@Remember` (reuse override), `@MustKill` — see
 `parking-lot.md`.

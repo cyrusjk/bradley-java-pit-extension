@@ -49,6 +49,13 @@ soundness lever for the one failure mode reuse cannot see.
 sampling does not catch it. The cheap first answer is config, not an annotation; `@Tag("flaky")` is
 the existing test-side convention to read if the need materialises before a Bradley-owned annotation.
 
+**Maintainer clarification (2026-12-11).** The idea's value was always in *calling out*
+non-deterministic areas of the user's system — to encourage documentation or further refinement —
+and the re-run mechanism does not do that. The `@Survivable` history bar (`annotations.md` §4) is
+now the calling-out mechanism for annotated mutations: a red/green flip pattern is visible
+non-determinism. Whether *unannotated* non-determinism needs its own surface is the open question
+this entry still parks.
+
 ---
 
 ## `@Remember` — reuse pin beyond the retention window
