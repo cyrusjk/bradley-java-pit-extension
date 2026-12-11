@@ -243,7 +243,7 @@ lost: keeping strings, which would carry that runtime edge. A consequence noted:
 cannot name third-party plugin operators. *(The enum-typed portion of this record was contested
 and superseded the same day — a Bradley-only closed enum forces blanket whenever PIT built-ins
 matter; the member type is settled as strings + runtime validation: see the record below and
-`annotations.md` §5 #8.)*
+`annotations.md` §6 #8.)*
 
 **Why.** The distinction is the difference between "acknowledge everything that survives here" and
 "acknowledge nothing" — collapsing them silently turns a likely user mistake (an empty array where
@@ -281,7 +281,7 @@ references, inherited attribution) have their names validated at result time, wi
 exception on an improper name — the backup throws on names, never on unswept membership, so
 legitimate expansions pass silently. *(Re-ruled the same day: an earlier literal membership
 guard would false-positive on suites/`@Nested`/inherited runs — verified against PIT source;
-`annotations.md` §5 #8.)* Matching stays the shipped bare-name rule. (Supersedes
+`annotations.md` §6 #8.)* Matching stays the shipped bare-name rule. (Supersedes
 the enum-typed portion of the mutators-arrays record above.)
 
 **Why.** Full per-operator control across every operator source: Bradley's, PIT's built-ins,
@@ -303,3 +303,68 @@ same reads `StakeResolver` performs per result today, front-loaded).
 
 **Revisit when.** A user project hits the run-start latency with very large test suites, or a
 compile-time error path becomes demonstrably worth its machinery.
+
+---
+
+## 2026-12-11 — Annotation resolution: discovery + package-level handlers + a per-result disposition
+
+**Decision.** Annotations are passive declarations; the resolution layer is active. PIT remains the
+foundation (engine, execution, base totals, unmodified); Bradley is the layer above it — its core
+reads the test annotations, manages the test and mutation metadata and results, and supplies the data
+for complete reporting. The core is four contracts: one **discovery** scanner (test-class bytecode →
+the Bradley declarations and their
+parameters, per class/method element, read once per class), a **handler per annotation** implemented
+in that annotation's own package (`validate` for parameter correctness — the sweep and the
+result-time backup both call it — and `decide` for the mutation decision), a per-result
+**disposition** (a typed effect collection carried on `MutantResult`/the delta-log event so offline
+derivation sees it), and a **thin coordinator** holding only composition (discovery,
+method-over-class resolution, handler dispatch), with no annotation knowledge. `@Stake` and
+`@Survivable` migrate onto this pipeline; `@Mutate` belongs to the discovery-time engine/scope seam
+instead.
+
+**Why.** The current shape hand-wires each annotation end to end: `StakeResolver` and
+`SurvivableResolver` are near-duplicates (own ASM visitor, descriptor, `simpleNameOf`, traversal,
+empty-array warning), and the decisions are scattered across `ResultCollector.stakeOf`, a standalone
+survivable check, `MutatorNameValidator` and `ResultTimeNameCheck`; `@Domain` would repeat all of
+it. A per-annotation conclusion field on `MutantResult` (the proposed `excluded` flag) is accretion —
+a new result field per annotation and a derived verdict baked into the event. The disposition
+carries the resolver's per-result output (an interpretation); conclusions (excluded? fails?) are
+derived by consumers — the "hold facts, derive downstream" rule.
+
+**The alternative that lost.** Bespoke per-annotation result fields (level, excluded, domain, …)
+plus per-annotation static resolvers — the existing shape generalised badly; it fails the second-use
+test, because every new annotation repeats the wiring and adds a field.
+
+**Cost.** A behaviour-preserving refactor of the shipped `@Stake` wiring (pinned by its obligations
+and `checkStake`), plus one new abstraction (the disposition) over two current uses — justified as
+the substrate extracted from the second concrete use (`@Stake` + `@Survivable`), not a prediction.
+
+**Revisit when.** A result-affecting annotation cannot be expressed as declaration + handler + effect
+(it needs an engine hook — that is the discovery-time seam, not this pipeline), or the typed
+disposition proves harder to maintain than the two uses justify.
+
+---
+
+## 2026-12-11 — PIT's totals stay the base; Bradley's exclusion-aware totals are its own derivation
+
+**Decision.** PIT computes its totals in its own `MutationStatisticsListener`;
+`MutationCoverage.createConfig` adds it directly (`ls.add(stats)`) alongside Bradley's collector, and
+both consume the same `ClassMutationResults` independently (`resultInterceptor()` is PIT-internal).
+There is no SPI seam, so Bradley does not filter PIT's totals — the ">> Generated N mutations Killed
+M" line stays the unfiltered base. The contract's "the run's derived totals exclude in-scope
+annotated mutants" means **Bradley's own derivation** (the per-result disposition over the delta
+log), rendered by Bradley's report — never PIT's `MutationStatistics`.
+
+**Why.** Verified in PIT 1.30.2 source: the statistics listener is a sibling of Bradley's listener,
+added outside the SPI factory; one listener cannot change another's input. Bradley's exclusion needs
+bytecode + test attribution, available only at the collection seam, so the resolution is carried per
+result and the totals derive from it (including the offline `score()` path).
+
+**The alternative that lost.** Replacing or wrapping PIT's statistics listener so PIT's own line
+carries the exclusion — no SPI seam exists; only an engine fork would, which the project rejects.
+
+**Cost.** Two totals appear in a run: PIT's unfiltered base and Bradley's exclusion-aware
+derivation. Readers must know which is which (`annotations.md` §4/§5.5).
+
+**Revisit when.** PIT gains an SPI seam for result filtering, or a run needs PIT's own line to carry
+the exclusion.

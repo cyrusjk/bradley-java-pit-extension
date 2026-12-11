@@ -4,8 +4,9 @@
 precedence are settled (@MustKill shelved 2026-12-11; @Survive → @Survivable). The
 feedback-class reading seam is proven by the shipped @Stake wiring; the control-class
 seam is still open and gates whether control annotations are a first tranche or a
-later one. This is the consolidation point before any contract (FULL pipeline)
-is written.
+later one. The resolution architecture (how annotations are discovered and their
+effects resolved — §5) is drafted 2026-12-11, pending a maintainer ruling. This is
+the consolidation point before any contract (FULL pipeline) is written.
 **Author:** Project maintainer
 **Last updated:** 2026-12-11
 
@@ -52,7 +53,7 @@ operator — inert, treated as absent; `@Stake` and `@Survivable` both log a war
 2026-12-11, warn only), because an empty array where
 operators were meant is almost always a mistake). The distinction is bytecode-visible: ASM's
 `visitArray` never fires for an omitted pair and fires with zero values for `mutators={}`
-(probe-verified). Fixed in the shipped `@Stake` reader — see §5.6.
+(probe-verified). Fixed in the shipped `@Stake` reader — see §6.6.
 
 `@Domain` and `@Mutate` are partners — together they read "for this domain,
 apply only these operators". Domains extend to methods (ruled 2026-12-11):
@@ -139,7 +140,7 @@ bytecode-visible and probe-verified: javac writes no `mutators` pair when
 omitted and a `mutators=[]` pair when explicitly empty, so the reader tracks
 pair presence ("never visited" = blanket, "visited but empty" = inert). The
 shipped `@Stake` reader conflated the two (empty set = blanket); it was
-fixed to track pair presence — see §5.6 and §1's convention note.
+fixed to track pair presence — see §6.6 and §1's convention note.
 
 **Report space (ruled 2026-12-11):** in-scope annotated mutants — any verdict,
 per the totals ruling above — live in their own report section: per test
@@ -179,7 +180,102 @@ the unfiltered floor; Bradley's report is where the nuance lives.
 
 ---
 
-## 5. Open questions
+## 5. Resolution architecture — discovery, handlers, disposition
+
+Today each annotation is hand-wired end to end. `StakeResolver` and
+`SurvivableResolver` are near-duplicates — each carries its own ASM visitor,
+descriptor constant, `simpleNameOf`, method-over-class traversal and
+empty-array warning — and the decisions are scattered across four unrelated
+places: `ResultCollector.stakeOf` resolves stake inline, the survivable check
+is a standalone function, `MutatorNameValidator` owns the sweep,
+`ResultTimeNameCheck` the result-time backup. `@Domain` would repeat all of it.
+
+**The layer.** PIT is the foundation — the engine, execution and base totals stay
+PIT's, unmodified. Bradley is the layer above it: its core reads the test
+annotations, manages the test and mutation metadata and results, and supplies the
+data a complete report needs (the exclusion-aware totals are one consumer, not the
+whole). The contracts below are that core's interpretation seam.
+
+**The model.** An annotation is a **passive declaration**: inert member values
+in test bytecode. It does not store, hold, resolve or do anything. The active
+work is the resolution layer's: read the declaration, decide its effect on a
+mutant result, carry that effect forward; conclusions derive downstream.
+`@Stake` already implements this shape — `StakeResolver` reads,
+`StakeResolver.resolve` interprets, `MutantResult.level` carries the output,
+and `score()`/`SarifWriter`/`failOnCritical` derive conclusions — so this
+architecture generalises what is proven rather than inventing a parallel
+mechanism.
+
+### 5.1 The four contracts
+
+1. **Discovery** — one scanner. Input: a test class's bytecode. Output: the
+   Bradley declarations and their parameters, per element (class + each
+   method). Read once per class, shared by validation and decision; replaces
+   the per-annotation ASM visitors.
+
+2. **Handler** — per annotation, implemented in that annotation's own package
+   (`StakeHandler` in `bradley.pit.stake`, `SurvivableHandler` in
+   `bradley.pit.survivable`, future `DomainHandler` in
+   `bradley.pit.domain`). Two jobs:
+   - `validate(declarations, universe)` — parameter correctness. The startup
+     sweep and the result-time backup both call it; each annotation package
+     keeps its own rules.
+   - `decide(effectiveDeclarations, mutationContext, sink)` — the decision
+     about the mutant: given the owning tests' declarations (method-over-class
+     already applied) plus the result, emit effects.
+
+3. **Disposition** — the tracking. A typed effect collection the handlers fill
+   per result, carried on `MutantResult`/the delta-log event so offline
+   derivation sees it. Consumers query the effects they care about; the
+   conclusions (excluded? fails?) derive there, not in the handler.
+
+4. **Coordinator** — thin composition, no annotation knowledge. Holds the
+   handler set; per result runs discovery (cached per class), resolves
+   method-over-class, hands each handler the effective declarations, returns
+   the disposition.
+
+### 5.2 The flow
+
+- `runStart` — every handler validates the supplied classes (the sweep;
+  `CollectorListenerFactory.runStart` already exists).
+- Per mutant — discovery (cached) → effective declarations per owning test →
+  handlers decide → disposition.
+- `runEnd` — consumers read dispositions: totals exclusion (Bradley's
+  derivation, §4), SARIF significance, build failure, the survivable section.
+
+### 5.3 Two seams
+
+The pipeline above is the **result-time seam** — annotations that interpret
+results (`@Stake`, `@Survivable`). `@Mutate` (operator narrowing) is a
+**discovery-time seam** — it changes which mutants are built, so it belongs in
+the engine/scope path (`bradley.pit.scope`), not this pipeline. `@Domain` can
+sit on either side depending on whether it scopes discovery or groups results.
+Naming the split keeps the handler pipeline from becoming a god-object that
+tries to do both.
+
+### 5.4 Evolution and migration
+
+A new result-affecting annotation = a declaration type + a handler in its
+package + an effect type; the scanner, coordinator and `MutantResult` shape do
+not change. Migration is behaviour-preserving and test-pinned: `@Stake` is
+shipped and pinned by its obligations and `checkStake`; migrate it onto the
+pipeline first, then `@Survivable` (whose unit seam is already in place). The
+old standalone resolvers become handler internals or are retired.
+
+### 5.5 PIT's totals are the base; Bradley's exclusion-aware totals are its own
+
+PIT computes its totals in `MutationStatisticsListener` —
+`MutationCoverage.createConfig` adds it directly (`ls.add(stats)`) alongside
+Bradley's collector, and both consume the same `ClassMutationResults`
+independently; `resultInterceptor()` is PIT-internal. There is no SPI seam, so
+an SPI listener cannot filter PIT's totals. The contract-level "the run's
+derived totals" therefore means **Bradley's own derivation** (the disposition
+carried per mutant), never PIT's `MutationStatistics`; PIT's line stays the
+unfiltered base, as §4 already records.
+
+---
+
+## 6. Open questions
 
 1. **Reading seam** — feedback class: resolved (§3, shipped @Stake wiring).
    Control class (`@Domain`/`@Mutate`): open, gates that tranche.
