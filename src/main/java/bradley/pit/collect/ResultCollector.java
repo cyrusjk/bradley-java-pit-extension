@@ -123,27 +123,6 @@ public final class ResultCollector implements MutationResultListener {
         return Collections.unmodifiableList(new ArrayList<>(findings));
     }
 
-    /**
-     * The mutation score ({@code KILLED / (KILLED + SURVIVED)}), excluding findings whose stake level
-     * is {@code IGNORABLE} (contract P7.1 O8). Broken statuses are excluded by the formula itself.
-     */
-    public double score() {
-        int killed = 0;
-        int survived = 0;
-        for (MutationFinding finding : findings) {
-            if (!StakeResolver.countedInStats(finding.stake().level())) {
-                continue;
-            }
-            if (finding.status() == MutantStatus.KILLED) {
-                killed++;
-            } else if (finding.status() == MutantStatus.SURVIVED) {
-                survived++;
-            }
-        }
-        int denominator = killed + survived;
-        return denominator == 0 ? 0.0 : (double) killed / denominator;
-    }
-
     public static MutantStatus statusOf(DetectionStatus status) {
         switch (status) {
             case KILLED:

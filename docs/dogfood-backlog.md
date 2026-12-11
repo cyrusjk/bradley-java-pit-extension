@@ -5,8 +5,14 @@ leaf logic and demands that every surviving mutant be *killed by a new test* or 
 a reason*. This file is the second half of that obligation: the survivors that were examined and
 deliberately left un-killed, with the reason.
 
-**Current state** (last run): 761 mutants, **637 killed (83.7%)**, 62 SURVIVED, 59 NO_COVERAGE,
+**Current state** (last run): 760 mutants, **640 killed (84.2%)**, 62 SURVIVED, 55 NO_COVERAGE,
 3 TIMED_OUT.
+
+> **Cleanup (2026-12-11):** `ResultCollector.score()` and `StakeResolver.countedInStats` deleted — the
+> live score was dead once the metrics series retired (its only consumer), and `countedInStats` had no
+> caller left. The score now has a single derivation path: `RunSnapshot.score()` over the reconstructed
+> delta log (excludes IGNORABLE inline). 761 → 760 mutants; the 15 re-surfaced survivors are re-key
+> drift from the removed methods, no KILLED→non-KILLED regression. Baseline regenerated.
 
 > **Change (2026-12-11):** the delta log (P4.1) is wired to the run path — the listener computes its
 > delta against the log's prior state and appends it (`historyPath`), via `ConfigHash` (mutator set +

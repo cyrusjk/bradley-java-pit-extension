@@ -132,18 +132,6 @@ class StakeResolverTest {
         assertFalse(StakeResolver.failsBuild(List.of()));
     }
 
-    // --- countedInStats() ----------------------------------------------------
-
-    @Test
-    void onlyIgnorableIsExcludedFromStats() {
-        // spec: P7.1#O8 — IGNORABLE is the one level excluded from the main stats; NORMAL, IMPORTANT
-        // and CRITICAL all count.
-        assertFalse(StakeResolver.countedInStats(StakeLevel.IGNORABLE));
-        assertTrue(StakeResolver.countedInStats(StakeLevel.NORMAL));
-        assertTrue(StakeResolver.countedInStats(StakeLevel.IMPORTANT));
-        assertTrue(StakeResolver.countedInStats(StakeLevel.CRITICAL));
-    }
-
     // --- invariants ----------------------------------------------------------
 
     @Test

@@ -126,11 +126,6 @@ public final class StakeResolver {
         return findingLevels.contains(StakeLevel.CRITICAL);
     }
 
-    /** Whether a level is counted in the main stats — everything but {@link StakeLevel#IGNORABLE}. */
-    public static boolean countedInStats(StakeLevel level) {
-        return level != StakeLevel.IGNORABLE;
-    }
-
     /**
      * The effective stake for a killing/covering test, read from its identifier (PIT's test
      * description: {@code className.[engine:…]/[class:…]/[method:…()]}). A test whose class bytes are

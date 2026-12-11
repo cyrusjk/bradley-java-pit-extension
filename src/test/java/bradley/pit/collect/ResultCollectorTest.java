@@ -241,24 +241,6 @@ class ResultCollectorTest {
         assertEquals(StakeLevel.CRITICAL, collector.findings().get(0).stake().level());
     }
 
-    @Test
-    void scoreExcludesIgnorableFindings() {
-        // spec: P7.1#O8 — an IGNORABLE finding is excluded from the mutation score, so the score
-        // counts only NORMAL-and-up findings.
-        ResultCollector collector = new ResultCollector(ResultCollectorTest::keyer,
-                id -> id.contains("ignorable")
-                        ? Stake.of(StakeLevel.IGNORABLE, Set.of(), "")
-                        : Stake.normal());
-        // NORMAL killed (counts), IGNORABLE killed (excluded), NORMAL survivor (counts).
-        collector.handleMutationResult(classOf(
-                result(10, 1, DetectionStatus.KILLED, "T.normal"),
-                result(20, 1, DetectionStatus.KILLED, "T.ignorable"),
-                result(30, 1, DetectionStatus.SURVIVED, null)));
-
-        // 1 killed / (1 killed + 1 survived) = 0.5; the IGNORABLE killed mutant is not counted.
-        assertEquals(0.5, collector.score(), 1e-9);
-    }
-
     private static List<MutantKey> collectOrderedKeys(List<MutationResult> sequence) {
         ResultCollector collector = new ResultCollector(ResultCollectorTest::keyer);
         collector.handleMutationResult(classOf(sequence.get(0)));
