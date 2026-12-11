@@ -184,13 +184,18 @@ presence. Acknowledged survivors get a dedicated report section (per test class/
 killed/survived line items), never in the totals; a stale annotation is the engineer's to
 adjust, surfaced by visibility rather than failure.
 
-Two follow-up rulings the same day refined it. **Any result, not just
-survivors:** a mutant under `@Survivable` — killed, survived or timed out —
-is kept out of the totals and lives in the survivable section; a TIMED_OUT
-under an in-scope annotation (list covers the operator, or the list is
-null/blanket) is an explicitly identified "could survive" outcome, never a
-regression. This supersedes the earlier "exclude a survivor; a kill helps
-the score" reading. **Best-effort history:** the bar is keyed by the
+Two follow-up rulings the same day refined it. **In-scope results, any
+verdict:** for a mutant the annotation covers (a listed operator, or any
+operator when the list is null/omitted), any verdict — killed, survived or
+timed out — is kept out of the totals and lives in the survivable section;
+unlisted mutations stay in the totals as if the annotation did not exist
+(maintainer clarification). A TIMED_OUT under an in-scope annotation is an
+explicitly identified "could survive" outcome, never a regression, and
+renders red on the history bar — the bar vocabulary is green KILLED / red
+SURVIVED (and acknowledged TIMED_OUT) / gray missing data; TIMED_OUT never
+renders gray, even though the status model outside the bar keeps it
+broken/excluded. This supersedes the earlier "exclude a survivor; a kill
+helps the score" reading. **Best-effort history:** the bar is keyed by the
 content-addressed `MutantKey`, which carries no class name, method name or
 line number, so a rename leaves it unchanged and the report presents the
 current class & method names with the matched history; logic edits and moves

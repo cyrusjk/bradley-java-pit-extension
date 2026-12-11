@@ -100,15 +100,17 @@ check before that tranche.
 
 ## 4. Score interaction
 
-@Survivable = run the mutation, capture the actual verdict, and keep every
-result of the annotated mutant out of the score totals: any verdict — killed,
-survived, timed out — belongs to the survivable section, not the totals
-(ruled 2026-12-11, superseding the earlier "exclude a survivor; a kill helps
-the score" reading). Running beats skipping: the verdict is captured either
-way. A TIMED_OUT under an in-scope annotation (the list covers the operator,
-or the list is null/blanket) is an explicitly identified "could survive"
-outcome — never a regression, never in the totals; on the history bar it
-stays gray (not a decisive verdict).
+@Survivable = run the mutation, capture the actual verdict, and keep the
+results of **in-scope** mutants out of the score totals: for a mutant the
+annotation covers (a listed operator, or any operator when the list is
+null/omitted = blanket), any verdict — killed, survived, timed out — belongs
+to the survivable section, not the totals (ruled 2026-12-11, superseding the
+earlier "exclude a survivor; a kill helps the score" reading). Unlisted
+mutations stay in the totals as if the annotation did not exist (maintainer
+clarification, same day). Running beats skipping: the verdict is captured
+either way. A TIMED_OUT under an in-scope annotation is an explicitly
+identified "could survive" outcome — never a regression, never in the totals,
+and red on the history bar (vocabulary ruled below).
 
 **Parameter semantics (ruled 2026-12-11):** `mutators` omitted = blanket —
 every mutation that survives at this element is acknowledged. `mutators={}`
@@ -120,8 +122,8 @@ pair presence ("never visited" = blanket, "visited but empty" = inert). The
 shipped `@Stake` reader conflated the two (empty set = blanket); it was
 fixed to track pair presence — see §5.6 and §1's convention note.
 
-**Report space (ruled 2026-12-11):** annotated mutants — any verdict, per the
-totals ruling above — live in their own report section: per test
+**Report space (ruled 2026-12-11):** in-scope annotated mutants — any verdict,
+per the totals ruling above — live in their own report section: per test
 class/domain/method, a line item of Survivable mutations killed/survived
 (domain grouping waits for the `@Domain` tranche; package/class until then).
 They cannot be included in the totals. A
@@ -129,14 +131,17 @@ once-survivable mutation that is no longer survivable is the engineer's to
 adjust: the report makes it visible, the tool never fails on it.
 
 **Survivability history (ruled 2026-12-11, contract pending):** each annotated
-mutation gets a history bar over the delta-log span — green = KILLED, red =
-SURVIVED, gray/black = missing data — in the same table cell as the mutation
-name (above or below it) for compactness. Decisive vocabulary matches
-`RunSnapshot.score()`, which counts only KILLED/SURVIVED: EQUIVALENT, crashes
-(RUN_ERROR/MEMORY_ERROR/NON_VIABLE), TIMED_OUT and NO_COVERAGE are missing
-data. TIMED_OUT is *not* a survival — PIT counts it detected ("might indicate
-that the mutation caused an infinite loop but we don't know for sure"), and
-Bradley excludes it as broken. The bar spans the mutant key's own history
+mutation gets a history bar over the delta-log span — in the same table cell
+as the mutation name (above or below it) for compactness. **Bar vocabulary
+(settled 2026-12-11): green = KILLED; red = SURVIVED, and TIMED_OUT under an
+in-scope annotation** (an explicitly identified "could survive" outcome —
+never gray); **gray = missing data** — EQUIVALENT, crashes
+(RUN_ERROR/MEMORY_ERROR/NON_VIABLE), NO_COVERAGE and no-data iterations
+(missing data and no data are indistinguishable, both gray). The status model
+outside the bar is unchanged: TIMED_OUT stays broken/excluded (PIT counts it
+detected, "might indicate that the mutation caused an infinite loop but we
+don't know for sure"; Bradley excludes it as broken). The bar spans the
+mutant key's own history
 window and never a rebaseline boundary. History is best effort, keyed by
 `MutantKey` (ruled 2026-12-11): the key is content-addressed and carries no
 class name, method name or line number, so a rename leaves it unchanged —
