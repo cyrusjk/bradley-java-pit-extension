@@ -91,13 +91,26 @@ check before that tranche.
 
 ## 4. Score interaction
 
-@Survivable(mutators={…}, text=…) = run the mutation, capture the actual
-verdict, and exclude a survivor from the score totals — a kill is fine and
-helps the score either way. The `text` note surfaces with the acknowledged
-survivor in downstream reports, so the exclusion is reviewable, not silent.
-Running beats skipping: the verdict is captured either way, and a claim that
-turns out killed shows the suppression may be stale (whether to surface that
-note is an open question — §5).
+@Survivable = run the mutation, capture the actual verdict, and exclude a
+survivor from the score totals — a kill is fine and helps the score either
+way. Running beats skipping: the verdict is captured either way.
+
+**Parameter semantics (ruled 2026-12-11):** `mutators` omitted = blanket —
+every mutation that survives at this element is acknowledged. `mutators={}`
+(explicitly empty) = inert — same effect as if the annotation were absent.
+An explicit list acknowledges only those operators. The distinction is
+bytecode-visible and probe-verified: javac writes no `mutators` pair when
+omitted and a `mutators=[]` pair when explicitly empty, so the reader tracks
+pair presence ("never visited" = blanket, "visited but empty" = inert). The
+shipped `@Stake` reader conflates the two today (empty set = blanket) — see
+§5 open question.
+
+**Report space (ruled 2026-12-11):** acknowledged survivors get their own
+report section — per test class/domain/method, a line item of Survivable
+mutations killed/survived (domain grouping waits for the `@Domain` tranche;
+package/class until then). They cannot be included in the totals. A
+once-survivable mutation that is no longer survivable is the engineer's to
+adjust: the report makes it visible, the tool never fails on it.
 
 Bradley computes its own score from its own `MutantStatus` model (where
 `EQUIVALENT` is already a distinct, excluded status), so this is a Bradley-side
@@ -120,9 +133,20 @@ the unfiltered floor; Bradley's report is where the nuance lives.
 4. **First tranche** — feedback (`@Stake` shipped, `@Survivable` next) because
    it is report-time, unambiguous, and highest-value; control
    (`@Domain`/`@Mutate`) second. `@MustKill` is shelved — see `parking-lot.md`.
-5. **Stale-suppression signal** — a killed-but-marked mutant: surface the
-   stale-suppression note (the 12-10 reasoning) or stay silent (the
-   "it may kill" wording)?
+5. **Stale-suppression signal** — resolved (2026-12-11): the dedicated report
+   space surfaces the killed/survived line items; the tool never fails on a
+   marked mutant being killed; the engineer adjusts the annotation when it
+   goes stale.
+6. **`@Stake` empty-vs-omitted** — the shipped reader conflates them (empty
+   set = blanket). `@Survivable` rules empty = inert. Align
+   `@Stake(mutators={})` to inert (a shipped-behaviour change), or keep the
+   divergence?
+7. **Survivability history (proposed 2026-12-11, under review)** — track
+   survival percentages across runs for annotated mutations (survived 9 of
+   the last 10 = 0.9), dropped when the annotation goes away. Derivable from
+   the existing delta log with a report-time join to the current annotation
+   set — no new storage. Open: the status vocabulary for the percentage,
+   rebaseline boundaries, key-shift sparsity.
 
 *Parked:* `@Forget`/`@Remember` (reuse override), `@MustKill` — see
 `parking-lot.md`.

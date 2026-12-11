@@ -176,7 +176,13 @@ the effective policy is only authoritative when the config is also under version
 **Decision.** The annotation set drops `@MustKill`; `@Survive` is renamed `@Survivable` with
 params `mutators` (an array) and optional `text`. Semantics: a marked mutant that is killed is
 fine; one that survives is acknowledged, excluded from the score totals, and its `text` note
-surfaces in downstream reports.
+surfaces in downstream reports. Parameter ruling (same day): `mutators` omitted = blanket (all
+survivors acknowledged); `mutators={}` = inert (same as absent); an explicit list acknowledges
+only those operators — the distinction is bytecode-visible (javac writes no pair when omitted,
+a `mutators=[]` pair when explicitly empty; probe-verified) so the ASM reader tracks pair
+presence. Acknowledged survivors get a dedicated report section (per test class/domain/method,
+killed/survived line items), never in the totals; a stale annotation is the engineer's to
+adjust, surfaced by visibility rather than failure.
 
 **Why.** `@MustKill` collapsed into the shipped `@Stake(CRITICAL, mutators=…)`: same test-side
 placement, same trigger (a named mutator survives), same outcome (a CRITICAL finding fails the
