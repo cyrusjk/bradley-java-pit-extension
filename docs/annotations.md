@@ -197,6 +197,23 @@ the unfiltered floor; Bradley's report is where the nuance lives.
    empty set only ever means "all", since inert annotations never reach it.
 7. **Survivability history** — design ruled 2026-12-11, settled in §4; the
    contract is the next step.
+8. **Mutator-enum mechanism** — type ruled (enum, not strings); how to make it
+   type-safe is open. Proposal (2026-12-11, awaiting verdict): a Bradley-owned
+   closed enum in `bradley/annotations` mirroring the registered operators' bare
+   names, plus a registry sync gate asserting `values()` == registry bare names
+   (the `checkOperatorTable` pattern — registry↔docs is already gated, so drift
+   becomes a build failure, not a maintenance habit). Hand-written enum, not a
+   generated one: a public API type should be readable source, and both sides
+   live in this repo. The read path is unaffected — CLASS retention means the
+   reader reads constant names from bytecode, never `valueOf`; the
+   omitted/empty convention carries over untouched (pair presence is
+   type-agnostic). Precise cost: explicit lists cannot name PIT built-in or
+   third-party operators; blanket (omitted) still covers every operator, so the
+   loss is naming, not coverage. Rejected alternatives: `Class[]` factory
+   references (couples test code to engine-internal class names; needs a
+   class→id mapping in the reader); `String[]` + runtime validation (keeps the
+   runtime edge the enum rules out); typed enum + String escape hatch (doubles
+   the API for a hypothetical need — that need is the revisit trigger).
 
 *Parked:* `@Forget`/`@Remember` (reuse override), `@MustKill` — see
 `parking-lot.md`.
