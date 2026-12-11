@@ -39,7 +39,8 @@ class DeltaLogAppendTest {
     }
 
     private RunHeader header(String configHash) {
-        return RunHeader.of("run-1", "abc123", "def456", configHash, 1, "bradley");
+        return RunHeader.of("run-1", "abc123", "def456", configHash, 1, "bradley",
+                150L, "2026-12-10T14:03:22Z");
     }
 
     @Test
@@ -119,32 +120,30 @@ class DeltaLogAppendTest {
     }
 
     @Test
-    void writeEmitsRemovedRecordWithKey() {
-        // spec: P4.2#O7, P4.1#O4 — a mutant present in the previous run but absent in the current
-        // one is reported as removed, and the record carries the mutant's key. The write path
-        // serialises the removed key's methodContentHash, operatorId and deltaSignature into the
-        // {"removed":[{...}]} record, so a reader can shrink the reconstructed state.
+    void writeEmitsRemovedRecordWithLastResult() {
+        // spec: P4.1#O7 — a mutant present in the previous run but absent now is written as a
+        // removed record carrying its full ref (key + address) and its last result (status + test +
+        // level), one JSON object per line, so a reader can shrink the reconstructed state and still
+        // report what the removed mutant last did.
         StringWriter sink = new StringWriter();
         PrintWriter out = new PrintWriter(sink);
 
         DeltaLog log = DeltaLog.write(out, header("config-hash-1"), List.of(), List.of(),
-                List.of(MutantKey.of("removed-hash", "bradley.FIELD_WRITES", "42")));
+                List.of(RemovedMutant.of(mutant(), MutantResult.of(MutantStatus.SURVIVED, null))));
         out.flush();
 
         assertNotNull(log, "write returns a DeltaLog");
         String written = sink.toString();
-        assertTrue(written.contains("\"removed\":["), "the removed list is present");
-        assertTrue(written.contains("\"h\":\"removed-hash\""), "the key hash is serialised");
-        assertTrue(written.contains("\"op\":\"bradley.FIELD_WRITES\""), "the operator is serialised");
-        assertTrue(written.contains("\"d\":\"42\""), "the delta signature is serialised");
+        assertTrue(written.contains("\"removed\":{\"m\""), "the removed record is one object, not an array");
+        assertTrue(written.contains("\"status\":\"SURVIVED\""), "the removed mutant's last status is serialised");
     }
 
     @Test
     void writeRoundTripsHeaderTransitionNewAndRemoved() {
-        // spec: P4.1#I5, P4.2#O7 — the write path emits the header, transitions, new mutants and
-        // removed keys in order, one JSON object per line, and returns a DeltaLog. Multiple removed
-        // keys exercise the list separator and every field of each key, so a dropped field or a
-        // missing comma is caught rather than silently accepted.
+        // spec: P4.1#I5, P4.1#O7, P4.1#O8 — the write path emits the header, transitions, new
+        // mutants and removed mutants in order, one JSON object per line (O8); each new/removed
+        // mutant is its own line, not batched into an array, and a removed mutant carries its last
+        // result alongside its ref.
         StringWriter sink = new StringWriter();
         PrintWriter out = new PrintWriter(sink);
         Transition flip =
@@ -152,18 +151,15 @@ class DeltaLogAppendTest {
 
         DeltaLog log = DeltaLog.write(out, header("config-hash-1"), List.of(flip),
                 List.of(IntroducedMutant.of(mutant(), MutantResult.of(MutantStatus.SURVIVED, null))),
-                List.of(MutantKey.of("h1", "op1", "d1"), MutantKey.of("h2", "op2", "d2")));
+                List.of(RemovedMutant.of(mutant(), MutantResult.of(MutantStatus.KILLED, "com.example.Test"))));
         out.flush();
 
         assertNotNull(log, "write returns a DeltaLog");
         String written = sink.toString();
         assertTrue(written.contains("\"run\":\"run-1\""), "the header is written");
         assertTrue(written.contains("\"from\":\"KILLED\",\"to\":\"SURVIVED\""), "the transition is written");
-        assertTrue(written.contains("\"new\":["), "the new mutants are written");
-        assertTrue(
-                written.contains(
-                        "\"removed\":[{\"h\":\"h1\",\"op\":\"op1\",\"d\":\"d1\"},{\"h\":\"h2\",\"op\":\"op2\",\"d\":\"d2\"}]"),
-                "both removed keys are serialised in order with a separating comma");
+        assertTrue(written.contains("\"new\":{\"m\""), "the new mutant is one object per line");
+        assertTrue(written.contains("\"removed\":{\"m\""), "the removed mutant is one object per line");
     }
 
     private static List<String> readLines(Path log) {

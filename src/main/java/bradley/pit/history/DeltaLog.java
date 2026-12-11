@@ -18,8 +18,8 @@ import java.util.List;
 
 /**
  * Appends a run's delta to the append-only, delta-encoded log: the header, the status transitions,
- * and (when present) the newly-introduced mutants — one JSON object per line, nothing else. The
- * {@code configHash} is enforced here, in the schema, not in documentation: a header without one
+ * the newly-introduced mutants, and the removed mutants — one JSON object per event, nothing else.
+ * The {@code configHash} is enforced here, in the schema, not in documentation: a header without one
  * is rejected before anything is written, so a config change can never silently read as a run of
  * status transitions.
  */
@@ -28,13 +28,14 @@ public final class DeltaLog {
     private DeltaLog() {}
 
     public static DeltaLog append(
-            Path path, RunHeader header, List<Transition> transitions, List<IntroducedMutant> newMutants) {
+            Path path, RunHeader header, List<Transition> transitions,
+            List<IntroducedMutant> newMutants) {
         return append(path, header, transitions, newMutants, List.of());
     }
 
     public static DeltaLog append(
-            Path path, RunHeader header, List<Transition> transitions, List<IntroducedMutant> newMutants,
-            List<MutantKey> removed) {
+            Path path, RunHeader header, List<Transition> transitions,
+            List<IntroducedMutant> newMutants, List<RemovedMutant> removed) {
         List<String> lines = render(header, transitions, newMutants, removed);
         try {
             Files.write(
@@ -55,7 +56,7 @@ public final class DeltaLog {
      */
     public static DeltaLog write(
             PrintWriter out, RunHeader header, List<Transition> transitions,
-            List<IntroducedMutant> newMutants, List<MutantKey> removed) {
+            List<IntroducedMutant> newMutants, List<RemovedMutant> removed) {
         for (String line : render(header, transitions, newMutants, removed)) {
             out.println(line);
         }
@@ -64,22 +65,23 @@ public final class DeltaLog {
 
     private static List<String> render(
             RunHeader header, List<Transition> transitions, List<IntroducedMutant> newMutants,
-            List<MutantKey> removed) {
+            List<RemovedMutant> removed) {
         String configHash = header.configHash();
         if (configHash == null || configHash.isBlank()) {
             throw new IllegalArgumentException("configHash is required in the run header");
         }
 
-        List<String> lines = new ArrayList<>(transitions.size() + 2);
+        List<String> lines =
+                new ArrayList<>(transitions.size() + newMutants.size() + removed.size() + 1);
         lines.add(headerLine(header));
         for (Transition transition : transitions) {
             lines.add(transitionLine(transition));
         }
-        if (!newMutants.isEmpty()) {
-            lines.add(newMutantsLine(newMutants));
+        for (IntroducedMutant newMutant : newMutants) {
+            lines.add(newMutantLine(newMutant));
         }
-        if (!removed.isEmpty()) {
-            lines.add(removedLine(removed));
+        for (RemovedMutant removedMutant : removed) {
+            lines.add(removedLine(removedMutant));
         }
         return lines;
     }
@@ -97,6 +99,10 @@ public final class DeltaLog {
                 + header.schema()
                 + ",\"tool\":"
                 + Json.quote(header.tool())
+                + ",\"durationMs\":"
+                + header.durationMs()
+                + ",\"timestamp\":"
+                + Json.quote(header.timestamp())
                 + "}";
     }
 
@@ -116,41 +122,28 @@ public final class DeltaLog {
                 + "}";
     }
 
-    private static String newMutantsLine(List<IntroducedMutant> newMutants) {
-        StringBuilder sb = new StringBuilder("{\"new\":[");
-        for (int i = 0; i < newMutants.size(); i++) {
-            if (i > 0) {
-                sb.append(',');
-            }
-            IntroducedMutant mutant = newMutants.get(i);
-            String killingTest = mutant.result().killingTest();
-            String test = killingTest == null ? "null" : Json.quote(killingTest);
-            sb.append("{\"m\":")
-                    .append(refJson(mutant.ref()))
-                    .append(",\"status\":")
-                    .append(Json.quote(mutant.result().status().name()))
-                    .append(",\"test\":")
-                    .append(test)
-                    .append(",\"l\":")
-                    .append(Json.quote(mutant.result().level().name()))
-                    .append('}');
-        }
-        return sb.append("]}").toString();
+    private static String newMutantLine(IntroducedMutant mutant) {
+        return "{\"new\":{\"m\":"
+                + refJson(mutant.ref())
+                + ",\"status\":"
+                + Json.quote(mutant.result().status().name())
+                + ",\"test\":"
+                + (mutant.result().killingTest() == null ? "null" : Json.quote(mutant.result().killingTest()))
+                + ",\"l\":"
+                + Json.quote(mutant.result().level().name())
+                + "}}";
     }
 
-    private static String removedLine(List<MutantKey> removed) {
-        StringBuilder sb = new StringBuilder("{\"removed\":[");
-        for (int i = 0; i < removed.size(); i++) {
-            if (i > 0) {
-                sb.append(',');
-            }
-            MutantKey key = removed.get(i);
-            sb.append("{\"h\":").append(Json.quote(key.methodContentHash()))
-                    .append(",\"op\":").append(Json.quote(key.operatorId()))
-                    .append(",\"d\":").append(Json.quote(key.deltaSignature()))
-                    .append('}');
-        }
-        return sb.append("]}").toString();
+    private static String removedLine(RemovedMutant mutant) {
+        return "{\"removed\":{\"m\":"
+                + refJson(mutant.ref())
+                + ",\"status\":"
+                + Json.quote(mutant.result().status().name())
+                + ",\"test\":"
+                + (mutant.result().killingTest() == null ? "null" : Json.quote(mutant.result().killingTest()))
+                + ",\"l\":"
+                + Json.quote(mutant.result().level().name())
+                + "}}";
     }
 
     /** The key (identity) and the address (navigation snapshot) of one mutant. */

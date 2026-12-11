@@ -53,6 +53,14 @@ class TransitionComputationTest {
         return result;
     }
 
+    private static Map<MutantKey, MutantRef> previousRefs(String... signatures) {
+        Map<MutantKey, MutantRef> result = new HashMap<>();
+        for (String signature : signatures) {
+            result.put(key(signature), ref(signature));
+        }
+        return result;
+    }
+
     @Test
     void oneFlipPlusUnchangedMutantsYieldsExactlyOneTransition() {
         // spec: P4.2#O1 — a single KILLED -> SURVIVED flip with several otherwise-unchanged
@@ -71,7 +79,7 @@ class TransitionComputationTest {
 
         RunDelta delta =
                 TransitionComputation.compute(
-                        CONFIG_A, CONFIG_A, previous, current, addresses("10", "11", "12"));
+                        CONFIG_A, CONFIG_A, previous, current, addresses("10", "11", "12"), Map.of());
 
         assertEquals(1, delta.transitions().size(), "exactly one transition");
         Transition t = delta.transitions().get(0);
@@ -92,7 +100,7 @@ class TransitionComputationTest {
 
         RunDelta delta =
                 TransitionComputation.compute(
-                        CONFIG_A, CONFIG_A, state, state, addresses("10", "11"));
+                        CONFIG_A, CONFIG_A, state, state, addresses("10", "11"), Map.of());
 
         assertFalse(delta.isRebaseline(), "a delta, not a re-baseline");
         assertTrue(delta.transitions().isEmpty(), "no transitions");
@@ -108,7 +116,7 @@ class TransitionComputationTest {
 
         RunDelta delta =
                 TransitionComputation.compute(
-                        CONFIG_A, CONFIG_B, state, state, addresses("10"));
+                        CONFIG_A, CONFIG_B, state, state, addresses("10"), Map.of());
 
         assertTrue(delta.isRebaseline(), "config change is a re-baseline");
         assertNotNull(delta.reason(), "a re-baseline carries a reason");
@@ -127,7 +135,7 @@ class TransitionComputationTest {
 
         RunDelta delta =
                 TransitionComputation.compute(
-                        CONFIG_A, CONFIG_A, previous, current, addresses("10"));
+                        CONFIG_A, CONFIG_A, previous, current, addresses("10"), Map.of());
 
         assertEquals(1, delta.transitions().size(), "exactly one transition");
         Transition t = delta.transitions().get(0);
@@ -149,7 +157,7 @@ class TransitionComputationTest {
 
         RunDelta delta =
                 TransitionComputation.compute(
-                        CONFIG_A, CONFIG_A, previous, current, addresses("10", "11"));
+                        CONFIG_A, CONFIG_A, previous, current, addresses("10", "11"), Map.of());
 
         assertTrue(delta.transitions().isEmpty(), "no transitions");
         assertEquals(
@@ -173,7 +181,7 @@ class TransitionComputationTest {
 
         RunDelta delta =
                 TransitionComputation.compute(
-                        CONFIG_A, CONFIG_A, previous, current, addresses("10", "11"));
+                        CONFIG_A, CONFIG_A, previous, current, addresses("10", "11"), Map.of());
 
         assertEquals(1, delta.transitions().size(), "only the changed mutant transitions");
         assertEquals(key("10"), delta.transitions().get(0).mutant().key());
@@ -192,7 +200,7 @@ class TransitionComputationTest {
 
         RunDelta delta =
                 TransitionComputation.compute(
-                        CONFIG_A, CONFIG_A, previous, current, addresses("10"));
+                        CONFIG_A, CONFIG_A, previous, current, addresses("10"), Map.of());
 
         assertEquals(1, delta.transitions().size(), "exactly one transition");
         assertEquals(MutantStatus.KILLED, delta.transitions().get(0).from());
@@ -208,11 +216,14 @@ class TransitionComputationTest {
         Map<MutantKey, MutantResult> current = Map.of();
 
         RunDelta delta =
-                TransitionComputation.compute(CONFIG_A, CONFIG_A, previous, current, addresses());
+                TransitionComputation.compute(CONFIG_A, CONFIG_A, previous, current, addresses(), previousRefs("10"));
 
         assertTrue(delta.transitions().isEmpty(), "no transition");
         assertTrue(delta.newMutants().isEmpty(), "no new mutant");
-        assertEquals(List.of(key("10")), delta.removed(), "the removed mutant is reported");
+        assertEquals(
+                List.of(RemovedMutant.of(ref("10"), MutantResult.of(MutantStatus.KILLED, TEST_A))),
+                delta.removed(),
+                "the removed mutant is reported with its last result");
     }
 
     @Test
@@ -226,7 +237,7 @@ class TransitionComputationTest {
 
         RunDelta delta =
                 TransitionComputation.compute(
-                        CONFIG_A, CONFIG_A, previous, current, addresses("10"));
+                        CONFIG_A, CONFIG_A, previous, current, addresses("10"), Map.of());
 
         assertEquals(1, delta.transitions().size(), "exactly one transition");
         assertEquals(MutantStatus.TIMED_OUT, delta.transitions().get(0).to());
@@ -245,7 +256,7 @@ class TransitionComputationTest {
 
         RunDelta delta =
                 TransitionComputation.compute(
-                        CONFIG_A, CONFIG_A, previous, current, addresses("10"));
+                        CONFIG_A, CONFIG_A, previous, current, addresses("10"), Map.of());
 
         assertEquals(1, delta.transitions().size(), "the level change is one transition");
         Transition t = delta.transitions().get(0);

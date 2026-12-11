@@ -13,9 +13,10 @@ import java.util.Objects;
 
 /**
  * Computes the delta between two runs: given the previous and current mutant→result maps (plus the
- * current run's mutant addresses), emit the status transitions and newly-introduced mutants — or a
- * re-baseline when the config changed. A config change is never diffed as status transitions; it
- * is a re-baseline carrying the reason, because comparing across a config change is worthless.
+ * current run's mutant addresses and the previous run's refs), emit the status transitions, the
+ * newly-introduced mutants, and the removed mutants — or a re-baseline when the config changed. A
+ * config change is never diffed as status transitions; it is a re-baseline carrying the reason,
+ * because comparing across a config change is worthless.
  */
 public final class TransitionComputation {
 
@@ -26,7 +27,8 @@ public final class TransitionComputation {
             String currentConfigHash,
             Map<MutantKey, MutantResult> previous,
             Map<MutantKey, MutantResult> current,
-            Map<MutantKey, MutantAddress> addresses) {
+            Map<MutantKey, MutantAddress> addresses,
+            Map<MutantKey, MutantRef> previousRefs) {
         if (!previousConfigHash.equals(currentConfigHash)) {
             return RunDelta.rebaseline(
                     "config changed: " + previousConfigHash + " -> " + currentConfigHash,
@@ -35,7 +37,7 @@ public final class TransitionComputation {
 
         List<Transition> transitions = new ArrayList<>();
         List<IntroducedMutant> newMutants = new ArrayList<>();
-        List<MutantKey> removed = new ArrayList<>();
+        List<RemovedMutant> removed = new ArrayList<>();
         for (Map.Entry<MutantKey, MutantResult> entry : current.entrySet()) {
             MutantKey key = entry.getKey();
             MutantResult curr = entry.getValue();
@@ -57,7 +59,10 @@ public final class TransitionComputation {
         }
         for (Map.Entry<MutantKey, MutantResult> entry : previous.entrySet()) {
             if (!current.containsKey(entry.getKey())) {
-                removed.add(entry.getKey());
+                MutantRef priorRef = Objects.requireNonNull(
+                        previousRefs.get(entry.getKey()),
+                        "no prior ref for removed mutant " + entry.getKey());
+                removed.add(RemovedMutant.of(priorRef, entry.getValue()));
             }
         }
         return RunDelta.delta(transitions, newMutants, removed);

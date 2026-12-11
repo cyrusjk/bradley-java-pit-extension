@@ -4,7 +4,6 @@
  */
 package bradley.pit.history;
 
-import bradley.pit.identity.MutantKey;
 import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
@@ -20,11 +19,11 @@ public final class RunDelta {
     private final @Nullable String reason;
     private final List<Transition> transitions;
     private final List<IntroducedMutant> newMutants;
-    private final List<MutantKey> removed;
+    private final List<RemovedMutant> removed;
 
     private RunDelta(
             boolean rebaseline, @Nullable String reason, List<Transition> transitions,
-            List<IntroducedMutant> newMutants, List<MutantKey> removed) {
+            List<IntroducedMutant> newMutants, List<RemovedMutant> removed) {
         this.rebaseline = rebaseline;
         this.reason = reason;
         this.transitions = List.copyOf(transitions);
@@ -33,7 +32,7 @@ public final class RunDelta {
     }
 
     public static RunDelta delta(
-            List<Transition> transitions, List<IntroducedMutant> newMutants, List<MutantKey> removed) {
+            List<Transition> transitions, List<IntroducedMutant> newMutants, List<RemovedMutant> removed) {
         return new RunDelta(false, null, transitions, newMutants, removed);
     }
 
@@ -57,8 +56,8 @@ public final class RunDelta {
         return newMutants;
     }
 
-    /** Mutants present in the previous run and absent now; their keys, for removal on replay. */
-    public List<MutantKey> removed() {
+    /** Mutants present in the previous run and absent now; each with its last result, for removal. */
+    public List<RemovedMutant> removed() {
         return removed;
     }
 

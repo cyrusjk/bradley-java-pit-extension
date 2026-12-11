@@ -95,17 +95,15 @@ public final class HistoryStore {
                 Transition transition = parseTransition(obj);
                 state.put(
                         transition.mutant().key(),
-                        MutantResult.of(transition.to(), transition.killingTest()));
+                        MutantResult.of(transition.to(), transition.killingTest(), transition.level()));
                 refs.put(transition.mutant().key(), transition.mutant());
             } else if (obj.containsKey("new")) {
-                for (IntroducedMutant newMutant : parseNew(obj)) {
-                    state.put(newMutant.ref().key(), newMutant.result());
-                    refs.put(newMutant.ref().key(), newMutant.ref());
-                }
+                IntroducedMutant newMutant = parseNew(obj);
+                state.put(newMutant.ref().key(), newMutant.result());
+                refs.put(newMutant.ref().key(), newMutant.ref());
             } else if (obj.containsKey("removed")) {
-                for (MutantKey key : parseRemoved(obj)) {
-                    state.remove(key);
-                }
+                RemovedMutant removed = parseRemoved(obj);
+                state.remove(removed.ref().key());
             } else {
                 throw new IllegalArgumentException(
                         "unrecognized record at " + source + " line " + (lineNo + 1));
@@ -138,7 +136,9 @@ public final class HistoryStore {
                 str(obj, "base"),
                 str(obj, "configHash"),
                 intField(obj, "schema"),
-                str(obj, "tool"));
+                str(obj, "tool"),
+                longField(obj, "durationMs"),
+                str(obj, "timestamp"));
     }
 
     private static Transition parseTransition(Map<String, Object> obj) {
@@ -150,20 +150,24 @@ public final class HistoryStore {
                 level(obj));
     }
 
-    private static List<IntroducedMutant> parseNew(Map<String, Object> obj) {
-        List<Object> arr = listField(obj, "new");
-        List<IntroducedMutant> newMutants = new ArrayList<>(arr.size());
-        for (Object element : arr) {
-            Map<String, Object> entry = asMap(element);
-            newMutants.add(
-                    IntroducedMutant.of(
-                            parseRef(mapField(entry, "m")),
-                            MutantResult.of(
-                                    MutantStatus.valueOf(str(entry, "status")),
-                                    nullableString(entry.get("test")),
-                                    level(entry))));
-        }
-        return newMutants;
+    private static IntroducedMutant parseNew(Map<String, Object> obj) {
+        Map<String, Object> entry = mapField(obj, "new");
+        return IntroducedMutant.of(
+                parseRef(mapField(entry, "m")),
+                MutantResult.of(
+                        MutantStatus.valueOf(str(entry, "status")),
+                        nullableString(entry.get("test")),
+                        level(entry)));
+    }
+
+    private static RemovedMutant parseRemoved(Map<String, Object> obj) {
+        Map<String, Object> entry = mapField(obj, "removed");
+        return RemovedMutant.of(
+                parseRef(mapField(entry, "m")),
+                MutantResult.of(
+                        MutantStatus.valueOf(str(entry, "status")),
+                        nullableString(entry.get("test")),
+                        level(entry)));
     }
 
     /** The {@code l} field, defaulting to NORMAL for pre-level logs so old deltas still load. */
@@ -176,16 +180,6 @@ public final class HistoryStore {
             throw new IllegalArgumentException(missing("l", "a string"));
         }
         return StakeLevel.valueOf((String) value);
-    }
-
-    private static List<MutantKey> parseRemoved(Map<String, Object> obj) {
-        List<Object> arr = listField(obj, "removed");
-        List<MutantKey> keys = new ArrayList<>(arr.size());
-        for (Object element : arr) {
-            Map<String, Object> entry = asMap(element);
-            keys.add(MutantKey.of(str(entry, "h"), str(entry, "op"), str(entry, "d")));
-        }
-        return keys;
     }
 
     private static MutantRef parseRef(Map<String, Object> m) {
@@ -217,6 +211,14 @@ public final class HistoryStore {
         return ((Number) value).intValue();
     }
 
+    private static long longField(Map<String, Object> obj, String key) {
+        Object value = obj.get(key);
+        if (!(value instanceof Number)) {
+            throw new IllegalArgumentException(missing(key, "a number"));
+        }
+        return ((Number) value).longValue();
+    }
+
     @SuppressWarnings("unchecked")
     private static Map<String, Object> mapField(Map<String, Object> obj, String key) {
         Object value = obj.get(key);
@@ -224,15 +226,6 @@ public final class HistoryStore {
             throw new IllegalArgumentException(missing(key, "an object"));
         }
         return (Map<String, Object>) value;
-    }
-
-    @SuppressWarnings("unchecked")
-    private static List<Object> listField(Map<String, Object> obj, String key) {
-        Object value = obj.get(key);
-        if (!(value instanceof List)) {
-            throw new IllegalArgumentException(missing(key, "an array"));
-        }
-        return (List<Object>) value;
     }
 
     private static String missing(String key, String expected) {

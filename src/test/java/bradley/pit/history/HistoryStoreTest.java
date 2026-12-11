@@ -58,7 +58,7 @@ class HistoryStoreTest {
     }
 
     private static RunHeader header(String runId, String commit, String base) {
-        return RunHeader.of(runId, commit, base, CONFIG_A, 1, "bradley");
+        return RunHeader.of(runId, commit, base, CONFIG_A, 1, "bradley", 150L, "2026-12-10T14:03:22Z");
     }
 
     @Test
@@ -217,15 +217,15 @@ class HistoryStoreTest {
 
     @Test
     void removedRecordShrinksReconstructedState() {
-        // spec: P4.2#O7 — a mutant present in the previous run but absent in the current one is
+        // spec: P4.1#O7 — a mutant present in the previous run but absent in the current one is
         // reported as a removed entry naming the mutant, so the reconstructed state shrinks and a
-        // stale survivor can never inflate the score. Replaying a {"removed":[{"h","op","d"}]}
-        // record after the run-1 baseline must drop the mutant from run-2's snapshot.
+        // stale survivor can never inflate the score. Replaying a removed record after the run-1
+        // baseline must drop the mutant from run-2's snapshot.
         Path log = tempDir.resolve("removed.jsonl");
         DeltaLog.append(log, header("run-1", "c1", "c0"), List.of(),
                 List.of(nm("1", MutantStatus.SURVIVED, null)));
         DeltaLog.append(log, header("run-2", "c2", "c1"), List.of(), List.of(),
-                List.of(key("1")));
+                List.of(RemovedMutant.of(ref("1"), MutantResult.of(MutantStatus.SURVIVED, null))));
 
         HistoryStore store = HistoryStore.load(log);
 
@@ -237,12 +237,11 @@ class HistoryStoreTest {
 
     @Test
     void removedRecordMissingHashFieldThrowsNamingTheField() {
-        // spec: P4.2#O7, P4.1#O4 — the removed entry is keyed by the mutant's identity fields, so a
-        // record whose element is missing "h" cannot name the mutant; the loader must fail loudly
-        // with a diagnostic naming the field rather than read a half-formed key. This is the
-        // malformed-log failure behaviour of P4.1: reject with a named diagnostic, never a partial
-        // or fabricated read.
-        String log = "{\"removed\":[{\"op\":\"bradley.FIELD_WRITES\",\"d\":\"1\"}]}";
+        // spec: P4.1#O7, P4.1#O4 — the removed entry carries the mutant's ref, so a record whose ref
+        // is missing "h" cannot name the mutant; the loader must fail loudly with a diagnostic
+        // naming the field rather than read a half-formed ref. This is the malformed-log failure
+        // behaviour of P4.1: reject with a named diagnostic, never a partial or fabricated read.
+        String log = "{\"removed\":{\"m\":{\"op\":\"bradley.FIELD_WRITES\",\"d\":\"1\"},\"status\":\"SURVIVED\"}}";
 
         IllegalArgumentException e = assertThrows(
                 IllegalArgumentException.class,
@@ -281,11 +280,11 @@ class HistoryStoreTest {
     }
 
     @Test
-    void newRecordWithNonArrayValueThrowsNamingTheField() {
-        // spec: P4.2#O5, P4.2#O7 — the "new" (and "removed") record is an array; a record whose
-        // "new" is not an array is malformed and must fail loudly naming "new", never silently
-        // coerce a single element into a list.
-        String log = "{\"new\":\"not-an-array\"}";
+    void newRecordWithNonObjectValueThrowsNamingTheField() {
+        // spec: P4.1#O8 — the "new" record is a single object, one per line; a record whose "new" is
+        // not an object is malformed and must fail loudly naming "new", never silently coerce a
+        // value into a mutant.
+        String log = "{\"new\":\"not-an-object\"}";
 
         IllegalArgumentException e = assertThrows(
                 IllegalArgumentException.class,

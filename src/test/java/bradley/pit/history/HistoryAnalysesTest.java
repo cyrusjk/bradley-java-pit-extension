@@ -49,7 +49,7 @@ class HistoryAnalysesTest {
     }
 
     private static RunHeader header(String runId, String commit, String base, String configHash) {
-        return RunHeader.of(runId, commit, base, configHash, 1, "bradley");
+        return RunHeader.of(runId, commit, base, configHash, 1, "bradley", 150L, "2026-12-10T14:03:22Z");
     }
 
     @Test

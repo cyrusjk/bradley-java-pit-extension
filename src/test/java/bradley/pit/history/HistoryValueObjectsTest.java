@@ -37,7 +37,8 @@ class HistoryValueObjectsTest {
         // that orders runs (I5). Every accessor returns the value given to {@code of}, and two
         // headers built from the same values are equal with equal hash codes.
         RunHeader header =
-                RunHeader.of("run-1", "abc123", "def456", "config-hash-1", 1, "bradley");
+                RunHeader.of("run-1", "abc123", "def456", "config-hash-1", 1, "bradley",
+                        150L, "2026-12-10T14:03:22Z");
 
         assertEquals("run-1", header.runId());
         assertEquals("abc123", header.commit());
@@ -45,14 +46,18 @@ class HistoryValueObjectsTest {
         assertEquals("config-hash-1", header.configHash());
         assertEquals(1, header.schema());
         assertEquals("bradley", header.tool());
+        assertEquals(150L, header.durationMs());
+        assertEquals("2026-12-10T14:03:22Z", header.timestamp());
 
         RunHeader same =
-                RunHeader.of("run-1", "abc123", "def456", "config-hash-1", 1, "bradley");
+                RunHeader.of("run-1", "abc123", "def456", "config-hash-1", 1, "bradley",
+                        150L, "2026-12-10T14:03:22Z");
         assertEquals(header, same, "headers built from equal values are equal");
         assertEquals(header.hashCode(), same.hashCode(), "equal headers share a hash code");
 
         RunHeader different =
-                RunHeader.of("run-2", "abc123", "def456", "config-hash-1", 1, "bradley");
+                RunHeader.of("run-2", "abc123", "def456", "config-hash-1", 1, "bradley",
+                        150L, "2026-12-10T14:03:22Z");
         assertNotEquals(header, different, "a differing runId makes headers unequal");
     }
 
@@ -166,7 +171,7 @@ class HistoryValueObjectsTest {
     void runSnapshotCarriesHeaderAndResults() {
         // spec: P4.3#I1 — reconstruction is lossless: the snapshot reproduces the header and the
         // mutant→result map it was built from, nothing dropped or defaulted.
-        RunHeader header = RunHeader.of("run-1", "abc", "def", "cfg", 1, "bradley");
+        RunHeader header = RunHeader.of("run-1", "abc", "def", "cfg", 1, "bradley", 150L, "2026-12-10T14:03:22Z");
         MutantResult result = MutantResult.of(MutantStatus.KILLED, "com.example.Test");
         java.util.Map<MutantKey, MutantResult> results = java.util.Map.of(
                 MutantKey.of("hash", "bradley.FIELD_WRITES", "10"), result);

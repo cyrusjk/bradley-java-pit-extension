@@ -15,22 +15,26 @@ public final class RunHeader {
     private final String configHash;
     private final int schema;
     private final String tool;
+    private final long durationMs;
+    private final String timestamp;
 
     private RunHeader(
             String runId, String commit, String baseCommit, String configHash, int schema,
-            String tool) {
+            String tool, long durationMs, String timestamp) {
         this.runId = runId;
         this.commit = commit;
         this.baseCommit = baseCommit;
         this.configHash = configHash;
         this.schema = schema;
         this.tool = tool;
+        this.durationMs = durationMs;
+        this.timestamp = timestamp;
     }
 
     public static RunHeader of(
             String runId, String commit, String baseCommit, String configHash, int schema,
-            String tool) {
-        return new RunHeader(runId, commit, baseCommit, configHash, schema, tool);
+            String tool, long durationMs, String timestamp) {
+        return new RunHeader(runId, commit, baseCommit, configHash, schema, tool, durationMs, timestamp);
     }
 
     public String runId() {
@@ -57,6 +61,14 @@ public final class RunHeader {
         return tool;
     }
 
+    public long durationMs() {
+        return durationMs;
+    }
+
+    public String timestamp() {
+        return timestamp;
+    }
+
     @Override
     public boolean equals(Object other) {
         if (this == other) {
@@ -67,16 +79,18 @@ public final class RunHeader {
         }
         RunHeader that = (RunHeader) other;
         return schema == that.schema
+                && durationMs == that.durationMs
                 && runId.equals(that.runId)
                 && commit.equals(that.commit)
                 && baseCommit.equals(that.baseCommit)
                 && configHash.equals(that.configHash)
-                && tool.equals(that.tool);
+                && tool.equals(that.tool)
+                && timestamp.equals(that.timestamp);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(runId, commit, baseCommit, configHash, schema, tool);
+        return Objects.hash(runId, commit, baseCommit, configHash, schema, tool, durationMs, timestamp);
     }
 
     @Override
