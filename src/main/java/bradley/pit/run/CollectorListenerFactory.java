@@ -27,11 +27,16 @@ import bradley.pit.report.MutationFinding;
 import bradley.pit.report.SarifWriter;
 import bradley.pit.stake.Stake;
 import bradley.pit.stake.StakeResolver;
+import bradley.pit.survivable.MutatorNameValidator;
+import bradley.pit.survivable.ResultTimeNameCheck;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -75,8 +80,19 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
                 mutants -> MutantAddressResolver.resolve(identity, mutants);
         Function<String, byte[]> allBytes =
                 ClassPathBytes.fromClasspath(args.data().getClassPathElements());
+        Collection<String> configuredMutators = args.data().getMutators();
+        Set<String> universe =
+                null == configuredMutators ? Set.of() : new HashSet<>(configuredMutators);
+        Set<String> sweptTestClasses = args.data().getMutationClassPaths().test().stream()
+                .map(ClassName::asJavaName)
+                .collect(Collectors.toSet());
+        ResultTimeNameCheck nameCheck =
+                new ResultTimeNameCheck(sweptTestClasses, universe, allBytes);
         Function<String, Stake> stakeReader =
-                testIdentifier -> StakeResolver.ofTest(testIdentifier, allBytes);
+                testIdentifier -> {
+                    nameCheck.check(testIdentifier);
+                    return StakeResolver.ofTest(testIdentifier, allBytes);
+                };
         ResultCollector collector = new ResultCollector(keyer, stakeReader, addresser);
         String reportDir = args.data().getReportDir();
         String coveragePath =
@@ -91,6 +107,7 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
             @Override
             public void runStart() {
                 collector.runStart();
+                sweepTestNames(args.data().getMutationClassPaths().test(), allBytes, universe);
             }
 
             @Override
@@ -201,6 +218,25 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
                 findings.stream().map(f -> f.stake().level()).collect(Collectors.toList()))) {
             throw new IllegalStateException("a CRITICAL @Stake finding failed the run");
         }
+    }
+
+    /**
+     * Validates every supplied test class's annotation mutator names before any mutation work
+     * (P7.2 O6): one error naming every improper name, thrown from the run-start hook.
+     */
+    static void sweepTestNames(
+            Collection<ClassName> testClasses,
+            Function<String, byte[]> allBytes,
+            Set<String> universe) {
+        Map<String, byte[]> byName = new LinkedHashMap<>();
+        for (ClassName testClass : testClasses) {
+            String name = testClass.asJavaName();
+            byte[] bytes = allBytes.apply(name);
+            if (null != bytes) {
+                byName.put(name, bytes);
+            }
+        }
+        MutatorNameValidator.sweepNames(byName, universe);
     }
 
     @Override

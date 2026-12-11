@@ -142,12 +142,14 @@ public final class StakeResolver {
                 : read(bytes, methodNameOf(testIdentifier), paramDescriptorOf(testIdentifier));
     }
 
-    private static String classNameOf(String identifier) {
+    /** The class name of a PIT/JUnit test identifier (everything before the {@code .[engine:} segment). */
+    public static String classNameOf(String identifier) {
         int engine = identifier.indexOf(".[engine:");
         return engine < 0 ? identifier : identifier.substring(0, engine);
     }
 
-    private static String methodNameOf(String identifier) {
+    /** The method name of a PIT/JUnit test identifier's {@code [method:…]} segment (parameters stripped). */
+    public static String methodNameOf(String identifier) {
         String segment = methodSegmentOf(identifier);
         if (segment == null) {
             return "";
