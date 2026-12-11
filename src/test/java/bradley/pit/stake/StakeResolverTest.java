@@ -130,9 +130,9 @@ class StakeResolverTest {
 
     @Test
     void explicitlyEmptyMutatorsMeansNoneAndWarns() {
-        // An explicitly empty mutators array applies to no operator: the annotation is discarded as
-        // absent (read() falls through to the class stake, then normal), and the likely user error
-        // is warned about.
+        // spec: P7.1#O11 — an explicitly empty mutators array applies to no operator: the
+        // annotation is discarded as absent (read() falls through to the class stake, then
+        // normal), and the likely user error is warned about.
         byte[] bytes = classWithEmptyMutatorsStake();
         List<LogRecord> records = captureWarnings(() -> {
             Stake resolved = StakeResolver.read(bytes, "m");
@@ -144,8 +144,8 @@ class StakeResolverTest {
 
     @Test
     void omittedMutatorsMeansAllAndDoesNotWarn() {
-        // The omitted form is the documented blanket: @Stake with no mutators pair applies to every
-        // operator, and no warning is logged.
+        // spec: P7.1#O11 — the omitted form is the documented blanket: @Stake with no mutators
+        // pair applies to every operator, and no warning is logged.
         byte[] bytes = classWithCriticalAndIgnorableMethod();
         List<LogRecord> records = captureWarnings(() -> {
             Stake resolved = StakeResolver.read(bytes, "m");
@@ -156,8 +156,9 @@ class StakeResolverTest {
 
     @Test
     void explicitlyEmptyClassStakeIsInertNotBlanket() {
-        // An explicitly empty class-level array is inert, not blanket: with no method annotation the
-        // read falls through to normal (there is no class stake to inherit), with one warning.
+        // spec: P7.1#O11 — an explicitly empty class-level array is inert, not blanket: with no
+        // method annotation the read falls through to normal (there is no class stake to
+        // inherit), with one warning.
         byte[] bytes = classWithEmptyMutatorsClassStake();
         List<LogRecord> records = captureWarnings(() -> {
             assertEquals(StakeLevel.NORMAL, StakeResolver.read(bytes, "m").level());
@@ -167,8 +168,8 @@ class StakeResolverTest {
 
     @Test
     void readerReadsAnExplicitMutatorList() {
-        // Reader-level scoped form: @Stake(CRITICAL, mutators={"SWAP_PARAMS"}) reads the array
-        // values into the stake.
+        // spec: P7.1#O5 — reader-level scoped form: @Stake(CRITICAL, mutators={"SWAP_PARAMS"})
+        // reads the array values into the stake.
         Stake resolved = StakeResolver.read(classWithScopedStake(), "m");
         assertEquals(StakeLevel.CRITICAL, resolved.level());
         assertEquals(Set.of("SWAP_PARAMS"), resolved.mutators());
