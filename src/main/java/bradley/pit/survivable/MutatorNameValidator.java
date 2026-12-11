@@ -4,16 +4,16 @@
  */
 package bradley.pit.survivable;
 
+import bradley.pit.annotation.AnnotationScanner;
+import bradley.pit.annotation.MethodDeclaration;
+import bradley.pit.annotation.ScannedClass;
+import bradley.pit.stake.StakeDeclaration;
+import bradley.pit.stake.StakeReader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
-import org.pitest.reloc.asm.AnnotationVisitor;
-import org.pitest.reloc.asm.ClassReader;
-import org.pitest.reloc.asm.ClassVisitor;
-import org.pitest.reloc.asm.MethodVisitor;
-import org.pitest.reloc.asm.Opcodes;
 
 /**
  * Validates annotation mutator names against the run's operator universe (contract P7.2). Two
@@ -22,12 +22,12 @@ import org.pitest.reloc.asm.Opcodes;
  * executing from classes the sweep did not cover. Improper names throw
  * {@link IllegalArgumentException} — the repo's convention for invalid input — naming the element,
  * the name, and the valid set. Both {@code @Survivable} and {@code @Stake} names are validated;
- * matching is the shipped bare-name rule.
+ * matching is the shipped bare-name rule. The bytecode scan is the shared {@link AnnotationScanner}.
  */
 public final class MutatorNameValidator {
 
-    private static final String SURVIVABLE_DESCRIPTOR = "Lbradley/annotations/Survivable;";
-    private static final String STAKE_DESCRIPTOR = "Lbradley/annotations/Stake;";
+    private static final AnnotationScanner SCANNER =
+            AnnotationScanner.of(new StakeReader(), new SurvivableReader());
 
     private MutatorNameValidator() {}
 
@@ -81,66 +81,44 @@ public final class MutatorNameValidator {
             String methodName,
             Set<String> universe,
             List<String> problems) {
-        new ClassReader(bytes)
-                .accept(
-                        new ClassVisitor(Opcodes.ASM9) {
-                            @Override
-                            public AnnotationVisitor visitAnnotation(
-                                    String descriptor, boolean visible) {
-                                return isMutatorsAnnotation(descriptor)
-                                        ? nameVisitor(className, universe, problems)
-                                        : null;
-                            }
-
-                            @Override
-                            public MethodVisitor visitMethod(
-                                    int access,
-                                    String name,
-                                    String descriptor,
-                                    String signature,
-                                    String[] exceptions) {
-                                if (null != methodName && !methodName.equals(name)) {
-                                    return null;
-                                }
-                                return new MethodVisitor(Opcodes.ASM9) {
-                                    @Override
-                                    public AnnotationVisitor visitAnnotation(
-                                            String desc, boolean visible) {
-                                        return isMutatorsAnnotation(desc)
-                                                ? nameVisitor(className + "#" + name, universe,
-                                                        problems)
-                                                : null;
-                                    }
-                                };
-                            }
-                        },
-                        ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-    }
-
-    private static boolean isMutatorsAnnotation(String descriptor) {
-        return SURVIVABLE_DESCRIPTOR.equals(descriptor) || STAKE_DESCRIPTOR.equals(descriptor);
-    }
-
-    /** Collects a {@code mutators} array's names, reporting each one the universe does not match. */
-    private static AnnotationVisitor nameVisitor(
-            String element, Set<String> universe, List<String> problems) {
-        return new AnnotationVisitor(Opcodes.ASM9) {
-            @Override
-            public AnnotationVisitor visitArray(String name) {
-                if (!"mutators".equals(name)) {
-                    return null;
-                }
-                return new AnnotationVisitor(Opcodes.ASM9) {
-                    @Override
-                    public void visit(String valueName, Object value) {
-                        String mutator = (String) value;
-                        if (!matches(mutator, universe)) {
-                            problems.add(element + ": " + mutator);
-                        }
-                    }
-                };
+        ScannedClass scanned = SCANNER.scan(bytes);
+        validate(className,
+                scanned.classLevel(StakeDeclaration.class),
+                scanned.classLevel(SurvivableDeclaration.class),
+                universe, problems);
+        for (MethodDeclaration method : scanned.methods()) {
+            if (null != methodName && !methodName.equals(method.name())) {
+                continue;
             }
-        };
+            validate(className + "#" + method.name(),
+                    method.declaration(StakeDeclaration.class),
+                    method.declaration(SurvivableDeclaration.class),
+                    universe, problems);
+        }
+    }
+
+    private static void validate(
+            String element,
+            StakeDeclaration stake,
+            SurvivableDeclaration survivable,
+            Set<String> universe,
+            List<String> problems) {
+        if (null != stake) {
+            validateNames(element, stake.mutators(), universe, problems);
+        }
+        if (null != survivable) {
+            validateNames(element, survivable.mutators(), universe, problems);
+        }
+    }
+
+    /** Reports each name the universe does not match, naming the element. */
+    private static void validateNames(
+            String element, Set<String> names, Set<String> universe, List<String> problems) {
+        for (String name : names) {
+            if (!matches(name, universe)) {
+                problems.add(element + ": " + name);
+            }
+        }
     }
 
     /** The shipped bare-name rule: the name, its bare name, or any universe id's bare name. */

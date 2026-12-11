@@ -5,28 +5,27 @@
 package bradley.pit.stake;
 
 import bradley.annotations.StakeLevel;
+import bradley.pit.annotation.AnnotationScanner;
+import bradley.pit.annotation.MethodDeclaration;
+import bradley.pit.annotation.ScannedClass;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
-import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.logging.Logger;
-import org.pitest.reloc.asm.AnnotationVisitor;
-import org.pitest.reloc.asm.ClassReader;
-import org.pitest.reloc.asm.ClassVisitor;
-import org.pitest.reloc.asm.MethodVisitor;
-import org.pitest.reloc.asm.Opcodes;
 
 /**
  * Reads {@code @Stake} from test bytecode and resolves a finding's significance (contract P7.1).
  * Read is a report-time concern: the listener reaches test bytes via
- * {@code ReportOptions.getClassPath()}, so no custom {@code TestPlugin} is required.
+ * {@code ReportOptions.getClassPath()}, so no custom {@code TestPlugin} is required. The bytecode
+ * scan is the shared {@link AnnotationScanner}; this class applies the stake-specific
+ * interpretation — method-over-class, the omitted/empty convention, and the warning.
  */
 public final class StakeResolver {
 
-    private static final String STAKE_DESCRIPTOR = "Lbradley/annotations/Stake;";
+    private static final AnnotationScanner SCANNER = AnnotationScanner.of(new StakeReader());
 
     private static final Logger LOG = Logger.getLogger("bradley.pit.stake");
 
@@ -47,51 +46,48 @@ public final class StakeResolver {
      * to the class-level stake rather than aborting the report.
      */
     public static Stake read(byte[] testClassBytes, String methodName, String paramDescriptor) {
-        Stake[] classStake = {null};
-        Stake[] methodStake = {null};
-        int[] matches = {0};
-        new ClassReader(testClassBytes)
-                .accept(
-                        new ClassVisitor(Opcodes.ASM9) {
-                            @Override
-                            public AnnotationVisitor visitAnnotation(
-                                    String descriptor, boolean visible) {
-                                return STAKE_DESCRIPTOR.equals(descriptor)
-                                        ? new CollectingVisitor(stake -> classStake[0] = stake, "class-level")
-                                        : null;
-                            }
-
-                            @Override
-                            public MethodVisitor visitMethod(
-                                    int access,
-                                    String name,
-                                    String descriptor,
-                                    String signature,
-                                    String[] exceptions) {
-                                if (!methodName.equals(name)) {
-                                    return null;
-                                }
-                                if (paramDescriptor != null && !descriptor.startsWith(paramDescriptor)) {
-                                    return null;
-                                }
-                                matches[0]++;
-                                return new MethodVisitor(Opcodes.ASM9) {
-                                    @Override
-                                    public AnnotationVisitor visitAnnotation(
-                                            String desc, boolean visible) {
-                                        return STAKE_DESCRIPTOR.equals(desc)
-                                                ? new CollectingVisitor(
-                                                        stake -> methodStake[0] = stake, "method " + name)
-                                                : null;
-                                    }
-                                };
-                            }
-                        },
-                        ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-        if (matches[0] == 1 && null != methodStake[0]) {
-            return methodStake[0];
+        ScannedClass scanned = SCANNER.scan(testClassBytes);
+        StakeDeclaration classStake =
+                effective(scanned.classLevel(StakeDeclaration.class), "class-level");
+        StakeDeclaration methodStake = null;
+        int matches = 0;
+        for (MethodDeclaration method : scanned.methods()) {
+            if (!methodName.equals(method.name())) {
+                continue;
+            }
+            if (null != paramDescriptor && !method.descriptor().startsWith(paramDescriptor)) {
+                continue;
+            }
+            matches++;
+            methodStake = effective(
+                    method.declaration(StakeDeclaration.class), "method " + method.name());
         }
-        return null != classStake[0] ? classStake[0] : Stake.normal();
+        if (matches == 1 && null != methodStake) {
+            return toStake(methodStake);
+        }
+        return null != classStake ? toStake(classStake) : Stake.normal();
+    }
+
+    /**
+     * Applies the ruled convention: an explicitly empty array is absent (warned about); an omitted
+     * member stays the blanket form ({@link Stake}'s empty set); a missing annotation stays
+     * {@code null}.
+     */
+    private static StakeDeclaration effective(StakeDeclaration declaration, String location) {
+        if (null != declaration && declaration.explicitlyEmpty()) {
+            // Ruled 2026-12-11: an explicitly empty mutators array means NONE — the annotation
+            // applies to no operator. Treated as absent (omitted stays the blanket form), and
+            // the likely user error is warned about.
+            LOG.warning(location + " @Stake: mutators array is empty — no mutators set, so the "
+                    + "annotation applies to no operator and is treated as absent; omit mutators "
+                    + "to apply to all operators");
+            return null;
+        }
+        return declaration;
+    }
+
+    private static Stake toStake(StakeDeclaration declaration) {
+        return Stake.of(declaration.level(), declaration.mutators(), declaration.text());
     }
 
     /**
@@ -221,71 +217,5 @@ public final class StakeResolver {
             descriptor.append('[');
         }
         return descriptor.append(base).toString();
-    }
-
-    /** Collects the members of one {@code @Stake} annotation into a {@link Stake} on {@code visitEnd}. */
-    private static final class CollectingVisitor extends AnnotationVisitor {
-
-        private final Consumer<Stake> onComplete;
-        private final String location;
-        private StakeLevel level = StakeLevel.NORMAL;
-        private boolean mutatorsSeen = false;
-        private Set<String> mutators = Set.of();
-        private String text = "";
-
-        CollectingVisitor(Consumer<Stake> onComplete, String location) {
-            super(Opcodes.ASM9);
-            this.onComplete = onComplete;
-            this.location = location;
-        }
-
-        @Override
-        public void visit(String name, Object value) {
-            if ("text".equals(name)) {
-                text = (String) value;
-            }
-        }
-
-        @Override
-        public void visitEnum(String name, String descriptor, String value) {
-            if ("level".equals(name)) {
-                level = StakeLevel.valueOf(value);
-            }
-        }
-
-        @Override
-        public AnnotationVisitor visitArray(String name) {
-            if (!"mutators".equals(name)) {
-                return null;
-            }
-            mutatorsSeen = true;
-            return new AnnotationVisitor(Opcodes.ASM9) {
-                private final List<String> values = new ArrayList<>();
-
-                @Override
-                public void visit(String name, Object value) {
-                    values.add((String) value);
-                }
-
-                @Override
-                public void visitEnd() {
-                    mutators = Set.copyOf(values);
-                }
-            };
-        }
-
-        @Override
-        public void visitEnd() {
-            if (mutatorsSeen && mutators.isEmpty()) {
-                // Ruled 2026-12-11: an explicitly empty mutators array means NONE — the annotation
-                // applies to no operator. Treated as absent (omitted stays the blanket form), and
-                // the likely user error is warned about.
-                LOG.warning(location + " @Stake: mutators array is empty — no mutators set, so the "
-                        + "annotation applies to no operator and is treated as absent; omit mutators "
-                        + "to apply to all operators");
-                return;
-            }
-            onComplete.accept(Stake.of(level, mutators, text));
-        }
     }
 }
