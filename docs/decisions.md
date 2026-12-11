@@ -274,8 +274,9 @@ the run's configured operator universe, and fails the run — before any mutatio
 that matches nothing. Startup detection reports every mismatch in one error (annotation element,
 name, valid set). Classes outside the test list are ignored — curation (`targetTests`,
 `excludedTestClasses`, `includedTestMethods`, test-plugin filtering) keeps them out of the run,
-so their annotations cannot affect results. The sweep covers supplied classes plus nested
-containment (`Outer$*.class`); tests that run from classes the sweep never saw (suite
+so their annotations cannot affect results. The sweep covers the supplied class list (verified
+to already include nested classes — `Glob` maps `*`→`.*`, so no separate nested reads); tests
+that run from classes the sweep never saw (suite
 references, inherited attribution) have their names validated at result time, with a clear
 exception on an improper name — the backup throws on names, never on unswept membership, so
 legitimate expansions pass silently. *(Re-ruled the same day: an earlier literal membership

@@ -33,9 +33,10 @@ Four annotations, all `@Retention(CLASS)`, all `@Repeatable` (the single
 stays `String[]` — a closed enum cannot name PIT built-in operators, which would force blanket
 (all-or-nothing) whenever they matter; strings keep full per-operator control (maintainer).
 Names are validated at **runtime, fail-fast**, in two passes (ruled 2026-12-11). **Startup
-sweep**: at `runStart`, enumerate the run's test class list *plus nested containment*
-(`Outer$*.class` files — `@Nested` tests execute from the supplied outer) and check every
-annotation mutator name against the run's configured operator universe, failing before any
+sweep**: at `runStart`, enumerate the run's test class list — which already includes nested
+classes under any glob matching the outer (verified 2026-12-11: `Glob` maps `*`→`.*`, and
+`findClasses` returns `Outer$Nested.class`, so `@Nested` coverage needs no separate reads) —
+and check every annotation mutator name against the run's configured operator universe, failing before any
 mutation work if a name matches nothing — one error, every location (element, name, valid set).
 Classes curated out of the run are ignored: they cannot run, so their annotations cannot affect
 results. **Runtime backup**: framework expansions (JUnit4 suite references, inherited `@Test`
@@ -226,15 +227,15 @@ the unfiltered floor; Bradley's report is where the nuance lives.
    `.test()` already includes `Foo$Nested` depends on Glob/findClasses semantics — unverified),
    inherited `@Test` from a base class outside the globs (identifier attribution unverified). A
    literal "not in the list → puke" guard would false-positive on these legitimate patterns.
-   Ruled (2026-12-11, middle option): the startup sweep covers supplied classes plus nested
-   containment (`Outer$*.class`), and a runtime backup validates names at result time for tests
-   that run from classes the sweep never saw — throwing on improper names, never on unswept
-   membership. Silent failure is excluded by construction. Contract-time details of the backup:
-   hook point (the existing per-result annotation read), exception shape; plus the Glob/
-   findClasses `$`-semantics probe — if `.test()` already includes `Foo$Nested`, the sweep's
-   nested reads are redundant (one probe settles it). Still contract-time: exception→exit-code
-   propagation shape; BuildMessage verify channel complement; universe = configured set vs
-   engine-registered names.
+   Ruled (2026-12-11, middle option): the startup sweep covers the supplied class list, and a
+   runtime backup validates names at result time for tests that run from classes the sweep
+   never saw — throwing on improper names, never on unswept membership. Silent failure is
+   excluded by construction. The Glob/findClasses `$`-semantics probe is settled (2026-12-11):
+   `Glob` maps `*`→`.*` and `findClasses` returns nested `.class` files, so `.test()` already
+   includes `Foo$Nested` under any package glob matching the outer — the sweep enumerates the
+   list as-is; no separate nested reads. Contract-time details of the backup: hook point (the
+   existing per-result annotation read), exception shape. Still contract-time: exception→exit-code
+   propagation shape; BuildMessage verify channel complement.
 
 *Parked:* `@Forget`/`@Remember` (reuse override), `@MustKill` — see
 `parking-lot.md`.
