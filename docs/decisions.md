@@ -168,3 +168,30 @@ per-developer, per-run adjustment that config is for.
 **Cost.** A checked-in annotation can be silently neutralised by an uncommitted local config —
 intended, but it means an annotation is not a hard guarantee of behaviour in anyone's local run;
 the effective policy is only authoritative when the config is also under version control.
+
+---
+
+## 2026-12-11 — `@MustKill` shelved; `@Survive` becomes `@Survivable(mutators, text?)`
+
+**Decision.** The annotation set drops `@MustKill`; `@Survive` is renamed `@Survivable` with
+params `mutators` (an array) and optional `text`. Semantics: a marked mutant that is killed is
+fine; one that survives is acknowledged, excluded from the score totals, and its `text` note
+surfaces in downstream reports.
+
+**Why.** `@MustKill` collapsed into the shipped `@Stake(CRITICAL, mutators=…)`: same test-side
+placement, same trigger (a named mutator survives), same outcome (a CRITICAL finding fails the
+run, P7.1 O7) — no distinct use case, "a solution in search of a problem" (maintainer). The
+`@Survivable` name is honest about the semantics: acknowledge-and-exclude, not enforcement —
+failing the build when a marked mutant is killed would punish the suite improving, which is why
+the settled design surfaces rather than fails.
+
+**The alternative that lost.** Rename to `@MustSurvive` for `Must*` family symmetry. Rejected:
+the symmetry argument died with `@MustKill`, and "Must" promises enforcement the semantics do
+not have.
+
+**Cost of shelving.** No per-mutant hard-fail beyond Stake-CRITICAL; a suite-level "must be
+killed somewhere" requirement has no annotation home (it belongs in config policy, P3.3
+territory, when actually needed).
+
+**Revisit when.** A concrete trigger distinct from `@Stake(CRITICAL, mutators=…)` is
+demonstrated for `@MustKill`, or config policy grows an operator-kill requirement.

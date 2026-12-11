@@ -1,12 +1,13 @@
 # Annotations — requirements working draft
 
 **Status:** design draft, not yet contracted. The annotation set, targets, and
-precedence are settled; the reading seam is the one load-bearing technical
-unknown, and it gates whether control annotations are a first tranche or a
+precedence are settled (@MustKill shelved 2026-12-11; @Survive → @Survivable). The
+feedback-class reading seam is proven by the shipped @Stake wiring; the control-class
+seam is still open and gates whether control annotations are a first tranche or a
 later one. This is the consolidation point before any contract (FULL pipeline)
 is written.
 **Author:** Project maintainer
-**Last updated:** 2026-12-10
+**Last updated:** 2026-12-11
 
 Bradley annotations are **test-side only**. None live in production code — a
 test-tooling dependency in prod code is a code smell and a security risk, and
@@ -17,7 +18,7 @@ below applies to test classes, test packages, and test methods.
 
 ## 1. The annotation set
 
-Five annotations, all `@Retention(CLASS)`, all `@Repeatable` (the single
+Four annotations, all `@Retention(CLASS)`, all `@Repeatable` (the single
 `mutators`/`level` form covers the common case; repeatability is for the rare
 "two levels or two texts on one element" and is a backward-compatible add).
 
@@ -26,13 +27,12 @@ Five annotations, all `@Retention(CLASS)`, all `@Repeatable` (the single
 | `@Domain` | `PACKAGE, TYPE` | Name the capability a test package/class covers; scope mutation to it | `name`, `include`, `exclude` |
 | `@Mutate` | `PACKAGE, TYPE` | Narrow/widen operators within a domain | `include`, `exclude` |
 | `@Stake` | `TYPE, METHOD` | Weight the significance of an outcome involving this test | `level`, `mutators?`, `text?` |
-| `@Survive` | `TYPE, METHOD` | Declare mutators expected to survive here (acknowledged, excluded from score) | `mutators`, `text` |
-| `@MustKill` | `TYPE, METHOD` | Assert this test must kill these mutators (surviving is a hard failure) | `mutators`, `text` |
+| `@Survivable` | `TYPE, METHOD` | Declare these mutations survivable here: a survivor is acknowledged and excluded from the score; `text` surfaces downstream | `mutators`, `text?` |
 
 `@Domain` and `@Mutate` are partners — together they read "for this domain,
 apply only these operators" — and belong at package/class level because a
 domain is a package/class-sized concept (`package-info.java` is the natural
-home). `@Stake`/`@Survive`/`@MustKill` are facts *about the test*, so they live
+home). `@Stake`/`@Survivable` are facts *about the test*, so they live
 at method/class level.
 
 ### The `text` field
@@ -52,8 +52,8 @@ until ABC-123 is fixed"). The javadoc on the parameter carries the
 
 Config wins because it is the per-developer, no-recompile override; the
 annotation is the committed intent that travels with code. Every annotation is
-inert when absent (`@Stake` = `NORMAL`, `@Mutate` = all operators, `@Survive`/
-`@MustKill` = no declarations, `@Domain` = unscoped). Every annotation needs a
+inert when absent (`@Stake` = `NORMAL`, `@Mutate` = all operators,
+`@Survivable` = no declarations, `@Domain` = unscoped). Every annotation needs a
 config equivalent (third-party/generated code cannot be annotated) — same
 config-section question as the parked P3.3.
 
@@ -80,20 +80,24 @@ to a class-level annotation on any test class; only the target name differs
 (`<package>.package-info`). `ClassReader` reads invisible annotations by
 default.
 
-**Open:** the spike — confirm `ListenerArguments.data().getMutationClassPaths()`
-is actually populated (`.test()` and the test `ClassPath`) under the CLI flow,
-and that Bradley's existing `ClassReader` path does not drop invisible
-annotations via a `SKIP_*` flag. This one check settles whether the
-report-time read is real or falls back to a `TestPlugin`.
+**Resolved for the feedback class (2026-12-11):** the shipped `@Stake` wiring
+proves the report-time read — `StakeResolver` reads test bytecode from the
+classpath at report time, `checkStake` green end to end — so the
+`getMutationClassPaths()` spike is moot for feedback annotations. The control
+class (`@Domain`/`@Mutate`, discovery/engine time) still needs its own seam
+check before that tranche.
 
 ---
 
 ## 4. Score interaction
 
-`@Survive` = run the mutation, capture the actual verdict, exclude it from the
-score totals, and report it (with the contradiction "marked survives but
-killed" surfaced prominently). Running beats skipping: a `@Survive(SWAP_PARAMS)`
-claim that turns out killed is a signal the suppression is stale.
+@Survivable(mutators={…}, text=…) = run the mutation, capture the actual
+verdict, and exclude a survivor from the score totals — a kill is fine and
+helps the score either way. The `text` note surfaces with the acknowledged
+survivor in downstream reports, so the exclusion is reviewable, not silent.
+Running beats skipping: the verdict is captured either way, and a claim that
+turns out killed shows the suppression may be stale (whether to surface that
+note is an open question — §5).
 
 Bradley computes its own score from its own `MutantStatus` model (where
 `EQUIVALENT` is already a distinct, excluded status), so this is a Bradley-side
@@ -105,17 +109,22 @@ the unfiltered floor; Bradley's report is where the nuance lives.
 
 ## 5. Open questions
 
-1. **Reading-seam spike** (§3) — the load-bearing check before any contract.
+1. **Reading seam** — feedback class: resolved (§3, shipped @Stake wiring).
+   Control class (`@Domain`/`@Mutate`): open, gates that tranche.
 2. **Control annotations config-first?** `@Domain`/`@Mutate` carry the
    coverage ambiguity (`@Mutate` on a test is a proxy for "the code this test
    reaches", which breaks when two tests cover the same mutant). They may be
    better as config (named code) with the annotations as a thin convenience.
 3. **`@Stake` level set** — ordered enum, provisional `IGNORABLE / NORMAL /
    IMPORTANT / CRITICAL` (the scale runs both directions).
-4. **First tranche** — recommendation: feedback (`@Stake` first, then
-   `@Survive`/`@MustKill`) because it is report-time, unambiguous, and
-   highest-value; control (`@Domain`/`@Mutate`) second.
+4. **First tranche** — feedback (`@Stake` shipped, `@Survivable` next) because
+   it is report-time, unambiguous, and highest-value; control
+   (`@Domain`/`@Mutate`) second. `@MustKill` is shelved — see `parking-lot.md`.
+5. **Stale-suppression signal** — a killed-but-marked mutant: surface the
+   stale-suppression note (the 12-10 reasoning) or stay silent (the
+   "it may kill" wording)?
 
-*Parked:* `@Forget`/`@Remember` (reuse override) — see `parking-lot.md`.
+*Parked:* `@Forget`/`@Remember` (reuse override), `@MustKill` — see
+`parking-lot.md`.
 *Related:* `reporting.md` §1 (remediation), §2 (`--explain`), `decisions.md`
 P3.3 (config file), `parking-lot.md`.

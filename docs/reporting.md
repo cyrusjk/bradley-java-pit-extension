@@ -185,8 +185,9 @@ report may carry several switches and possibly a flag for a separate config.
   `--maxSurviving`, `--coverageThreshold`, `--failWhenNoMutations`); add one new gate — a
   threshold on the deltas, active only when delta tracking (`historyPath`) is enabled.
   Fail-on-specific: `@Stake` (level + `mutators` + test-side placement) with CRITICAL already
-  fails a run (wired, P7.1 O7); `@MustKill`/`@Survive` are designed (annotations.md) but
-  **not built** — no source exists yet.
+  fails a run (wired, P7.1 O7). `@MustKill` shelved 2026-12-11 (collapsed into the wired
+  `@Stake(CRITICAL, mutators=…)`); `@Survive` becomes `@Survivable(mutators, text?)` —
+  designed, not built.
 
 **Established precedents in the codebase:** path params on the `bradley` feature
 (`historyPath`, `coveragePath`, `coverageRetention`); a numeric knob

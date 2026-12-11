@@ -69,6 +69,26 @@ unnecessary re-runs.
 
 ---
 
+## `@MustKill` — per-mutant hard-fail requirement
+
+**What it would do.** A test-side assertion that named mutators must be killed: a survivor of
+any named mutant fails the build.
+
+**Why it could be useful.** Pinning that specific mutations are actually killed — a vacuity
+check on the suite for safety-critical code.
+
+**Why shelved.** It collapses into the shipped `@Stake(CRITICAL, mutators=…)`: same test-side
+placement, same trigger (a named mutator survives), same outcome (a CRITICAL finding fails the
+run, P7.1 O7). No distinct use case was found — the maintainer's call: "a solution in search
+of a problem." The one semantics that could distinguish it — a suite-level "must be killed
+somewhere" requirement not tied to any test's stake — belongs in config policy (P3.3
+territory), not a test-side annotation, since a test-side requirement dies with its test.
+
+**Revisit when.** A concrete trigger distinct from `@Stake(CRITICAL, mutators=…)` is
+demonstrated, or config policy grows an operator-kill requirement.
+
+---
+
 ## Runtime annotation mutation — per-dependency operator packs
 
 **What it would do.** Mutate the *values* of runtime-evaluated annotations — drop `@Transactional`,
@@ -108,4 +128,4 @@ point.
 | SARIF full-status preservation / status-as-`taxa` (R1) | `reporting.md` §1, §5 |
 | Aggregate run metrics — score/coverage/duration/commit (P6.6) | `reporting.md` §3; `PLAN.md` |
 | Human-facing report render (R5, "better than PIT's HTML") | `reporting.md` §3, §5 |
-| Test-level annotation-driven policy (`@Mutate`, `@Domain`, `@Survive`, `@Stake`, `@MustKill`) | in design, not shelved — see the reporting thread |
+| Test-level annotation-driven policy (`@Mutate`, `@Domain`, `@Survivable`, `@Stake`) | in design, not shelved — see the reporting thread |
