@@ -48,7 +48,8 @@ silently; silent failure is excluded by construction — every executed test's n
 one of the two checks. Matching stays the shipped bare-name rule.
 Omitted = ALL (the annotation applies to
 every operator — the blanket form, no warning); an explicitly empty array = NONE (applies to no
-operator — inert, treated as absent; `@Stake` logs a warning, because an empty array where
+operator — inert, treated as absent; `@Stake` and `@Survivable` both log a warning (ruled
+2026-12-11, warn only), because an empty array where
 operators were meant is almost always a mistake). The distinction is bytecode-visible: ASM's
 `visitArray` never fires for an omitted pair and fires with zero values for `mutators={}`
 (probe-verified). Fixed in the shipped `@Stake` reader — see §5.6.
@@ -233,9 +234,12 @@ the unfiltered floor; Bradley's report is where the nuance lives.
    excluded by construction. The Glob/findClasses `$`-semantics probe is settled (2026-12-11):
    `Glob` maps `*`→`.*` and `findClasses` returns nested `.class` files, so `.test()` already
    includes `Foo$Nested` under any package glob matching the outer — the sweep enumerates the
-   list as-is; no separate nested reads. Contract-time details of the backup: hook point (the
-   existing per-result annotation read), exception shape. Still contract-time: exception→exit-code
-   propagation shape; BuildMessage verify channel complement.
+   list as-is; no separate nested reads. S2 resolved (2026-12-11): the backup rides the existing
+   per-result annotation read; improper names throw `IllegalArgumentException` (repo convention);
+   no dedicated exit code (PIT has none — the exception surfaces non-zero through the existing
+   path; JUnit's ConsoleLauncher is binary 0/1); no BuildMessage complement (PIT's verify channel
+   is advisory only — it never fails the run). `@Survivable` warns on an explicit-empty array
+   exactly as `@Stake` does (warn only — obligation O8). Contract: `docs/contracts/P7.2.md`.
 
 *Parked:* `@Forget`/`@Remember` (reuse override), `@MustKill` — see
 `parking-lot.md`.
