@@ -161,11 +161,28 @@ report may carry several switches and possibly a flag for a separate config.
 - **Axis 3 (remediation): settled, simplified** — one on/off for remediation messages;
   custom text overrides canned. "Canned is inferior to custom" is a post-1.0 check, not a
   design input.
-- **Axis 6 (delivery): settled** — params *and* a config file, plus a default config shipped
-  in resources. Params support experimentation and dynamic generation; a config file
-  persists them; config keys and param keys are identical where possible. Precedence
-  reading (to confirm): params > config file > shipped default — consistent with
-  `config > annotation > default` (decisions.md, 2026-12-10).
+- **Axis 6 (delivery): settled and confirmed** — params *and* a config file, plus a default
+  config shipped in resources. Params support experimentation and dynamic generation; a
+  config file persists them; config keys and param keys are identical where possible.
+  Precedence (confirmed by the maintainer, 2026-12-11): params > config file > shipped
+  default — consistent with `config > annotation > default` (decisions.md, 2026-12-10).
+- **Axis 1 (output selection): ruled** — consider CSV and XML outputs alongside SARIF and the
+  human render. PIT already ships them: `CSV`/`XML` listener factories (HTML is the CLI
+  default), selected via `--outputFormats`, matched against the factory `name()`
+  case-insensitively — an unknown name is a hard `PitError`. Bradley's `bradley` format
+  already rides this mechanism (`CollectorListenerFactory.name() == "bradley"`). PIT's
+  CSV/XML carry PIT's own data model (`mutations.csv`/`mutations.xml`); extending them for
+  Bradley's fields (stake level, delta info) means Bradley-owned format factories — which
+  fields land in which format is a contract-time design item.
+- **Axis 4 (verbosity/explain): ruled** — two switches. Console logging: on by default,
+  disableable via config or flags. Trace file: off unless explicitly specified. (Resolution
+  reading: the effective value comes from the standard chain params > config > default.)
+- **Axis 5 (gate inputs): ruled** — keep PIT's native flags (`--mutationThreshold`,
+  `--maxSurviving`, `--coverageThreshold`, `--failWhenNoMutations`); add one new gate — a
+  threshold on the deltas, active only when delta tracking (`historyPath`) is enabled.
+  Fail-on-specific: `@Stake` (level + `mutators` + test-side placement) with CRITICAL already
+  fails a run (wired, P7.1 O7); `@MustKill`/`@Survive` are designed (annotations.md) but
+  **not built** — no source exists yet.
 
 **Established precedents in the codebase:** path params on the `bradley` feature
 (`historyPath`, `coveragePath`, `coverageRetention`); a numeric knob
@@ -179,29 +196,28 @@ section.
   `MutationResultListenerFactory.getListener(props, args)` as its first argument. The native
   plugin-config channel already reaches Bradley's factory — today the factory ignores `props`
   and reads `args.settings()` only.
-- `--configDir` is parsed into `ReportOptions` but has no consumer in the CLI/core/entry
-  jars: a pass-through in the CLI flow.
-- Other native channels: `--features` params (`settings()`), `--outputFormats` (default
-  HTML; `bradley` is a registered format name).
+- `--configDir` — **dead plumbing, verified end to end:** added 2026-02-25 (upstream commit
+  `61abe1e7`, "make config directory available to commandline and gradle" — +20 lines: the
+  CLI flag and its `ConfigOption` entry, nothing else). Upstream source: nothing reads
+  `ReportOptions.getConfigDir()` — the Maven plugin maps its own `configDirectory` parameter
+  into it, and no file is ever loaded from the directory. The shipped core/entry/command-line
+  jars have zero consumers. The commit message points at the gradle plugin (a separate
+  artifact, not verifiable from this repo) as the intended consumer. Implication: PIT's
+  config-file direction is nascent — a Bradley config file collides with nothing, and
+  `--configDir` is a dormant hook.
+- Other native channels: `--features` params (`settings()`), `--outputFormats` (see the
+  axis-1 ruling for the resolution mechanism).
 - PIT already gates builds natively: `--mutationThreshold` (score floor), `--maxSurviving`
   (survivor ceiling), `--coverageThreshold`, `--failWhenNoMutations` (default true).
 - No native PIT config-file format exists in the CLI flow — a Bradley config file is a new
   artifact, not a collision with a PIT file convention.
 
-**Open — explained 2026-12-11, awaiting maintainer decision:**
-- **Axis 1 (output selection):** SARIF = machine-readable findings for code-scanning tools;
-  human render = the report a person reads (PIT's own default is HTML). Decide the per-output
-  keys and whether both audiences ship.
-- **Axis 4 (verbosity/explain):** verbosity = transient console logging during the run;
-  structured trace = a durable per-mutant provenance file queryable after it. D4 currently
-  defers `--explain`; decide whether a switch governs logging, a trace file, or nothing yet.
-- **Axis 5 (gate inputs):** a gate changes build outcomes — it needs deterministic comparison
-  and an escape hatch; display metrics carry no such bar. PIT's native gates are
-  absolute-per-run; a delta-log ratchet is history-relative. Extend (keep PIT's flags;
-  Bradley adds only what PIT cannot express), in-addition-to, or replace. Note `@Stake`
-  CRITICAL already fails a run (wired, P7.1 O7) — a third gating mechanism.
-- **Config file design:** against the conventions above — keys mirroring params, the same
-  resolution path, no collision (none exists to collide with).
+**Open — design items for contract time (the axis rulings above settle the surface; these
+are the remaining choices inside it):**
+- Which Bradley fields land in which output format (SARIF / human render / CSV / XML
+  extension).
+- The `--configDir` hook: use it for the Bradley config file, define our own location, or
+  propose a consumer upstream (the worklog's existing upstream-follow-up item).
 
 ## 5. Tentative decomposition
 
