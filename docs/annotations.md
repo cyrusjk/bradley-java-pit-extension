@@ -32,12 +32,19 @@ Four annotations, all `@Retention(CLASS)`, all `@Repeatable` (the single
 **`mutators`-array convention (ruled 2026-12-11; member type settled same day):** the member
 stays `String[]` — a closed enum cannot name PIT built-in operators, which would force blanket
 (all-or-nothing) whenever they matter; strings keep full per-operator control (maintainer).
-Names are validated at **runtime, fail-fast**: an early sweep at `runStart` enumerates the run's
-test class list and checks every annotation mutator name against the run's configured operator
-universe, failing before any mutation work if a name matches nothing — one error, every location
-(element, name, valid set). Classes outside the test list are ignored (curation keeps them out
-of the run, so their annotations cannot affect results); a test that *runs* from an unswept
-class is itself a failure with a clear exception. Matching stays the shipped bare-name rule.
+Names are validated at **runtime, fail-fast**, in two passes (ruled 2026-12-11). **Startup
+sweep**: at `runStart`, enumerate the run's test class list *plus nested containment*
+(`Outer$*.class` files — `@Nested` tests execute from the supplied outer) and check every
+annotation mutator name against the run's configured operator universe, failing before any
+mutation work if a name matches nothing — one error, every location (element, name, valid set).
+Classes curated out of the run are ignored: they cannot run, so their annotations cannot affect
+results. **Runtime backup**: framework expansions (JUnit4 suite references, inherited `@Test`
+attribution) can execute tests from classes the sweep never saw; for those, result-time
+resolution — which already reads the test's annotation bytecode — validates each name against
+the universe and throws a clear exception (class, method, name, valid set) on an improper name.
+The backup throws on names, never on unswept membership, so legitimate expansions pass
+silently; silent failure is excluded by construction — every executed test's names pass exactly
+one of the two checks. Matching stays the shipped bare-name rule.
 Omitted = ALL (the annotation applies to
 every operator — the blanket form, no warning); an explicitly empty array = NONE (applies to no
 operator — inert, treated as absent; `@Stake` logs a warning, because an empty array where
@@ -217,12 +224,17 @@ the unfiltered floor; Bradley's report is where the nuance lives.
    suites (PIT ships `JUnit4SuiteFinder` explicitly — a `@SuiteClasses` list can reference
    unsupplied classes), JUnit5 `@Nested` (platform discovery within a supplied outer; whether
    `.test()` already includes `Foo$Nested` depends on Glob/findClasses semantics — unverified),
-   inherited `@Test` from a base class outside the glob (identifier attribution unverified). A
-   literal "not in the list → puke" guard would false-positive on these legitimate patterns; the
-   guard either needs expansion-aware comparison (suite references, nested containment,
-   inheritance attribution) or removal — YAGNI is the maintainer's call. Still contract-time:
-   exception→exit-code propagation shape; BuildMessage verify channel complement; universe =
-   configured set vs engine-registered names.
+   inherited `@Test` from a base class outside the globs (identifier attribution unverified). A
+   literal "not in the list → puke" guard would false-positive on these legitimate patterns.
+   Ruled (2026-12-11, middle option): the startup sweep covers supplied classes plus nested
+   containment (`Outer$*.class`), and a runtime backup validates names at result time for tests
+   that run from classes the sweep never saw — throwing on improper names, never on unswept
+   membership. Silent failure is excluded by construction. Contract-time details of the backup:
+   hook point (the existing per-result annotation read), exception shape; plus the Glob/
+   findClasses `$`-semantics probe — if `.test()` already includes `Foo$Nested`, the sweep's
+   nested reads are redundant (one probe settles it). Still contract-time: exception→exit-code
+   propagation shape; BuildMessage verify channel complement; universe = configured set vs
+   engine-registered names.
 
 *Parked:* `@Forget`/`@Remember` (reuse override), `@MustKill` — see
 `parking-lot.md`.
