@@ -38,7 +38,7 @@ class SurvivableHandlerTest {
         // spec: P7.2 Surface — the annotation lives on test methods and classes; a method's
         // @Survivable overrides its class's (method-over-class).
         ScannedClass scanned = scan(classWithClassAndMethodSurvivable("m", "OP_CLASS", "OP_METHOD"));
-        SurvivableDeclaration declaration = handler.effective(scanned, "m", null);
+        SurvivableDeclaration declaration = handler.effective(scanned, "com.example.T", "m", null);
         assertNotNull(declaration, "the method's annotation wins over the class's");
         assertEquals(Set.of("OP_METHOD"), declaration.mutators());
     }
@@ -47,7 +47,7 @@ class SurvivableHandlerTest {
     void effectiveListedReturnsTheDeclaredOperators() {
         // spec: P7.2#O1 — the listed form declares exactly the operators it names.
         ScannedClass scanned = scan(classWithListedSurvivable("m", "OP_A", "OP_B"));
-        SurvivableDeclaration declaration = handler.effective(scanned, "m", null);
+        SurvivableDeclaration declaration = handler.effective(scanned, "com.example.T", "m", null);
         assertNotNull(declaration);
         assertTrue(declaration.mutatorsSeen());
         assertEquals(Set.of("OP_A", "OP_B"), declaration.mutators());
@@ -57,7 +57,7 @@ class SurvivableHandlerTest {
     void effectiveOmittedIsBlanket() {
         // spec: P7.2#O2 — omitted mutators is the blanket form: every operator.
         ScannedClass scanned = scan(classWithOmittedSurvivable("m"));
-        SurvivableDeclaration declaration = handler.effective(scanned, "m", null);
+        SurvivableDeclaration declaration = handler.effective(scanned, "com.example.T", "m", null);
         assertNotNull(declaration);
         assertFalse(declaration.mutatorsSeen(), "omitted mutators is the blanket form");
     }
@@ -66,14 +66,14 @@ class SurvivableHandlerTest {
     void effectiveExplicitEmptyIsAbsent() {
         // spec: P7.2#O3 — an explicit-empty array is inert, treated as absent.
         ScannedClass scanned = scan(classWithEmptySurvivable("m"));
-        assertNull(handler.effective(scanned, "m", null), "explicit-empty is treated as absent");
+        assertNull(handler.effective(scanned, "com.example.T", "m", null), "explicit-empty is treated as absent");
     }
 
     @Test
     void effectiveAbsentIsNull() {
         // spec: P7.2#I2 — no annotation acknowledges nothing; the default is inert.
         ScannedClass scanned = scan(classWithoutSurvivable("m"));
-        assertNull(handler.effective(scanned, "m", null));
+        assertNull(handler.effective(scanned, "com.example.T", "m", null));
     }
 
     // --- decide: the acknowledgement effect is the fact, scoped to the operator -----

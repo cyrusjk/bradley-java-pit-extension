@@ -8,11 +8,14 @@ import bradley.pit.annotation.AnnotationCoordinator;
 import bradley.pit.baseline.Baseline;
 import bradley.pit.bytecode.BytecodeKeyer;
 import bradley.pit.collect.ResultCollector;
+import bradley.pit.domain.DomainHandler;
+import bradley.pit.domain.DomainPackageReader;
 import bradley.pit.history.ConfigHash;
 import bradley.pit.history.DeltaLog;
 import bradley.pit.history.HistoryStore;
 import bradley.pit.history.MutantRef;
 import bradley.pit.history.MutantResult;
+import bradley.pit.history.MutantStatus;
 import bradley.pit.history.RunDelta;
 import bradley.pit.history.RunHeader;
 import bradley.pit.history.RunSnapshot;
@@ -36,6 +39,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -92,7 +96,9 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
                 new ResultTimeNameCheck(sweptTestClasses, universe, allBytes);
         AnnotationCoordinator coordinator =
                 new AnnotationCoordinator(
-                        List.of(new StakeHandler(), new SurvivableHandler()), allBytes);
+                        List.of(new StakeHandler(), new SurvivableHandler(),
+                                new DomainHandler(new DomainPackageReader(allBytes))),
+                        allBytes);
         ResultCollector collector =
                 new ResultCollector(keyer, coordinator, nameCheck::check, addresser);
         String reportDir = args.data().getReportDir();
@@ -102,6 +108,8 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
                 args.settings().flatMap(s -> s.getString("coverageRetention")).orElse(null);
         String historyPath =
                 args.settings().flatMap(s -> s.getString("historyPath")).orElse(null);
+        String domainFailThreshold =
+                args.settings().flatMap(s -> s.getString("domainFailThreshold")).orElse(null);
         String configHash = ConfigHash.of(args.data().getMutators(), args.data().getFeatures());
         long startTime = args.getStartTime();
         return new MutationResultListener() {
@@ -139,6 +147,7 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
                 emitCoverage(args, commit, coveragePath, coverageRetention);
                 emitDelta(historyPath, configHash, collector, startTime, commit);
                 failOnCritical(collector.findings());
+                failOnDomainThreshold(collector.findings(), domainFailThreshold);
             }
         };
     }
@@ -222,6 +231,65 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
     }
 
     /**
+     * Fails the run when a domain's survivor count exceeds its threshold (P7.3 O7/O8). The
+     * threshold is a map of domain name → maximum survivor count, e.g. {@code payments=2,critical=1}.
+     * A domain whose survivor count exceeds its threshold fails the run, naming the domain and its
+     * threshold. Absent = no domain gating (P7.3 O9).
+     */
+    static void failOnDomainThreshold(List<MutationFinding> findings, String thresholdSpec) {
+        if (null == thresholdSpec || thresholdSpec.isEmpty()) {
+            return;
+        }
+        Map<String, Integer> thresholds = parseThresholds(thresholdSpec);
+        Map<String, Integer> survivorCounts = new LinkedHashMap<>();
+        for (MutationFinding finding : findings) {
+            if (finding.status() != MutantStatus.SURVIVED) {
+                continue;
+            }
+            for (String domain : finding.domains()) {
+                survivorCounts.merge(domain, 1, Integer::sum);
+            }
+        }
+        List<String> violations = new ArrayList<>();
+        for (Map.Entry<String, Integer> entry : thresholds.entrySet()) {
+            int count = survivorCounts.getOrDefault(entry.getKey(), 0);
+            if (count > entry.getValue()) {
+                violations.add(entry.getKey() + ": " + count + " survivors > threshold "
+                        + entry.getValue());
+            }
+        }
+        if (!violations.isEmpty()) {
+            throw new IllegalStateException(
+                    "domain survivor thresholds exceeded: " + String.join("; ", violations));
+        }
+    }
+
+    /** Parses a threshold spec ({@code domain=count[,domain=count]}) into a map. */
+    static Map<String, Integer> parseThresholds(String spec) {
+        Map<String, Integer> thresholds = new LinkedHashMap<>();
+        for (String pair : spec.split(",", -1)) {
+            String trimmed = pair.trim();
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+            int eq = trimmed.indexOf('=');
+            if (eq < 0) {
+                throw new IllegalArgumentException(
+                        "domainFailThreshold entry is not domain=count: " + trimmed);
+            }
+            String domain = trimmed.substring(0, eq).trim();
+            String value = trimmed.substring(eq + 1).trim();
+            try {
+                thresholds.put(domain, Integer.parseInt(value));
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException(
+                        "domainFailThreshold value is not an integer: " + domain + "=" + value, e);
+            }
+        }
+        return thresholds;
+    }
+
+    /**
      * Validates every supplied test class's annotation mutator names before any mutation work
      * (P7.2 O6): one error naming every improper name, thrown from the run-start hook.
      */
@@ -260,6 +328,8 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
                 .withParameter(FeatureParameter.named("coverageRetention")
                         .withDescription("coverage-series retention: \"N\" events or \"Nd\" days; absent = unbounded"))
                 .withParameter(FeatureParameter.named("historyPath")
-                        .withDescription("append-only delta log, the single source of truth for mutant results; absent = no delta log"));
+                        .withDescription("append-only delta log, the single source of truth for mutant results; absent = no delta log"))
+                .withParameter(FeatureParameter.named("domainFailThreshold")
+                        .withDescription("per-domain survivor thresholds: domain=count[,domain=count]; a domain exceeding its count fails the run; absent = no domain gating"));
     }
 }

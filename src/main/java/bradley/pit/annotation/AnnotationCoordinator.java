@@ -30,6 +30,7 @@ public final class AnnotationCoordinator {
         List<AnnotationReader<?>> readers = new ArrayList<>();
         for (TestAnnotationHandler<?> handler : handlers) {
             readers.add(handler.reader());
+            readers.addAll(handler.additionalReaders());
         }
         this.scanner = AnnotationScanner.of(readers.toArray(new AnnotationReader<?>[0]));
     }
@@ -60,6 +61,7 @@ public final class AnnotationCoordinator {
                     className, name -> scanner.scan(classBytes.apply(name)));
             D declaration = handler.effective(
                     scanned,
+                    className,
                     IdentifierParser.methodNameOf(identifier),
                     IdentifierParser.paramDescriptorOf(identifier));
             if (null != declaration) {

@@ -29,7 +29,7 @@ public final class StakeHandler implements TestAnnotationHandler<StakeDeclaratio
 
     @Override
     public StakeDeclaration effective(
-            ScannedClass classDeclarations, String methodName, String paramDescriptor) {
+            ScannedClass classDeclarations, String className, String methodName, String paramDescriptor) {
         return StakeResolver.declaration(classDeclarations, methodName, paramDescriptor);
     }
 

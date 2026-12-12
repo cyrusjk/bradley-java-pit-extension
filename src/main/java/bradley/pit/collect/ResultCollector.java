@@ -6,6 +6,7 @@ package bradley.pit.collect;
 
 import bradley.pit.annotation.AnnotationCoordinator;
 import bradley.pit.annotation.Disposition;
+import bradley.pit.domain.DomainEffect;
 import bradley.pit.history.MutantResult;
 import bradley.pit.history.MutantStatus;
 import bradley.pit.identity.MutantAddress;
@@ -16,8 +17,10 @@ import bradley.pit.survivable.SurvivableAcknowledgement;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import org.pitest.mutationtest.ClassMutationResults;
@@ -88,6 +91,10 @@ public final class ResultCollector implements MutationResultListener {
             List<Stake> stakes = disposition.of(Stake.class);
             Stake stake = stakes.isEmpty() ? Stake.normal() : stakes.get(0);
             boolean acknowledged = !disposition.of(SurvivableAcknowledgement.class).isEmpty();
+            Set<String> domains = new LinkedHashSet<>();
+            for (DomainEffect effect : disposition.of(DomainEffect.class)) {
+                domains.addAll(effect.domains());
+            }
             results.put(key, MutantResult.of(status, killingTest, stake.level(), acknowledged));
             MutantAddress address = addressByDetails.get(mutationDetails);
             if (address != null) {
@@ -95,7 +102,7 @@ public final class ResultCollector implements MutationResultListener {
             }
             findings.add(MutationFinding.of(
                     key, mutationDetails.getFilename(), mutationDetails.getLineNumber(),
-                    status, mutationDetails.getDescription(), stake));
+                    status, mutationDetails.getDescription(), stake, domains));
         }
     }
 

@@ -28,7 +28,7 @@ public final class SurvivableHandler implements TestAnnotationHandler<Survivable
 
     @Override
     public SurvivableDeclaration effective(
-            ScannedClass classDeclarations, String methodName, String paramDescriptor) {
+            ScannedClass classDeclarations, String className, String methodName, String paramDescriptor) {
         return SurvivableResolver.declaration(classDeclarations, methodName, paramDescriptor);
     }
 

@@ -13,10 +13,12 @@ import java.util.Map;
 public final class ScannedClass {
 
     private final Map<Class<?>, Object> classLevel;
+    private final Map<Class<?>, List<Object>> classLevelLists;
     private final List<MethodDeclaration> methods;
 
     ScannedClass() {
         this.classLevel = new LinkedHashMap<>();
+        this.classLevelLists = new LinkedHashMap<>();
         this.methods = new ArrayList<>();
     }
 
@@ -26,6 +28,28 @@ public final class ScannedClass {
         return (D) classLevel.get(type);
     }
 
+    /**
+     * Every class-level declaration of {@code type}, in bytecode order — for a repeatable
+     * annotation whose occurrences javac collapses into one container (contract P7.3). Returns the
+     * single class-level value (if any) plus any list values, so a non-repeatable annotation's
+     * class-level declaration is also visible through this seam.
+     */
+    @SuppressWarnings("unchecked")
+    public <D> List<D> classLevelAll(Class<D> type) {
+        List<D> result = new ArrayList<>();
+        Object single = classLevel.get(type);
+        if (null != single) {
+            result.add((D) single);
+        }
+        List<Object> values = classLevelLists.get(type);
+        if (null != values) {
+            for (Object value : values) {
+                result.add((D) value);
+            }
+        }
+        return result;
+    }
+
     /** Every method, in declaration order. */
     public List<MethodDeclaration> methods() {
         return List.copyOf(methods);
@@ -33,6 +57,12 @@ public final class ScannedClass {
 
     void putClassLevel(AnnotationReader<?> reader, Object declaration) {
         classLevel.put(reader.declarationType(), declaration);
+    }
+
+    void addClassLevel(AnnotationReader<?> reader, Object declaration) {
+        classLevelLists
+                .computeIfAbsent(reader.declarationType(), t -> new ArrayList<>())
+                .add(declaration);
     }
 
     MethodDeclaration newMethod(String name, String descriptor) {

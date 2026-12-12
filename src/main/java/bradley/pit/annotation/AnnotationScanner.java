@@ -64,7 +64,7 @@ public final class AnnotationScanner {
                                     @Override
                                     public AnnotationVisitor visitAnnotation(
                                             String annotationDescriptor, boolean visible) {
-                                        return collector(annotationDescriptor, method::put);
+                                        return collector(annotationDescriptor, method::add);
                                     }
                                 };
                             }
@@ -76,18 +76,28 @@ public final class AnnotationScanner {
     private AnnotationVisitor collector(
             String descriptor, BiConsumer<AnnotationReader<?>, Object> sink) {
         AnnotationReader<?> reader = byDescriptor.get(descriptor);
-        return null == reader ? null : new RawCollector(reader, sink);
+        return null == reader ? null : new RawCollector(byDescriptor, reader, sink);
     }
 
-    /** Collects one occurrence's members generically, then delegates the typed mapping to its reader. */
+    /**
+     * Collects one occurrence's members generically, then delegates the typed mapping to its
+     * reader. A repeatable annotation's container ({@code @Domains}) carries a nested array of the
+     * repeated annotation; each nested occurrence is collected as its own declaration, so a method
+     * carrying two {@code @Domain}s yields two declarations (contract P7.3).
+     */
     private static final class RawCollector extends AnnotationVisitor {
 
+        private final Map<String, AnnotationReader<?>> byDescriptor;
         private final AnnotationReader<?> reader;
         private final BiConsumer<AnnotationReader<?>, Object> sink;
         private final Map<String, Object> members = new LinkedHashMap<>();
 
-        RawCollector(AnnotationReader<?> reader, BiConsumer<AnnotationReader<?>, Object> sink) {
+        RawCollector(
+                Map<String, AnnotationReader<?>> byDescriptor,
+                AnnotationReader<?> reader,
+                BiConsumer<AnnotationReader<?>, Object> sink) {
             super(Opcodes.ASM9);
+            this.byDescriptor = byDescriptor;
             this.reader = reader;
             this.sink = sink;
         }
@@ -112,6 +122,15 @@ public final class AnnotationScanner {
                 }
 
                 @Override
+                public AnnotationVisitor visitAnnotation(String annotationName, String descriptor) {
+                    // A nested annotation inside the container's array (the repeatable form):
+                    // collect it as its own declaration through its own reader. The relocated ASM
+                    // passes (null, descriptor) — the descriptor is the second parameter.
+                    AnnotationReader<?> nestedReader = byDescriptor.get(descriptor);
+                    return null == nestedReader ? NO_VALUE : new RawCollector(byDescriptor, nestedReader, sink);
+                }
+
+                @Override
                 public void visitEnd() {
                     members.put(name, values.toArray(new String[0]));
                 }
@@ -123,4 +142,6 @@ public final class AnnotationScanner {
             sink.accept(reader, reader.read(new RawAnnotation(members)));
         }
     }
+
+    private static final AnnotationVisitor NO_VALUE = new AnnotationVisitor(Opcodes.ASM9) {};
 }

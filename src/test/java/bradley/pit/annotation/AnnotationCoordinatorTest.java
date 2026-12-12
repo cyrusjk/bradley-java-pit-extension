@@ -42,7 +42,7 @@ class AnnotationCoordinatorTest {
 
         @Override
         public String effective(
-                ScannedClass classDeclarations, String methodName, String paramDescriptor) {
+                ScannedClass classDeclarations, String className, String methodName, String paramDescriptor) {
             return classDeclarations.classLevel(String.class);
         }
 
