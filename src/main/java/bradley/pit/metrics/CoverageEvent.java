@@ -31,23 +31,23 @@ public final class CoverageEvent {
         return new CoverageEvent(timestamp, commit, className, coveredLines, totalLines);
     }
 
-    public String timestamp() {
+    public String getTimestamp() {
         return timestamp;
     }
 
-    public String commit() {
+    public String getCommit() {
         return commit;
     }
 
-    public String className() {
+    public String getClassName() {
         return className;
     }
 
-    public int coveredLines() {
+    public int getCoveredLines() {
         return coveredLines;
     }
 
-    public int totalLines() {
+    public int getTotalLines() {
         return totalLines;
     }
 }

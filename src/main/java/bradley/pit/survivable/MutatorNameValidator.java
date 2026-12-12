@@ -86,11 +86,11 @@ public final class MutatorNameValidator {
                 scanned.classLevel(StakeDeclaration.class),
                 scanned.classLevel(SurvivableDeclaration.class),
                 universe, problems);
-        for (MethodDeclaration method : scanned.methods()) {
-            if (null != methodName && !methodName.equals(method.name())) {
+        for (MethodDeclaration method : scanned.getMethods()) {
+            if (null != methodName && !methodName.equals(method.getName())) {
                 continue;
             }
-            validate(className + "#" + method.name(),
+            validate(className + "#" + method.getName(),
                     method.declaration(StakeDeclaration.class),
                     method.declaration(SurvivableDeclaration.class),
                     universe, problems);
@@ -104,10 +104,10 @@ public final class MutatorNameValidator {
             Set<String> universe,
             List<String> problems) {
         if (null != stake) {
-            validateNames(element, stake.mutators(), universe, problems);
+            validateNames(element, stake.getMutators(), universe, problems);
         }
         if (null != survivable) {
-            validateNames(element, survivable.mutators(), universe, problems);
+            validateNames(element, survivable.getMutators(), universe, problems);
         }
     }
 

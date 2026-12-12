@@ -48,19 +48,19 @@ final class ReactiveSwapHarness {
             this.descriptor = descriptor;
         }
 
-        int opcode() {
+        int getOpcode() {
             return opcode;
         }
 
-        String owner() {
+        String getOwner() {
             return owner;
         }
 
-        String name() {
+        String getName() {
             return name;
         }
 
-        String descriptor() {
+        String getDescriptor() {
             return descriptor;
         }
 
@@ -126,13 +126,13 @@ final class ReactiveSwapHarness {
     }
 
     static boolean hasCall(final byte[] bytes, final String owner, final String name) {
-        return callsIn(bytes).stream().anyMatch(c -> c.owner().equals(owner) && c.name().equals(name));
+        return callsIn(bytes).stream().anyMatch(c -> c.getOwner().equals(owner) && c.getName().equals(name));
     }
 
     static boolean hasAnyCall(final byte[] bytes, final String owner, final String... names) {
         final List<String> wanted = List.of(names);
         return callsIn(bytes).stream()
-                .anyMatch(c -> c.owner().equals(owner) && wanted.contains(c.name()));
+                .anyMatch(c -> c.getOwner().equals(owner) && wanted.contains(c.getName()));
     }
 
     static boolean containsIconst1(final byte[] bytes) {

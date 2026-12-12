@@ -20,19 +20,19 @@ public final class ScopeSelector {
     }
 
     public static ScopeSelector changedLines() {
-        return new ScopeSelector(MutantFacts::changedLine);
+        return new ScopeSelector(MutantFacts::getChangedLine);
     }
 
     public static ScopeSelector changedClasses() {
-        return new ScopeSelector(MutantFacts::changedClass);
+        return new ScopeSelector(MutantFacts::getChangedClass);
     }
 
     public static ScopeSelector generated() {
-        return new ScopeSelector(MutantFacts::generated);
+        return new ScopeSelector(MutantFacts::getGenerated);
     }
 
     public static ScopeSelector newlyCoveredByTests() {
-        return new ScopeSelector(MutantFacts::newlyCovered);
+        return new ScopeSelector(MutantFacts::getNewlyCovered);
     }
 
     public static ScopeSelector baselineStatus() {

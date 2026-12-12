@@ -38,8 +38,8 @@ class ClassPathIndexTest {
         ClassPathIndex index = ClassPathIndex.of(
                 List.of("com.example.Foo"), List.of(tempDir.toString()));
 
-        assertNotNull(index.projectClasses().apply("com.example.Foo"));
-        assertNull(index.projectClasses().apply("com.example.Dep"));
+        assertNotNull(index.getProjectClasses().apply("com.example.Foo"));
+        assertNull(index.getProjectClasses().apply("com.example.Dep"));
     }
 
     @Test
@@ -51,11 +51,11 @@ class ClassPathIndexTest {
 
         ClassPathIndex index = ClassPathIndex.of(projectClasses, jarHash, names);
 
-        assertSame(projectClasses, index.projectClasses());
-        assertSame(jarHash, index.jarHash());
-        assertEquals(names, index.projectClassNames());
-        assertNotNull(index.rtaPolicy());
-        assertFalse(index.rtaPolicy().isRtaSafe("com.example.Foo"));
+        assertSame(projectClasses, index.getProjectClasses());
+        assertSame(jarHash, index.getJarHash());
+        assertEquals(names, index.getProjectClassNames());
+        assertNotNull(index.getRtaPolicy());
+        assertFalse(index.getRtaPolicy().isRtaSafe("com.example.Foo"));
     }
 
     @Test
@@ -65,7 +65,7 @@ class ClassPathIndexTest {
         ClassPathIndex index = ClassPathIndex.of(name -> null, name -> null, Set.of("com.example.Foo"));
 
         assertThrows(UnsupportedOperationException.class,
-                () -> index.projectClassNames().add("com.example.Bar"));
+                () -> index.getProjectClassNames().add("com.example.Bar"));
     }
 
     @Test
@@ -103,10 +103,10 @@ class ClassPathIndexTest {
         Path jar = tempDir.resolve("lib.jar");
         writeJar(jar, "com/example/Foo.class", new byte[] {1, 2, 3});
         String before = ClassPathIndex.of(List.of(), List.of(jar.toString()))
-                .jarHash().apply("com.example.Foo");
+                .getJarHash().apply("com.example.Foo");
         writeJar(jar, "com/example/Foo.class", new byte[] {4, 5, 6});
         String after = ClassPathIndex.of(List.of(), List.of(jar.toString()))
-                .jarHash().apply("com.example.Foo");
+                .getJarHash().apply("com.example.Foo");
 
         assertNotEquals(before, after);
     }
@@ -116,7 +116,7 @@ class ClassPathIndexTest {
         // spec: P6.2#I3 — the hash is the SHA-256 of the container's bytes, verified against a known digest.
         writeClass(tempDir, "com.example.Foo", new byte[0]);
         String hash = ClassPathIndex.of(List.of(), List.of(tempDir.toString()))
-                .jarHash().apply("com.example.Foo");
+                .getJarHash().apply("com.example.Foo");
 
         assertEquals("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", hash);
     }
@@ -130,7 +130,7 @@ class ClassPathIndexTest {
         writeClass(tempDir, "com.example.Foo", new byte[0]);
 
         String hash = ClassPathIndex.of(List.of(), List.of(jar.toString(), tempDir.toString()))
-                .jarHash().apply("com.example.Foo");
+                .getJarHash().apply("com.example.Foo");
 
         assertEquals("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", hash);
     }
@@ -141,7 +141,7 @@ class ClassPathIndexTest {
         Path zip = tempDir.resolve("lib.zip");
         writeJar(zip, "com/example/Foo.class", new byte[] {1});
         String hash = ClassPathIndex.of(List.of(), List.of(zip.toString()))
-                .jarHash().apply("com.example.Foo");
+                .getJarHash().apply("com.example.Foo");
 
         assertNotNull(hash);
     }
@@ -152,9 +152,9 @@ class ClassPathIndexTest {
         // order-independent and free of per-instance state.
         writeClass(tempDir, "com.example.Foo", new byte[] {7});
         String first = ClassPathIndex.of(List.of(), List.of(tempDir.toString()))
-                .jarHash().apply("com.example.Foo");
+                .getJarHash().apply("com.example.Foo");
         String second = ClassPathIndex.of(List.of(), List.of(tempDir.toString()))
-                .jarHash().apply("com.example.Foo");
+                .getJarHash().apply("com.example.Foo");
 
         assertEquals(first, second);
     }
@@ -165,7 +165,7 @@ class ClassPathIndexTest {
         // nothing and is never an error.
         ClassPathIndex index = ClassPathIndex.of(List.of(), List.of(tempDir.toString()));
 
-        assertNull(index.jarHash().apply("java.lang.String"));
+        assertNull(index.getJarHash().apply("java.lang.String"));
     }
 
     private static void writeClass(Path dir, String className, byte[] bytes) throws Exception {

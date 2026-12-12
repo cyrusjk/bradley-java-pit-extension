@@ -23,11 +23,11 @@ public final class RatchetResult {
         return new RatchetResult(passed, regressions);
     }
 
-    public boolean passed() {
+    public boolean getPassed() {
         return passed;
     }
 
-    public List<MutantKey> regressions() {
+    public List<MutantKey> getRegressions() {
         return regressions;
     }
 

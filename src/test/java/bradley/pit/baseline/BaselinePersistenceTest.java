@@ -54,7 +54,7 @@ class BaselinePersistenceTest {
 
         Baseline baseline = Baseline.of(m);
         baseline.write(path);
-        Map<MutantKey, MutantResult> reloaded = Baseline.load(path).results();
+        Map<MutantKey, MutantResult> reloaded = Baseline.load(path).getResults();
 
         assertEquals(m, reloaded, "a baseline round-trips the map exactly");
     }
@@ -90,8 +90,8 @@ class BaselinePersistenceTest {
         baseline.write(path);
 
         assertEquals(
-                Baseline.load(path).results(),
-                Baseline.load(new StringReader(Files.readString(path))).results(),
+                Baseline.load(path).getResults(),
+                Baseline.load(new StringReader(Files.readString(path))).getResults(),
                 "load(Reader) == load(Path)");
 
         StringWriter sw = new StringWriter();
@@ -134,7 +134,7 @@ class BaselinePersistenceTest {
 
         Baseline.of(results, fingerprints).write(path);
 
-        assertEquals(fingerprints, Baseline.load(path).fingerprints(),
+        assertEquals(fingerprints, Baseline.load(path).getFingerprints(),
                 "the fingerprint map round-trips exactly");
     }
 
@@ -211,7 +211,7 @@ class BaselinePersistenceTest {
         Path path = tempDir.resolve("ack-round-trip.json");
 
         Baseline.of(m).write(path);
-        MutantResult reloaded = Baseline.load(path).results().get(key("ack"));
+        MutantResult reloaded = Baseline.load(path).getResults().get(key("ack"));
 
         assertEquals(acknowledged, reloaded, "the acknowledged fact survives the baseline round-trip");
     }

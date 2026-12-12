@@ -62,7 +62,7 @@ public final class Transition {
         return to;
     }
 
-    public MutantRef mutant() {
+    public MutantRef getMutant() {
         return mutant;
     }
 
@@ -70,11 +70,11 @@ public final class Transition {
         return killingTest;
     }
 
-    public StakeLevel level() {
+    public StakeLevel getLevel() {
         return level;
     }
 
-    public boolean acknowledged() {
+    public boolean getAcknowledged() {
         return acknowledged;
     }
 

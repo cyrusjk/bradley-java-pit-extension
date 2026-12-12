@@ -42,15 +42,15 @@ class MutantIdentityTest {
         List<MutantAddress> runTwo = IDENTITY.addresses(method, List.of(first, second));
 
         assertEquals(2, runOne.size(), "one address per mutant");
-        assertNotEquals(runOne.get(0).ordinalWithinLine(), runOne.get(1).ordinalWithinLine(),
+        assertNotEquals(runOne.get(0).getOrdinalWithinLine(), runOne.get(1).getOrdinalWithinLine(),
                 "two mutants on one line must carry distinct ordinals");
 
         // I1: identical in every field but the ordinal.
-        assertEquals(runOne.get(0).className(), runOne.get(1).className());
-        assertEquals(runOne.get(0).methodName(), runOne.get(1).methodName());
-        assertEquals(runOne.get(0).methodDesc(), runOne.get(1).methodDesc());
-        assertEquals(runOne.get(0).sourceLine(), runOne.get(1).sourceLine());
-        assertEquals(runOne.get(0).operatorId(), runOne.get(1).operatorId());
+        assertEquals(runOne.get(0).getClassName(), runOne.get(1).getClassName());
+        assertEquals(runOne.get(0).getMethodName(), runOne.get(1).getMethodName());
+        assertEquals(runOne.get(0).getMethodDesc(), runOne.get(1).getMethodDesc());
+        assertEquals(runOne.get(0).getSourceLine(), runOne.get(1).getSourceLine());
+        assertEquals(runOne.get(0).getOperatorId(), runOne.get(1).getOperatorId());
 
         // I2: deterministic across calls — same assignment on every call.
         assertEquals(runOne, runTwo, "the ordinal assignment must not flap between calls");
@@ -68,7 +68,7 @@ class MutantIdentityTest {
         MutantKey swapKey = IDENTITY.key(method, swap);
 
         assertNotEquals(fieldWriteKey, swapKey, "two operators never share a key on the same content");
-        assertNotEquals(fieldWriteKey.operatorId(), swapKey.operatorId(),
+        assertNotEquals(fieldWriteKey.getOperatorId(), swapKey.getOperatorId(),
                 "the operatorId is what distinguishes them");
     }
 
@@ -97,8 +97,8 @@ class MutantIdentityTest {
         MethodSource after = MethodSource.of("com.example.Foo", "run", "()I", "return 2;");
         MutationDetails mutant = mutant("com.example.Foo", "run", "()I", FIELD_WRITES, 7, 3);
 
-        assertNotEquals(IDENTITY.key(before, mutant).methodContentHash(),
-                IDENTITY.key(after, mutant).methodContentHash(),
+        assertNotEquals(IDENTITY.key(before, mutant).getMethodContentHash(),
+                IDENTITY.key(after, mutant).getMethodContentHash(),
                 "a changed body must change the content hash");
     }
 
@@ -114,8 +114,8 @@ class MutantIdentityTest {
         List<MutantAddress> addresses = IDENTITY.addresses(method, List.of(emptyIndexes));
 
         assertEquals(1, addresses.size(), "a mutant with empty indexes must still be addressed");
-        assertEquals(42, addresses.get(0).sourceLine());
-        assertEquals(FIELD_WRITES, addresses.get(0).operatorId());
+        assertEquals(42, addresses.get(0).getSourceLine());
+        assertEquals(FIELD_WRITES, addresses.get(0).getOperatorId());
     }
 
     @Test
@@ -127,11 +127,11 @@ class MutantIdentityTest {
 
         MutantAddress address = IDENTITY.addresses(method, List.of(mutant)).get(0);
 
-        assertEquals("com.example.Foo", address.className());
-        assertEquals("run", address.methodName());
-        assertEquals("(I)I", address.methodDesc());
-        assertEquals(42, address.sourceLine());
-        assertEquals(FIELD_WRITES, address.operatorId());
+        assertEquals("com.example.Foo", address.getClassName());
+        assertEquals("run", address.getMethodName());
+        assertEquals("(I)I", address.getMethodDesc());
+        assertEquals(42, address.getSourceLine());
+        assertEquals(FIELD_WRITES, address.getOperatorId());
     }
 
     @Test
@@ -141,10 +141,10 @@ class MutantIdentityTest {
         // hash would be built from the wrong method.
         MethodSource method = MethodSource.of("com.example.Foo", "run", "(I)I", "ILOAD 0");
 
-        assertEquals("com.example.Foo", method.className());
-        assertEquals("run", method.methodName());
-        assertEquals("(I)I", method.methodDesc());
-        assertEquals("ILOAD 0", method.instructions());
+        assertEquals("com.example.Foo", method.getClassName());
+        assertEquals("run", method.getMethodName());
+        assertEquals("(I)I", method.getMethodDesc());
+        assertEquals("ILOAD 0", method.getInstructions());
     }
 
     private static MutationDetails mutant(

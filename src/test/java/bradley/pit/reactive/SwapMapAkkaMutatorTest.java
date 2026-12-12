@@ -53,11 +53,11 @@ class SwapMapAkkaMutatorTest {
         final MutationDetails details = only(mutantsOf(SourceFlatMapConcatFixture.class, AKKA));
         final byte[] bytes = mutantBytes(details, AKKA);
         final ReactiveSwapHarness.Call call = callsIn(bytes).stream()
-                .filter(c -> c.owner().equals(SOURCE) && c.name().equals("flatMapMerge")).findFirst()
+                .filter(c -> c.getOwner().equals(SOURCE) && c.getName().equals("flatMapMerge")).findFirst()
                 .orElseThrow(() -> new AssertionError("no flatMapMerge rename found"));
-        assertEquals("flatMapMerge", call.name());
-        assertEquals(INT_FUNC_SRC_DESC, call.descriptor(), "descriptor gains the leading int (O3)");
-        assertEquals(Opcodes.INVOKEVIRTUAL, call.opcode(), "Source flatMap is an invokevirtual");
+        assertEquals("flatMapMerge", call.getName());
+        assertEquals(INT_FUNC_SRC_DESC, call.getDescriptor(), "descriptor gains the leading int (O3)");
+        assertEquals(Opcodes.INVOKEVIRTUAL, call.getOpcode(), "Source flatMap is an invokevirtual");
         assertTrue(containsIconst1(bytes),
                 "the inserted parallelism must be the int constant 1 (O3)");
     }
@@ -69,10 +69,10 @@ class SwapMapAkkaMutatorTest {
         final MutationDetails details = only(mutantsOf(SourceFlatMapMergeFixture.class, AKKA));
         final byte[] bytes = mutantBytes(details, AKKA);
         final ReactiveSwapHarness.Call call = callsIn(bytes).stream()
-                .filter(c -> c.owner().equals(SOURCE) && c.name().equals("flatMapConcat")).findFirst()
+                .filter(c -> c.getOwner().equals(SOURCE) && c.getName().equals("flatMapConcat")).findFirst()
                 .orElseThrow(() -> new AssertionError("no flatMapConcat rename found"));
-        assertEquals("flatMapConcat", call.name());
-        assertEquals(FUNC_SRC_DESC, call.descriptor(), "descriptor loses the leading int (O4)");
+        assertEquals("flatMapConcat", call.getName());
+        assertEquals(FUNC_SRC_DESC, call.getDescriptor(), "descriptor loses the leading int (O4)");
         assertFalse(hasCall(bytes, SOURCE, "flatMapMerge"), "the flatMapMerge name must be gone (I2)");
     }
 
@@ -83,16 +83,16 @@ class SwapMapAkkaMutatorTest {
         final byte[] concatBytes = mutantBytes(concat, AKKA);
         assertTrue(hasCall(concatBytes, FLOW, "flatMapMerge"), "Flow.flatMapConcat → flatMapMerge (O5)");
         assertTrue(callsIn(concatBytes).stream().anyMatch(
-                c -> c.owner().equals(FLOW) && c.name().equals("flatMapMerge")
-                        && c.descriptor().equals(INT_FUNC_FLOW_DESC)),
+                c -> c.getOwner().equals(FLOW) && c.getName().equals("flatMapMerge")
+                        && c.getDescriptor().equals(INT_FUNC_FLOW_DESC)),
                 "Flow mutant gains the leading int descriptor (O5)");
 
         final MutationDetails merge = only(mutantsOf(FlowFlatMapMergeFixture.class, AKKA));
         final byte[] mergeBytes = mutantBytes(merge, AKKA);
         assertTrue(hasCall(mergeBytes, FLOW, "flatMapConcat"), "Flow.flatMapMerge → flatMapConcat (O5)");
         assertTrue(callsIn(mergeBytes).stream().anyMatch(
-                c -> c.owner().equals(FLOW) && c.name().equals("flatMapConcat")
-                        && c.descriptor().equals(FUNC_FLOW_DESC)),
+                c -> c.getOwner().equals(FLOW) && c.getName().equals("flatMapConcat")
+                        && c.getDescriptor().equals(FUNC_FLOW_DESC)),
                 "Flow mutant loses the leading int descriptor (O5)");
     }
 

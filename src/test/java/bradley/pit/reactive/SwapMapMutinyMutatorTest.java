@@ -43,12 +43,12 @@ class SwapMapMutinyMutatorTest {
         final MutationDetails details = only(mutantsOf(MultiFlatMapFixture.class, MUTINY));
         final byte[] bytes = mutantBytes(details, MUTINY);
         final ReactiveSwapHarness.Call call = callsIn(bytes).stream()
-                .filter(c -> c.owner().equals(MULTI) && c.name().equals("concatMap")).findFirst()
+                .filter(c -> c.getOwner().equals(MULTI) && c.getName().equals("concatMap")).findFirst()
                 .orElseThrow(() -> new AssertionError("no concatMap rename found: " + callsIn(bytes)));
-        assertEquals(MULTI, call.owner());
-        assertEquals("concatMap", call.name());
-        assertEquals(FUNC_DESC, call.descriptor(), "owner and descriptor must be unchanged (O1/I1)");
-        assertEquals(Opcodes.INVOKEINTERFACE, call.opcode(), "Multi flatMap is an invokeinterface");
+        assertEquals(MULTI, call.getOwner());
+        assertEquals("concatMap", call.getName());
+        assertEquals(FUNC_DESC, call.getDescriptor(), "owner and descriptor must be unchanged (O1/I1)");
+        assertEquals(Opcodes.INVOKEINTERFACE, call.getOpcode(), "Multi flatMap is an invokeinterface");
     }
 
     @Test

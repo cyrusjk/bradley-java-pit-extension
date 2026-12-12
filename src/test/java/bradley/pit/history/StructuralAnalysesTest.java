@@ -39,16 +39,16 @@ class StructuralAnalysesTest {
     @Test
     void survivalRateRatioIsSurvivedOverTotal() {
         // spec: P4.4 — ratio() is survived / (killed + survived).
-        assertEquals(0.8, SurvivalRate.of(2, 8).ratio(), 1e-9, "2 killed, 8 survived -> 0.8");
-        assertEquals(0.0, SurvivalRate.of(5, 0).ratio(), 1e-9, "all killed -> 0.0");
-        assertEquals(1.0, SurvivalRate.of(0, 3).ratio(), 1e-9, "all survived -> 1.0");
+        assertEquals(0.8, SurvivalRate.of(2, 8).getRatio(), 1e-9, "2 killed, 8 survived -> 0.8");
+        assertEquals(0.0, SurvivalRate.of(5, 0).getRatio(), 1e-9, "all killed -> 0.0");
+        assertEquals(1.0, SurvivalRate.of(0, 3).getRatio(), 1e-9, "all survived -> 1.0");
     }
 
     @Test
     void survivalRateOfZeroZeroIsNotANumber() {
         // spec: P4.4 — a (class, operator) cell with no scorable mutants (killed == survived == 0)
         // is NaN, never 0.0 or a division-by-zero error.
-        assertTrue(Double.isNaN(SurvivalRate.of(0, 0).ratio()), "0 killed + 0 survived -> NaN");
+        assertTrue(Double.isNaN(SurvivalRate.of(0, 0).getRatio()), "0 killed + 0 survived -> NaN");
     }
 
     // --- O2: orphan tests ----------------------------------------------------------------
@@ -65,8 +65,8 @@ class StructuralAnalysesTest {
 
         StructuralAnalyses a = StructuralAnalyses.of(results, addresses, Set.of("T1", "T2"));
 
-        assertTrue(a.orphanTests().contains("T2"), "T2 kills nothing -> orphan");
-        assertFalse(a.orphanTests().contains("T1"), "T1 kills a mutant -> not an orphan");
+        assertTrue(a.getOrphanTests().contains("T2"), "T2 kills nothing -> orphan");
+        assertFalse(a.getOrphanTests().contains("T1"), "T1 kills a mutant -> not an orphan");
     }
 
     // --- O3: equivalence clusters --------------------------------------------------------
@@ -103,7 +103,7 @@ class StructuralAnalysesTest {
     @Test
     void classWithAllOrderRoleMutantsSurvivingShowsHundredPercentCell() {
         // spec: P4.4#O3 — a class whose ORDER-role mutants all survive must show a 100%-survived
-        // cell for (class, ORDER), keyed by MutantAddress.className() then the key's operatorId.
+        // cell for (class, ORDER), keyed by MutantAddress.getClassName() then the key's operatorId.
         MutantKey o1 = key("h1", ORDER, "s1");
         MutantKey o2 = key("h2", ORDER, "s2");
         Map<MutantKey, MutantResult> results =
@@ -118,8 +118,8 @@ class StructuralAnalysesTest {
         Map<String, Map<String, SurvivalRate>> matrix = a.operatorRoleMatrix();
 
         SurvivalRate cell = matrix.get("com.example.Ordered").get(ORDER);
-        assertEquals(0, cell.killed(), "no ORDER mutant is killed");
-        assertEquals(2, cell.survived(), "both ORDER mutants survive");
-        assertEquals(1.0, cell.ratio(), 1e-9, "100% survived for (class, ORDER)");
+        assertEquals(0, cell.getKilled(), "no ORDER mutant is killed");
+        assertEquals(2, cell.getSurvived(), "both ORDER mutants survive");
+        assertEquals(1.0, cell.getRatio(), 1e-9, "100% survived for (class, ORDER)");
     }
 }

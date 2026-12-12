@@ -24,12 +24,12 @@ public final class MethodDeclaration {
         this.declarationLists = new LinkedHashMap<>();
     }
 
-    public String name() {
+    public String getName() {
         return name;
     }
 
     /** The method's JVM descriptor, e.g. {@code "()V"} or {@code "(I)V"}. */
-    public String descriptor() {
+    public String getDescriptor() {
         return descriptor;
     }
 

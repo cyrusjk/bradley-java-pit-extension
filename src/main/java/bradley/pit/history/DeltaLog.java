@@ -68,7 +68,7 @@ public final class DeltaLog {
     private static List<String> render(
             RunHeader header, List<Transition> transitions, List<IntroducedMutant> newMutants,
             List<RemovedMutant> removed) {
-        String configHash = header.configHash();
+        String configHash = header.getConfigHash();
         if (configHash == null || configHash.isBlank()) {
             throw new IllegalArgumentException("configHash is required in the run header");
         }
@@ -89,24 +89,24 @@ public final class DeltaLog {
     }
 
     private static String headerLine(RunHeader header) {
-        String commit = header.commit();
+        String commit = header.getCommit();
         String base = header.baseCommit();
         return "{\"run\":"
-                + Json.quote(header.runId())
+                + Json.quote(header.getRunId())
                 + ",\"commit\":"
                 + (commit == null ? JSON_NULL : Json.quote(commit))
                 + ",\"base\":"
                 + (base == null ? JSON_NULL : Json.quote(base))
                 + ",\"configHash\":"
-                + Json.quote(header.configHash())
+                + Json.quote(header.getConfigHash())
                 + ",\"schema\":"
-                + header.schema()
+                + header.getSchema()
                 + ",\"tool\":"
-                + Json.quote(header.tool())
+                + Json.quote(header.getTool())
                 + ",\"durationMs\":"
-                + header.durationMs()
+                + header.getDurationMs()
                 + ",\"timestamp\":"
-                + Json.quote(header.timestamp())
+                + Json.quote(header.getTimestamp())
                 + "}";
     }
 
@@ -118,68 +118,68 @@ public final class DeltaLog {
                 + ",\"to\":"
                 + Json.quote(transition.to().name())
                 + ",\"m\":"
-                + refJson(transition.mutant())
+                + refJson(transition.getMutant())
                 + ",\"test\":"
                 + test
                 + ",\"l\":"
-                + Json.quote(transition.level().name())
+                + Json.quote(transition.getLevel().name())
                 + ",\"ack\":"
-                + transition.acknowledged()
+                + transition.getAcknowledged()
                 + "}";
     }
 
     private static String newMutantLine(IntroducedMutant mutant) {
-        String killingTest = mutant.result().killingTest();
+        String killingTest = mutant.getResult().killingTest();
         String test = killingTest == null ? JSON_NULL : Json.quote(killingTest);
         return "{\"new\":{\"m\":"
-                + refJson(mutant.ref())
+                + refJson(mutant.getRef())
                 + ",\"status\":"
-                + Json.quote(mutant.result().status().name())
+                + Json.quote(mutant.getResult().getStatus().name())
                 + ",\"test\":"
                 + test
                 + ",\"l\":"
-                + Json.quote(mutant.result().level().name())
+                + Json.quote(mutant.getResult().getLevel().name())
                 + ",\"ack\":"
-                + mutant.result().acknowledged()
+                + mutant.getResult().getAcknowledged()
                 + "}}";
     }
 
     private static String removedLine(RemovedMutant mutant) {
-        String killingTest = mutant.result().killingTest();
+        String killingTest = mutant.getResult().killingTest();
         String test = killingTest == null ? JSON_NULL : Json.quote(killingTest);
         return "{\"removed\":{\"m\":"
-                + refJson(mutant.ref())
+                + refJson(mutant.getRef())
                 + ",\"status\":"
-                + Json.quote(mutant.result().status().name())
+                + Json.quote(mutant.getResult().getStatus().name())
                 + ",\"test\":"
                 + test
                 + ",\"l\":"
-                + Json.quote(mutant.result().level().name())
+                + Json.quote(mutant.getResult().getLevel().name())
                 + ",\"ack\":"
-                + mutant.result().acknowledged()
+                + mutant.getResult().getAcknowledged()
                 + "}}";
     }
 
     /** The key (identity) and the address (navigation snapshot) of one mutant. */
     private static String refJson(MutantRef ref) {
-        MutantKey key = ref.key();
-        MutantAddress address = ref.address();
+        MutantKey key = ref.getKey();
+        MutantAddress address = ref.getAddress();
         return "{\"h\":"
-                + Json.quote(key.methodContentHash())
+                + Json.quote(key.getMethodContentHash())
                 + ",\"op\":"
-                + Json.quote(key.operatorId())
+                + Json.quote(key.getOperatorId())
                 + ",\"d\":"
-                + Json.quote(key.deltaSignature())
+                + Json.quote(key.getDeltaSignature())
                 + ",\"class\":"
-                + Json.quote(address.className())
+                + Json.quote(address.getClassName())
                 + ",\"method\":"
-                + Json.quote(address.methodName())
+                + Json.quote(address.getMethodName())
                 + ",\"desc\":"
-                + Json.quote(address.methodDesc())
+                + Json.quote(address.getMethodDesc())
                 + ",\"line\":"
-                + address.sourceLine()
+                + address.getSourceLine()
                 + ",\"ordinal\":"
-                + address.ordinalWithinLine()
+                + address.getOrdinalWithinLine()
                 + "}";
     }
 }

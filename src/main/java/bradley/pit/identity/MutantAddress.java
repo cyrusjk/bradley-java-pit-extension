@@ -46,27 +46,27 @@ public final class MutantAddress {
                 className, methodName, methodDesc, sourceLine, operatorId, ordinalWithinLine);
     }
 
-    public String className() {
+    public String getClassName() {
         return className;
     }
 
-    public String methodName() {
+    public String getMethodName() {
         return methodName;
     }
 
-    public String methodDesc() {
+    public String getMethodDesc() {
         return methodDesc;
     }
 
-    public int sourceLine() {
+    public int getSourceLine() {
         return sourceLine;
     }
 
-    public String operatorId() {
+    public String getOperatorId() {
         return operatorId;
     }
 
-    public int ordinalWithinLine() {
+    public int getOrdinalWithinLine() {
         return ordinalWithinLine;
     }
 

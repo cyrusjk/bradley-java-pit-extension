@@ -40,19 +40,19 @@ public final class MutantFacts {
         return new MutantFacts(changedLine, changedClass, generated, newlyCovered, hasBaselineStatus);
     }
 
-    public boolean changedLine() {
+    public boolean getChangedLine() {
         return changedLine;
     }
 
-    public boolean changedClass() {
+    public boolean getChangedClass() {
         return changedClass;
     }
 
-    public boolean generated() {
+    public boolean getGenerated() {
         return generated;
     }
 
-    public boolean newlyCovered() {
+    public boolean getNewlyCovered() {
         return newlyCovered;
     }
 

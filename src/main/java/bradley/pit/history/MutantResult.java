@@ -47,7 +47,7 @@ public final class MutantResult {
         return new MutantResult(status, killingTest, level, acknowledged);
     }
 
-    public MutantStatus status() {
+    public MutantStatus getStatus() {
         return status;
     }
 
@@ -55,7 +55,7 @@ public final class MutantResult {
         return killingTest;
     }
 
-    public StakeLevel level() {
+    public StakeLevel getLevel() {
         return level;
     }
 
@@ -63,7 +63,7 @@ public final class MutantResult {
      * Whether an in-scope {@code @Survivable} acknowledged this result. An acknowledged result drops
      * out of the score totals; the conclusion is derived by consumers, not stored as a verdict.
      */
-    public boolean acknowledged() {
+    public boolean getAcknowledged() {
         return acknowledged;
     }
 

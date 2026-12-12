@@ -87,23 +87,23 @@ public final class HistoryStore {
                 }
                 currentHeader = parseHeader(obj);
                 headers.add(currentHeader);
-                if (previousConfigHash != null && !previousConfigHash.equals(currentHeader.configHash())) {
+                if (previousConfigHash != null && !previousConfigHash.equals(currentHeader.getConfigHash())) {
                     state = new LinkedHashMap<>();
                 }
-                previousConfigHash = currentHeader.configHash();
+                previousConfigHash = currentHeader.getConfigHash();
             } else if (obj.containsKey("from")) {
                 Transition transition = parseTransition(obj);
                 state.put(
-                        transition.mutant().key(),
-                        MutantResult.of(transition.to(), transition.killingTest(), transition.level()));
-                refs.put(transition.mutant().key(), transition.mutant());
+                        transition.getMutant().getKey(),
+                        MutantResult.of(transition.to(), transition.killingTest(), transition.getLevel()));
+                refs.put(transition.getMutant().getKey(), transition.getMutant());
             } else if (obj.containsKey("new")) {
                 IntroducedMutant newMutant = parseNew(obj);
-                state.put(newMutant.ref().key(), newMutant.result());
-                refs.put(newMutant.ref().key(), newMutant.ref());
+                state.put(newMutant.getRef().getKey(), newMutant.getResult());
+                refs.put(newMutant.getRef().getKey(), newMutant.getRef());
             } else if (obj.containsKey("removed")) {
                 RemovedMutant removed = parseRemoved(obj);
-                state.remove(removed.ref().key());
+                state.remove(removed.getRef().getKey());
             } else {
                 throw new IllegalArgumentException(
                         "unrecognized record at " + source + " line " + (lineNo + 1));
@@ -116,7 +116,7 @@ public final class HistoryStore {
         return new HistoryStore(headers, snaps, refs);
     }
 
-    public List<RunHeader> runs() {
+    public List<RunHeader> getRuns() {
         return runs;
     }
 
@@ -125,7 +125,7 @@ public final class HistoryStore {
     }
 
     /** Latest key→ref per mutant, for analyses (and the listener's delta) that must navigate to a location. */
-    public Map<MutantKey, MutantRef> refs() {
+    public Map<MutantKey, MutantRef> getRefs() {
         return refs;
     }
 

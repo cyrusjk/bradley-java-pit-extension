@@ -30,8 +30,8 @@ final class VerificationSampler {
         // trailing index) cluster into near-consecutive low bytes, deterministically excluding whole
         // method groups. SHA-256's avalanche decorrelates them (a uniform sample); it is a fixed
         // algorithm, so the decision stays reproducible across JVMs (Invariant 2).
-        String folded = key.methodContentHash() + '\u0000' + key.operatorId() + '\u0000'
-                + key.deltaSignature();
+        String folded = key.getMethodContentHash() + '\u0000' + key.getOperatorId() + '\u0000'
+                + key.getDeltaSignature();
         int low = sha256(folded)[0] & 0xFF;
         return low < (int) Math.round(rate * 256.0);
     }

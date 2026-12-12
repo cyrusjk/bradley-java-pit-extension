@@ -51,7 +51,7 @@ public final class ReuseHistoryFactory implements HistoryFactory {
                 new BytecodeKeyer(index, new DefaultMutantIdentity());
         Baseline prior = input.map(ReuseHistoryFactory::readPrior).orElse(Baseline.of(Map.of()));
         return new ReuseHistory(
-                keyer, new ReuseDecider(), prior.results(), prior.fingerprints(), testIndex,
+                keyer, new ReuseDecider(), prior.getResults(), prior.getFingerprints(), testIndex,
                 verificationRate(params), System.err, output.create());
     }
 

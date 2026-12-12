@@ -93,9 +93,9 @@ public final class ResultCollector implements MutationResultListener {
             boolean acknowledged = !disposition.of(SurvivableAcknowledgement.class).isEmpty();
             Set<String> domains = new LinkedHashSet<>();
             for (DomainEffect effect : disposition.of(DomainEffect.class)) {
-                domains.addAll(effect.domains());
+                domains.addAll(effect.getDomains());
             }
-            results.put(key, MutantResult.of(status, killingTest, stake.level(), acknowledged));
+            results.put(key, MutantResult.of(status, killingTest, stake.getLevel(), acknowledged));
             MutantAddress address = addressByDetails.get(mutationDetails);
             if (address != null) {
                 addresses.put(key, address);
@@ -118,7 +118,7 @@ public final class ResultCollector implements MutationResultListener {
         for (String identifier : owning) {
             nameValidator.accept(identifier);
         }
-        return coordinator.resolve(owning, key.operatorId());
+        return coordinator.resolve(owning, key.getOperatorId());
     }
 
     @Override
@@ -126,17 +126,17 @@ public final class ResultCollector implements MutationResultListener {
         // The map is complete once handleMutationResult has seen every class.
     }
 
-    public Map<MutantKey, MutantResult> results() {
+    public Map<MutantKey, MutantResult> getResults() {
         return Collections.unmodifiableMap(new LinkedHashMap<>(results));
     }
 
     /** Key → navigable address for every mutant whose address was resolved. */
-    public Map<MutantKey, MutantAddress> addresses() {
+    public Map<MutantKey, MutantAddress> getAddresses() {
         return Collections.unmodifiableMap(new LinkedHashMap<>(addresses));
     }
 
     /** Every mutant seen, in insertion order, for the report writer (killed mutants included). */
-    public List<MutationFinding> findings() {
+    public List<MutationFinding> getFindings() {
         return Collections.unmodifiableList(new ArrayList<>(findings));
     }
 

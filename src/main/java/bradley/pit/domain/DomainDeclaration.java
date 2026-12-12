@@ -20,7 +20,7 @@ public final class DomainDeclaration {
         this.name = Objects.requireNonNull(name, "name");
     }
 
-    public String name() {
+    public String getName() {
         return name;
     }
 
@@ -55,7 +55,7 @@ public final class DomainDeclaration {
         Set<String> names = new java.util.LinkedHashSet<>();
         for (DomainDeclaration declaration : declarations) {
             if (!declaration.empty()) {
-                names.add(declaration.name());
+                names.add(declaration.getName());
             }
         }
         return names;

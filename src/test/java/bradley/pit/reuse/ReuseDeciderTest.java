@@ -29,7 +29,7 @@ class ReuseDeciderTest {
         Optional<MutantResult> decision = decider.decide(prior);
 
         assertTrue(decision.isPresent(), "a KILLED prior is reused");
-        assertEquals(MutantStatus.KILLED, decision.get().status());
+        assertEquals(MutantStatus.KILLED, decision.get().getStatus());
         assertEquals("com.example.T", decision.get().killingTest(),
                 "the killing test is carried through the reuse");
     }
@@ -41,7 +41,7 @@ class ReuseDeciderTest {
                 decider.decide(MutantResult.of(MutantStatus.TIMED_OUT, null));
 
         assertTrue(decision.isPresent(), "a TIMED_OUT prior is reused");
-        assertEquals(MutantStatus.TIMED_OUT, decision.get().status());
+        assertEquals(MutantStatus.TIMED_OUT, decision.get().getStatus());
     }
 
     @Test

@@ -41,7 +41,7 @@ public class SwapParamsBase extends AbstractFrameMutator {
     protected void record(final String sig, final Consumer<MethodVisitor> replay) {
         tick();
         replay.accept(delegate);
-        hold(new Ev(sig, replay, depth()));
+        hold(new Ev(sig, replay, getDepth()));
     }
 
     private void hold(final Ev ev) {
@@ -77,7 +77,7 @@ public class SwapParamsBase extends AbstractFrameMutator {
         // Hold the call long enough to insert a SWAP before it, then replay it; the hold also puts it
         // in the lookbehind window for a later chained call's argument comparison.
         final Ev call = new Ev("M" + opcode + ":" + owner + "." + name + ":" + desc,
-                mv -> mv.visitMethodInsn(opcode, owner, name, desc, itf), depth());
+                mv -> mv.visitMethodInsn(opcode, owner, name, desc, itf), getDepth());
         hold(call);
         final int callIndex = events.size() - 1;
         simulateInvoke(opcode, desc);

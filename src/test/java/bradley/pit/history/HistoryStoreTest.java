@@ -110,10 +110,10 @@ class HistoryStoreTest {
 
         HistoryStore store = HistoryStore.load(log);
 
-        assertEquals(3, store.runs().size(), "three runs, one header each");
-        assertEquals(run0, store.snapshot(0).results(), "snapshot(0) is the base state");
-        assertEquals(run1, store.snapshot(1).results(), "snapshot(1) replays the KILLED->SURVIVED flip");
-        assertEquals(run2, store.snapshot(2).results(), "snapshot(2) replays the SURVIVED->KILLED flip");
+        assertEquals(3, store.getRuns().size(), "three runs, one header each");
+        assertEquals(run0, store.snapshot(0).getResults(), "snapshot(0) is the base state");
+        assertEquals(run1, store.snapshot(1).getResults(), "snapshot(1) replays the KILLED->SURVIVED flip");
+        assertEquals(run2, store.snapshot(2).getResults(), "snapshot(2) replays the SURVIVED->KILLED flip");
     }
 
     @Test
@@ -130,7 +130,7 @@ class HistoryStoreTest {
 
         assertEquals(
                 List.of(header("run-1", "c1", "c0"), header("run-2", "c2", "c1")),
-                store.runs(),
+                store.getRuns(),
                 "headers are returned in append order");
     }
 
@@ -151,7 +151,7 @@ class HistoryStoreTest {
 
         RunSnapshot snapshot = HistoryStore.load(log).snapshot(1);
 
-        assertEquals(0.5, snapshot.score(), 0.0, "one KILLED of two scorable mutants");
+        assertEquals(0.5, snapshot.getScore(), 0.0, "one KILLED of two scorable mutants");
     }
 
     @Test
@@ -167,7 +167,7 @@ class HistoryStoreTest {
 
         RunSnapshot snapshot = HistoryStore.load(log).snapshot(0);
 
-        assertEquals(1.0, snapshot.score(), 0.0, "the IGNORABLE survivor is excluded, so 1/1 scored");
+        assertEquals(1.0, snapshot.getScore(), 0.0, "the IGNORABLE survivor is excluded, so 1/1 scored");
     }
 
     @Test
@@ -184,7 +184,7 @@ class HistoryStoreTest {
 
         RunSnapshot snapshot = HistoryStore.load(log).snapshot(0);
 
-        assertEquals(1.0, snapshot.score(), 0.0,
+        assertEquals(1.0, snapshot.getScore(), 0.0,
                 "the acknowledged survivor is excluded, so 1/1 scored");
     }
 
@@ -199,7 +199,7 @@ class HistoryStoreTest {
 
         RunSnapshot snapshot = HistoryStore.load(log).snapshot(0);
 
-        assertTrue(snapshot.results().get(key("1")).acknowledged(),
+        assertTrue(snapshot.getResults().get(key("1")).getAcknowledged(),
                 "the acknowledged fact survives the delta-log round-trip");
     }
 
@@ -217,9 +217,9 @@ class HistoryStoreTest {
 
         RunSnapshot snapshot = HistoryStore.load(new StringReader(log)).snapshot(0);
 
-        MutantResult result = snapshot.results().get(key("1"));
+        MutantResult result = snapshot.getResults().get(key("1"));
         assertNotNull(result, "the record loads");
-        assertFalse(result.acknowledged(), "no ack field defaults to not acknowledged");
+        assertFalse(result.getAcknowledged(), "no ack field defaults to not acknowledged");
     }
 
     @Test
@@ -234,10 +234,10 @@ class HistoryStoreTest {
         HistoryStore first = HistoryStore.load(log);
         HistoryStore second = HistoryStore.load(log);
 
-        assertEquals(first.runs(), second.runs(), "runs() is stable across loads");
+        assertEquals(first.getRuns(), second.getRuns(), "runs() is stable across loads");
         assertEquals(
-                first.snapshot(0).results(),
-                second.snapshot(0).results(),
+                first.snapshot(0).getResults(),
+                second.snapshot(0).getResults(),
                 "snapshot(0) is stable across loads");
     }
 
@@ -253,10 +253,10 @@ class HistoryStoreTest {
         HistoryStore fromPath = HistoryStore.load(log);
         HistoryStore fromReader = HistoryStore.load(new StringReader(java.nio.file.Files.readString(log)));
 
-        assertEquals(fromPath.runs(), fromReader.runs(), "same headers from both entry points");
+        assertEquals(fromPath.getRuns(), fromReader.getRuns(), "same headers from both entry points");
         assertEquals(
-                fromPath.snapshot(0).results(),
-                fromReader.snapshot(0).results(),
+                fromPath.snapshot(0).getResults(),
+                fromReader.snapshot(0).getResults(),
                 "same snapshot from both entry points");
     }
 
@@ -272,7 +272,7 @@ class HistoryStoreTest {
 
         HistoryStore store = HistoryStore.load(log);
 
-        assertEquals(1, store.runs().size(), "the whitespace-only line is skipped, not parsed");
+        assertEquals(1, store.getRuns().size(), "the whitespace-only line is skipped, not parsed");
     }
 
     @Test
@@ -291,7 +291,7 @@ class HistoryStoreTest {
 
         assertEquals(
                 Map.of(),
-                store.snapshot(1).results(),
+                store.snapshot(1).getResults(),
                 "the removed mutant disappears from the reconstructed state");
     }
 

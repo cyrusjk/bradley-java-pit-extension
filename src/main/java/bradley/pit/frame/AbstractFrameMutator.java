@@ -86,7 +86,7 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
         return kind == 'J' || kind == 'D' ? 2 : 1;
     }
 
-    protected int depth() {
+    protected int getDepth() {
         int total = 0;
         for (final char kind : stack) {
             total += size(kind);
@@ -444,7 +444,7 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
     /** Buffer one instruction. Overridden by streaming operators to emit immediately instead. */
     protected void record(final String sig, final Consumer<MethodVisitor> replay) {
         tick();
-        events.add(new Ev(sig, replay, depth()));
+        events.add(new Ev(sig, replay, getDepth()));
     }
 
     /**
@@ -455,7 +455,7 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
     protected final void recordBounded(final String sig, final Consumer<MethodVisitor> replay,
             final int window) {
         tick();
-        events.add(new Ev(sig, replay, depth()));
+        events.add(new Ev(sig, replay, getDepth()));
         while (events.size() > window) {
             events.remove(0).replay.accept(delegate);
         }

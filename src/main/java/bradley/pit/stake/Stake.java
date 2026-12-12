@@ -36,15 +36,15 @@ public final class Stake {
         return new Stake(StakeLevel.NORMAL, Set.of(), "");
     }
 
-    public StakeLevel level() {
+    public StakeLevel getLevel() {
         return level;
     }
 
-    public Set<String> mutators() {
+    public Set<String> getMutators() {
         return mutators;
     }
 
-    public String text() {
+    public String getText() {
         return text;
     }
 

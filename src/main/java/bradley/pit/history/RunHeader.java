@@ -38,12 +38,12 @@ public final class RunHeader {
         return new RunHeader(runId, commit, baseCommit, configHash, schema, tool, durationMs, timestamp);
     }
 
-    public String runId() {
+    public String getRunId() {
         return runId;
     }
 
     /** The run's commit, or null when git is unavailable (a non-repository working directory). */
-    public @Nullable String commit() {
+    public @Nullable String getCommit() {
         return commit;
     }
 
@@ -52,23 +52,23 @@ public final class RunHeader {
         return baseCommit;
     }
 
-    public String configHash() {
+    public String getConfigHash() {
         return configHash;
     }
 
-    public int schema() {
+    public int getSchema() {
         return schema;
     }
 
-    public String tool() {
+    public String getTool() {
         return tool;
     }
 
-    public long durationMs() {
+    public long getDurationMs() {
         return durationMs;
     }
 
-    public String timestamp() {
+    public String getTimestamp() {
         return timestamp;
     }
 

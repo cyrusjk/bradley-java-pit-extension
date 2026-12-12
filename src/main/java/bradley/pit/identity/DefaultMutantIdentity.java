@@ -63,7 +63,7 @@ public final class DefaultMutantIdentity implements MutantIdentity {
     @Override
     public MutantKey key(MethodSource method, MutationDetails mutant) {
         return MutantKey.of(
-                sha256Hex(method.instructions()),
+                sha256Hex(method.getInstructions()),
                 mutant.getMutator(),
                 canonicalIndexes(mutant.getId().getIndexes()));
     }

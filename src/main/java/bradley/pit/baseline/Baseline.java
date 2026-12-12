@@ -147,22 +147,22 @@ public final class Baseline {
         // tuple (hash, operator, delta) — a total order, since the tuple is unique per key.
         List<Map.Entry<MutantKey, MutantResult>> entries = new ArrayList<>(results.entrySet());
         entries.sort(Comparator
-                .comparing((Map.Entry<MutantKey, MutantResult> e) -> e.getKey().methodContentHash())
-                .thenComparing(e -> e.getKey().operatorId())
-                .thenComparing(e -> e.getKey().deltaSignature()));
+                .comparing((Map.Entry<MutantKey, MutantResult> e) -> e.getKey().getMethodContentHash())
+                .thenComparing(e -> e.getKey().getOperatorId())
+                .thenComparing(e -> e.getKey().getDeltaSignature()));
         StringBuilder sb = new StringBuilder();
         for (Map.Entry<MutantKey, MutantResult> entry : entries) {
             MutantKey key = entry.getKey();
             MutantResult result = entry.getValue();
             String killingTest = result.killingTest();
-            sb.append("{\"h\":").append(Json.quote(key.methodContentHash()))
-                    .append(",\"op\":").append(Json.quote(key.operatorId()))
-                    .append(",\"d\":").append(Json.quote(key.deltaSignature()))
-                    .append(",\"s\":").append(Json.quote(result.status().name()))
+            sb.append("{\"h\":").append(Json.quote(key.getMethodContentHash()))
+                    .append(",\"op\":").append(Json.quote(key.getOperatorId()))
+                    .append(",\"d\":").append(Json.quote(key.getDeltaSignature()))
+                    .append(",\"s\":").append(Json.quote(result.getStatus().name()))
                     .append(",\"t\":")
                     .append(killingTest == null ? "null" : Json.quote(killingTest))
-                    .append(",\"l\":").append(Json.quote(result.level().name()))
-                    .append(",\"ack\":").append(result.acknowledged())
+                    .append(",\"l\":").append(Json.quote(result.getLevel().name()))
+                    .append(",\"ack\":").append(result.getAcknowledged())
                     .append("}\n");
         }
         List<String> classNames = new ArrayList<>(fingerprints.keySet());
@@ -175,11 +175,11 @@ public final class Baseline {
         return sb.toString();
     }
 
-    public Map<MutantKey, MutantResult> results() {
+    public Map<MutantKey, MutantResult> getResults() {
         return results;
     }
 
-    public Map<String, String> fingerprints() {
+    public Map<String, String> getFingerprints() {
         return fingerprints;
     }
 }

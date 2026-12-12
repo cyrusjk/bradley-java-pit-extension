@@ -40,14 +40,14 @@ class AnnotationScannerTest {
         ScannedClass scanned = SCANNER.scan(classWithAnnotations());
         StakeDeclaration classStake = scanned.classLevel(StakeDeclaration.class);
         assertNotNull(classStake);
-        assertEquals(StakeLevel.CRITICAL, classStake.level());
+        assertEquals(StakeLevel.CRITICAL, classStake.getLevel());
 
         MethodDeclaration m = method(scanned, "m");
         assertNotNull(m.declaration(StakeDeclaration.class));
-        assertEquals(StakeLevel.IGNORABLE, m.declaration(StakeDeclaration.class).level());
+        assertEquals(StakeLevel.IGNORABLE, m.declaration(StakeDeclaration.class).getLevel());
         assertNotNull(m.declaration(SurvivableDeclaration.class));
         assertEquals(java.util.Set.of("OP_A"),
-                m.declaration(SurvivableDeclaration.class).mutators());
+                m.declaration(SurvivableDeclaration.class).getMutators());
 
         // A method with no annotation of its own carries no declaration (falls to the class stake).
         assertNull(method(scanned, "plain").declaration(StakeDeclaration.class));
@@ -61,15 +61,15 @@ class AnnotationScannerTest {
         ScannedClass scanned = SCANNER.scan(classWithAnnotations());
 
         StakeDeclaration omitted = method(scanned, "omitted").declaration(StakeDeclaration.class);
-        assertFalse(omitted.mutatorsSeen(), "an omitted member is never visited");
-        assertTrue(omitted.mutators().isEmpty());
+        assertFalse(omitted.getMutatorsSeen(), "an omitted member is never visited");
+        assertTrue(omitted.getMutators().isEmpty());
 
         StakeDeclaration empty = method(scanned, "empty").declaration(StakeDeclaration.class);
-        assertTrue(empty.mutatorsSeen(), "an explicitly empty array is a seen member");
-        assertTrue(empty.explicitlyEmpty());
+        assertTrue(empty.getMutatorsSeen(), "an explicitly empty array is a seen member");
+        assertTrue(empty.getExplicitlyEmpty());
 
         StakeDeclaration listed = method(scanned, "listed").declaration(StakeDeclaration.class);
-        assertEquals(java.util.Set.of("OP_A"), listed.mutators());
+        assertEquals(java.util.Set.of("OP_A"), listed.getMutators());
     }
 
     @Test
@@ -98,12 +98,12 @@ class AnnotationScannerTest {
         // and no failure, matching the reader's absent-class fallback.
         ScannedClass scanned = SCANNER.scan(null);
         assertNull(scanned.classLevel(StakeDeclaration.class));
-        assertTrue(scanned.methods().isEmpty());
+        assertTrue(scanned.getMethods().isEmpty());
     }
 
     private static MethodDeclaration method(ScannedClass scanned, String name) {
-        return scanned.methods().stream()
-                .filter(method -> name.equals(method.name()))
+        return scanned.getMethods().stream()
+                .filter(method -> name.equals(method.getName()))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("no method " + name));
     }

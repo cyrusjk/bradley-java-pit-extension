@@ -40,7 +40,7 @@ class SurvivableHandlerTest {
         ScannedClass scanned = scan(classWithClassAndMethodSurvivable("m", "OP_CLASS", "OP_METHOD"));
         SurvivableDeclaration declaration = handler.effective(scanned, "com.example.T", "m", null);
         assertNotNull(declaration, "the method's annotation wins over the class's");
-        assertEquals(Set.of("OP_METHOD"), declaration.mutators());
+        assertEquals(Set.of("OP_METHOD"), declaration.getMutators());
     }
 
     @Test
@@ -49,8 +49,8 @@ class SurvivableHandlerTest {
         ScannedClass scanned = scan(classWithListedSurvivable("m", "OP_A", "OP_B"));
         SurvivableDeclaration declaration = handler.effective(scanned, "com.example.T", "m", null);
         assertNotNull(declaration);
-        assertTrue(declaration.mutatorsSeen());
-        assertEquals(Set.of("OP_A", "OP_B"), declaration.mutators());
+        assertTrue(declaration.getMutatorsSeen());
+        assertEquals(Set.of("OP_A", "OP_B"), declaration.getMutators());
     }
 
     @Test
@@ -59,7 +59,7 @@ class SurvivableHandlerTest {
         ScannedClass scanned = scan(classWithOmittedSurvivable("m"));
         SurvivableDeclaration declaration = handler.effective(scanned, "com.example.T", "m", null);
         assertNotNull(declaration);
-        assertFalse(declaration.mutatorsSeen(), "omitted mutators is the blanket form");
+        assertFalse(declaration.getMutatorsSeen(), "omitted mutators is the blanket form");
     }
 
     @Test

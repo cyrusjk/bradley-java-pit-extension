@@ -66,19 +66,19 @@ public final class ClassPathIndex {
         return new ClassPathIndex(projectClasses, jarHash, projectClassNames, RtaPolicy.cha());
     }
 
-    public Function<String, byte[]> projectClasses() {
+    public Function<String, byte[]> getProjectClasses() {
         return projectClasses;
     }
 
-    public Function<String, String> jarHash() {
+    public Function<String, String> getJarHash() {
         return jarHash;
     }
 
-    public Set<String> projectClassNames() {
+    public Set<String> getProjectClassNames() {
         return Collections.unmodifiableSet(projectClassNames);
     }
 
-    public RtaPolicy rtaPolicy() {
+    public RtaPolicy getRtaPolicy() {
         return rtaPolicy;
     }
 

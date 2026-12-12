@@ -54,19 +54,19 @@ public final class StructuralAnalyses {
                 killers.add(result.killingTest());
             }
 
-            if (result.status() == MutantStatus.SURVIVED) {
+            if (result.getStatus() == MutantStatus.SURVIVED) {
                 survivorsBySignature
-                        .computeIfAbsent(key.deltaSignature(), k -> new ArrayList<>())
+                        .computeIfAbsent(key.getDeltaSignature(), k -> new ArrayList<>())
                         .add(key);
             }
 
-            if (result.status() == MutantStatus.KILLED || result.status() == MutantStatus.SURVIVED) {
+            if (result.getStatus() == MutantStatus.KILLED || result.getStatus() == MutantStatus.SURVIVED) {
                 MutantAddress address = addresses.get(key);
                 if (address != null) {
                     int[] counts = roleCounts
-                            .computeIfAbsent(address.className(), k -> new TreeMap<>())
-                            .computeIfAbsent(key.operatorId(), k -> new int[2]);
-                    if (result.status() == MutantStatus.KILLED) {
+                            .computeIfAbsent(address.getClassName(), k -> new TreeMap<>())
+                            .computeIfAbsent(key.getOperatorId(), k -> new int[2]);
+                    if (result.getStatus() == MutantStatus.KILLED) {
                         counts[0]++;
                     } else {
                         counts[1]++;
@@ -96,7 +96,7 @@ public final class StructuralAnalyses {
         return new StructuralAnalyses(orphans, clusters, matrix);
     }
 
-    public Set<String> orphanTests() {
+    public Set<String> getOrphanTests() {
         return orphans;
     }
 

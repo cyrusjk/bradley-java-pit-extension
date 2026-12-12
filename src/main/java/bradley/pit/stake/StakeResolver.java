@@ -64,16 +64,16 @@ public final class StakeResolver {
                 effective(scanned.classLevel(StakeDeclaration.class), "class-level");
         StakeDeclaration methodStake = null;
         int matches = 0;
-        for (MethodDeclaration method : scanned.methods()) {
-            if (!methodName.equals(method.name())) {
+        for (MethodDeclaration method : scanned.getMethods()) {
+            if (!methodName.equals(method.getName())) {
                 continue;
             }
-            if (null != paramDescriptor && !method.descriptor().startsWith(paramDescriptor)) {
+            if (null != paramDescriptor && !method.getDescriptor().startsWith(paramDescriptor)) {
                 continue;
             }
             matches++;
             methodStake = effective(
-                    method.declaration(StakeDeclaration.class), "method " + method.name());
+                    method.declaration(StakeDeclaration.class), "method " + method.getName());
         }
         return matches == 1 && null != methodStake ? methodStake : classStake;
     }
@@ -84,7 +84,7 @@ public final class StakeResolver {
      * {@code null}.
      */
     private static StakeDeclaration effective(StakeDeclaration declaration, String location) {
-        if (null != declaration && declaration.explicitlyEmpty()) {
+        if (null != declaration && declaration.getExplicitlyEmpty()) {
             // Ruled 2026-12-11: an explicitly empty mutators array means NONE — the annotation
             // applies to no operator. Treated as absent (omitted stays the blanket form), and
             // the likely user error is warned about.
@@ -98,7 +98,7 @@ public final class StakeResolver {
 
     /** The declaration-as-stake conversion, shared with {@link StakeHandler#decide}. */
     static Stake toStake(StakeDeclaration declaration) {
-        return Stake.of(declaration.level(), declaration.mutators(), declaration.text());
+        return Stake.of(declaration.getLevel(), declaration.getMutators(), declaration.getText());
     }
 
     /**
@@ -114,12 +114,12 @@ public final class StakeResolver {
         // two stakes at the same level would resolve by discovery order (P7.1 determinism). Sorting by
         // level then text makes the same annotations always pick the same stake.
         List<Stake> ordered = new ArrayList<>(owningStakes);
-        ordered.sort(Comparator.comparing(Stake::level).thenComparing(Stake::text));
+        ordered.sort(Comparator.comparing(Stake::getLevel).thenComparing(Stake::getText));
         for (Stake stake : ordered) {
-            if (stake.mutators().isEmpty()
-                    || stake.mutators().contains(operator)
-                    || stake.mutators().contains(simpleNameOf(operator))) {
-                if (null == max || stake.level().compareTo(max.level()) > 0) {
+            if (stake.getMutators().isEmpty()
+                    || stake.getMutators().contains(operator)
+                    || stake.getMutators().contains(simpleNameOf(operator))) {
+                if (null == max || stake.getLevel().compareTo(max.getLevel()) > 0) {
                     max = stake;
                 }
             }

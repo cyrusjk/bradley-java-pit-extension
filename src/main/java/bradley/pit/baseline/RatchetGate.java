@@ -21,18 +21,18 @@ public final class RatchetGate {
 
     public static RatchetResult check(Map<MutantKey, MutantResult> current, Baseline baseline) {
         List<MutantKey> regressions = new ArrayList<>();
-        for (Map.Entry<MutantKey, MutantResult> entry : baseline.results().entrySet()) {
-            if (entry.getValue().status() != MutantStatus.KILLED) {
+        for (Map.Entry<MutantKey, MutantResult> entry : baseline.getResults().entrySet()) {
+            if (entry.getValue().getStatus() != MutantStatus.KILLED) {
                 continue;
             }
             MutantResult currentResult = current.get(entry.getKey());
-            if (currentResult != null && currentResult.status() != MutantStatus.KILLED) {
+            if (currentResult != null && currentResult.getStatus() != MutantStatus.KILLED) {
                 regressions.add(entry.getKey());
             }
         }
-        regressions.sort(Comparator.comparing(MutantKey::operatorId)
-                .thenComparing(MutantKey::deltaSignature)
-                .thenComparing(MutantKey::methodContentHash));
+        regressions.sort(Comparator.comparing(MutantKey::getOperatorId)
+                .thenComparing(MutantKey::getDeltaSignature)
+                .thenComparing(MutantKey::getMethodContentHash));
         return RatchetResult.of(regressions.isEmpty(), regressions);
     }
 }

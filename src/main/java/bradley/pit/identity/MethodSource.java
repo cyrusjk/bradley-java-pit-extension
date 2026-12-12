@@ -32,19 +32,19 @@ public final class MethodSource {
         return new MethodSource(className, methodName, methodDesc, instructions);
     }
 
-    public String className() {
+    public String getClassName() {
         return className;
     }
 
-    public String methodName() {
+    public String getMethodName() {
         return methodName;
     }
 
-    public String methodDesc() {
+    public String getMethodDesc() {
         return methodDesc;
     }
 
-    public String instructions() {
+    public String getInstructions() {
         return instructions;
     }
 

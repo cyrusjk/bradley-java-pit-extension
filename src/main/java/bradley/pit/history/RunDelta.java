@@ -48,16 +48,16 @@ public final class RunDelta {
         return reason;
     }
 
-    public List<Transition> transitions() {
+    public List<Transition> getTransitions() {
         return transitions;
     }
 
-    public List<IntroducedMutant> newMutants() {
+    public List<IntroducedMutant> getNewMutants() {
         return newMutants;
     }
 
     /** Mutants present in the previous run and absent now; each with its last result, for removal. */
-    public List<RemovedMutant> removed() {
+    public List<RemovedMutant> getRemoved() {
         return removed;
     }
 

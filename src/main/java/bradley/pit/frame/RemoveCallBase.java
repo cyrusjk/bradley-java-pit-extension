@@ -59,7 +59,7 @@ public class RemoveCallBase extends AbstractFrameMutator {
         }
         // STRICT: hold a bounded window of the argument expression, streaming the oldest once it
         // grows past the bound.
-        events.add(new Ev(sig, replay, depth()));
+        events.add(new Ev(sig, replay, getDepth()));
         while (events.size() > WINDOW) {
             events.remove(0).replay.accept(delegate);
         }

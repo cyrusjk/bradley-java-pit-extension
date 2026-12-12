@@ -115,9 +115,9 @@ class ResultCollectorTest {
         collector.handleMutationResult(classOf(
                 new MutationResult(details, new MutationStatusTestPair(1, DetectionStatus.KILLED, "T1"))));
 
-        Map<MutantKey, MutantResult> results = collector.results();
+        Map<MutantKey, MutantResult> results = collector.getResults();
         assertEquals(1, results.size(), "one mutant, one entry");
-        assertEquals(MutantStatus.KILLED, results.get(keyer(details)).status());
+        assertEquals(MutantStatus.KILLED, results.get(keyer(details)).getStatus());
     }
 
     @Test
@@ -129,10 +129,10 @@ class ResultCollectorTest {
                 result(10, 1, DetectionStatus.KILLED, "T1"),
                 result(20, 1, DetectionStatus.SURVIVED, null)));
 
-        Map<MutantKey, MutantResult> results = collector.results();
+        Map<MutantKey, MutantResult> results = collector.getResults();
         assertEquals(2, results.size(), "two mutants, two entries");
-        assertEquals(MutantStatus.KILLED, results.get(keyer(mutant(10))).status());
-        assertEquals(MutantStatus.SURVIVED, results.get(keyer(mutant(20))).status());
+        assertEquals(MutantStatus.KILLED, results.get(keyer(mutant(10))).getStatus());
+        assertEquals(MutantStatus.SURVIVED, results.get(keyer(mutant(20))).getStatus());
     }
 
     @Test
@@ -143,7 +143,7 @@ class ResultCollectorTest {
                 result(10, 1, DetectionStatus.KILLED, "com.example.T.kills"),
                 result(20, 1, DetectionStatus.SURVIVED, null)));
 
-        Map<MutantKey, MutantResult> results = collector.results();
+        Map<MutantKey, MutantResult> results = collector.getResults();
         assertEquals("com.example.T.kills", results.get(keyer(mutant(10))).killingTest());
         assertNull(results.get(keyer(mutant(20))).killingTest());
     }
@@ -155,10 +155,10 @@ class ResultCollectorTest {
         collector.handleMutationResult(classOf(result(10, 1, DetectionStatus.KILLED, "T1")));
         collector.handleMutationResult(classOf(result(20, 1, DetectionStatus.SURVIVED, null)));
 
-        Map<MutantKey, MutantResult> results = collector.results();
+        Map<MutantKey, MutantResult> results = collector.getResults();
         assertEquals(2, results.size());
-        assertEquals(MutantStatus.KILLED, results.get(keyer(mutant(10))).status());
-        assertEquals(MutantStatus.SURVIVED, results.get(keyer(mutant(20))).status());
+        assertEquals(MutantStatus.KILLED, results.get(keyer(mutant(10))).getStatus());
+        assertEquals(MutantStatus.SURVIVED, results.get(keyer(mutant(20))).getStatus());
     }
 
     @Test
@@ -169,11 +169,11 @@ class ResultCollectorTest {
                 result(10, 1, DetectionStatus.KILLED, "T1"),
                 result(20, 1, DetectionStatus.NO_COVERAGE, null)));
 
-        Map<MutantKey, MutantResult> results = collector.results();
+        Map<MutantKey, MutantResult> results = collector.getResults();
         assertEquals(ResultCollector.statusOf(DetectionStatus.KILLED),
-                results.get(keyer(mutant(10))).status());
+                results.get(keyer(mutant(10))).getStatus());
         assertEquals(ResultCollector.statusOf(DetectionStatus.NO_COVERAGE),
-                results.get(keyer(mutant(20))).status());
+                results.get(keyer(mutant(20))).getStatus());
     }
 
     @Test
@@ -199,7 +199,7 @@ class ResultCollectorTest {
         ResultCollector collector = new ResultCollector(ResultCollectorTest::keyer);
         collector.handleMutationResult(classOf(result(10, 1, DetectionStatus.KILLED, "T1")));
 
-        Map<MutantKey, MutantResult> results = collector.results();
+        Map<MutantKey, MutantResult> results = collector.getResults();
         assertThrows(UnsupportedOperationException.class,
                 () -> results.put(keyer(mutant(99)),
                         MutantResult.of(MutantStatus.KILLED, "x")));
@@ -210,7 +210,7 @@ class ResultCollectorTest {
         // spec: P5.5 Surface — a map already returned is not changed by further handleMutationResult.
         ResultCollector collector = new ResultCollector(ResultCollectorTest::keyer);
         collector.handleMutationResult(classOf(result(10, 1, DetectionStatus.KILLED, "T1")));
-        Map<MutantKey, MutantResult> first = collector.results();
+        Map<MutantKey, MutantResult> first = collector.getResults();
 
         collector.handleMutationResult(classOf(result(20, 1, DetectionStatus.SURVIVED, null)));
 
@@ -225,14 +225,14 @@ class ResultCollectorTest {
         ResultCollector collector = new ResultCollector(ResultCollectorTest::keyer);
         collector.handleMutationResult(classOf(result(10, 1, DetectionStatus.SURVIVED, null)));
 
-        List<MutationFinding> findings = collector.findings();
+        List<MutationFinding> findings = collector.getFindings();
         assertEquals(1, findings.size());
         MutationFinding finding = findings.get(0);
-        assertEquals("Fixture.java", finding.file());
-        assertEquals(42, finding.line());
-        assertEquals("desc", finding.description());
-        assertEquals("bradley.FIELD_WRITES", finding.operatorId());
-        assertEquals(keyer(mutant(10)), finding.key());
+        assertEquals("Fixture.java", finding.getFile());
+        assertEquals(42, finding.getLine());
+        assertEquals("desc", finding.getDescription());
+        assertEquals("bradley.FIELD_WRITES", finding.getOperatorId());
+        assertEquals(keyer(mutant(10)), finding.getKey());
     }
 
     @Test
@@ -244,7 +244,7 @@ class ResultCollectorTest {
         ResultCollector collector = new ResultCollector(ResultCollectorTest::keyer, coordinator);
         collector.handleMutationResult(classOf(result(10, 1, DetectionStatus.KILLED,
                 "com.example.T.[engine:junit]/[class:com.example.T]/[method:m()]")));
-        assertEquals(StakeLevel.CRITICAL, collector.findings().get(0).stake().level());
+        assertEquals(StakeLevel.CRITICAL, collector.getFindings().get(0).getStake().getLevel());
     }
 
     /** A class whose method {@code m()} carries {@code @Stake(CRITICAL)}. */
@@ -267,6 +267,6 @@ class ResultCollectorTest {
         ResultCollector collector = new ResultCollector(ResultCollectorTest::keyer);
         collector.handleMutationResult(classOf(sequence.get(0)));
         collector.handleMutationResult(classOf(sequence.get(1), sequence.get(2)));
-        return new ArrayList<>(collector.results().keySet());
+        return new ArrayList<>(collector.getResults().keySet());
     }
 }

@@ -45,7 +45,7 @@ class ReuseDeciderCoverageTest {
         Optional<MutantResult> decision = decider.decide(prior, FINGERPRINT, FINGERPRINT);
 
         assertTrue(decision.isPresent(), "a KILLED prior with unchanged coverage is reused");
-        assertEquals(MutantStatus.KILLED, decision.get().status());
+        assertEquals(MutantStatus.KILLED, decision.get().getStatus());
         assertEquals("com.example.T", decision.get().killingTest(),
                 "the killing test is carried through the reuse");
     }
@@ -59,7 +59,7 @@ class ReuseDeciderCoverageTest {
         Optional<MutantResult> decision = decider.decide(prior, FINGERPRINT, FINGERPRINT);
 
         assertTrue(decision.isPresent(), "a SURVIVED prior with unchanged coverage is reused");
-        assertEquals(MutantStatus.SURVIVED, decision.get().status());
+        assertEquals(MutantStatus.SURVIVED, decision.get().getStatus());
     }
 
     @Test

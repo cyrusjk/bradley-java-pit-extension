@@ -62,7 +62,7 @@ abstract class EnvironmentMutatorFactory implements MethodMutatorFactory {
             final String desc) {
         for (final Site site : sites) {
             if (site.matches(opcode, owner, name, desc)) {
-                return site.emitter();
+                return site.getEmitter();
             }
         }
         return null;
@@ -90,7 +90,7 @@ abstract class EnvironmentMutatorFactory implements MethodMutatorFactory {
             return opcode == op && owner.equals(o) && name.equals(n) && desc.equals(d);
         }
 
-        Consumer<MethodVisitor> emitter() {
+        Consumer<MethodVisitor> getEmitter() {
             return emitter;
         }
     }

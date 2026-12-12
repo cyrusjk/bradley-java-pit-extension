@@ -22,16 +22,16 @@ public final class SurvivableDeclaration {
         this.mutators = Set.copyOf(Objects.requireNonNull(mutators, "mutators"));
     }
 
-    public boolean mutatorsSeen() {
+    public boolean getMutatorsSeen() {
         return mutatorsSeen;
     }
 
-    public Set<String> mutators() {
+    public Set<String> getMutators() {
         return mutators;
     }
 
     /** The ruled convention (2026-12-11): an explicitly empty array applies to no operator — inert. */
-    public boolean explicitlyEmpty() {
+    public boolean getExplicitlyEmpty() {
         return mutatorsSeen && mutators.isEmpty();
     }
 }

@@ -21,7 +21,7 @@ public final class DomainEffect {
         this.domains = Set.copyOf(Objects.requireNonNull(domains, "domains"));
     }
 
-    public Set<String> domains() {
+    public Set<String> getDomains() {
         return domains;
     }
 

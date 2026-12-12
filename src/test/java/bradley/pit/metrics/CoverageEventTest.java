@@ -21,10 +21,10 @@ class CoverageEventTest {
         CoverageEvent event =
                 CoverageEvent.of("2026-12-10T14:03:22Z", "abc123", "stake.Staked", 10, 25);
 
-        assertEquals("2026-12-10T14:03:22Z", event.timestamp());
-        assertEquals("abc123", event.commit());
-        assertEquals("stake.Staked", event.className());
-        assertEquals(10, event.coveredLines());
-        assertEquals(25, event.totalLines());
+        assertEquals("2026-12-10T14:03:22Z", event.getTimestamp());
+        assertEquals("abc123", event.getCommit());
+        assertEquals("stake.Staked", event.getClassName());
+        assertEquals(10, event.getCoveredLines());
+        assertEquals(25, event.getTotalLines());
     }
 }

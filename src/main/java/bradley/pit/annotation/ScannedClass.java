@@ -51,7 +51,7 @@ public final class ScannedClass {
     }
 
     /** Every method, in declaration order. */
-    public List<MethodDeclaration> methods() {
+    public List<MethodDeclaration> getMethods() {
         return List.copyOf(methods);
     }
 

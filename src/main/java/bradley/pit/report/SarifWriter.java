@@ -26,14 +26,14 @@ public final class SarifWriter {
         List<MutationFinding> nonKilled = new ArrayList<>();
 
         for (MutationFinding finding : findings) {
-            if (finding.status() == MutantStatus.KILLED) {
+            if (finding.getStatus() == MutantStatus.KILLED) {
                 continue;
             }
-            if (finding.file() == null) {
+            if (finding.getFile() == null) {
                 throw new IllegalArgumentException(
-                        "finding has no source file (operator " + finding.operatorId() + ")");
+                        "finding has no source file (operator " + finding.getOperatorId() + ")");
             }
-            ruleIndex.putIfAbsent(finding.operatorId(), ruleIndex.size());
+            ruleIndex.putIfAbsent(finding.getOperatorId(), ruleIndex.size());
             nonKilled.add(finding);
         }
 
@@ -45,7 +45,7 @@ public final class SarifWriter {
 
         List<String> results = new ArrayList<>();
         for (MutationFinding finding : nonKilled) {
-            results.add(result(finding, ruleIndex.get(finding.operatorId())));
+            results.add(result(finding, ruleIndex.get(finding.getOperatorId())));
         }
 
         return "{\"version\":\"2.1.0\",\"runs\":[{\"tool\":{\"driver\":{\"name\":"
@@ -58,22 +58,22 @@ public final class SarifWriter {
     private static String result(MutationFinding finding, int ruleIndex) {
         // Significance owns SARIF's severity (Amendment 1); status moves to a property so a scanner
         // still renders CRITICAL as an error while the run's own status is preserved out of band.
-        String level = sarifLevel(finding.stake().level());
-        String properties = "{\"bradley/status\":" + Json.quote(finding.status().name()) + "}";
+        String level = sarifLevel(finding.getStake().getLevel());
+        String properties = "{\"bradley/status\":" + Json.quote(finding.getStatus().name()) + "}";
         // The mutant's stable identity (h/op/d) as partialFingerprints: a scanner correlates the
         // same mutant across runs (regression vs new, previously reviewed) instead of fresh each run.
         String fingerprints = "{\"bradley/methodContentHash\":"
-                + Json.quote(finding.key().methodContentHash())
-                + ",\"bradley/operator\":" + Json.quote(finding.key().operatorId())
-                + ",\"bradley/deltaSignature\":" + Json.quote(finding.key().deltaSignature())
+                + Json.quote(finding.getKey().getMethodContentHash())
+                + ",\"bradley/operator\":" + Json.quote(finding.getKey().getOperatorId())
+                + ",\"bradley/deltaSignature\":" + Json.quote(finding.getKey().getDeltaSignature())
                 + "}";
-        return "{\"ruleId\":" + Json.quote(finding.operatorId())
+        return "{\"ruleId\":" + Json.quote(finding.getOperatorId())
                 + ",\"ruleIndex\":" + ruleIndex
                 + ",\"level\":" + Json.quote(level)
-                + ",\"message\":{\"text\":" + Json.quote(finding.description()) + "}"
+                + ",\"message\":{\"text\":" + Json.quote(finding.getDescription()) + "}"
                 + ",\"locations\":[{\"physicalLocation\":{\"artifactLocation\":{\"uri\":"
-                + Json.quote(encodeUri(finding.file()))
-                + "},\"region\":{\"startLine\":" + finding.line() + "}}}]"
+                + Json.quote(encodeUri(finding.getFile()))
+                + "},\"region\":{\"startLine\":" + finding.getLine() + "}}}]"
                 + ",\"properties\":" + properties
                 + ",\"partialFingerprints\":" + fingerprints + "}";
     }

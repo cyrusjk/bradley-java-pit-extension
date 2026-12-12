@@ -71,7 +71,7 @@ class HistoryAnalysesTest {
                 "a mutant SURVIVED across three runs is a stable survivor at minRuns=3");
         assertEquals(
                 Integer.valueOf(3),
-                analyses.survivorAge().get(key("FW", "1")),
+                analyses.getSurvivorAge().get(key("FW", "1")),
                 "its age is 3, the number of consecutive surviving runs");
     }
 
@@ -94,7 +94,7 @@ class HistoryAnalysesTest {
 
         assertEquals(
                 Integer.valueOf(1),
-                analyses.survivorAge().get(key("FW", "1")),
+                analyses.getSurvivorAge().get(key("FW", "1")),
                 "age is 1, only the single consecutive SURVIVED run, not the two prior KILLED runs");
     }
 
@@ -148,7 +148,7 @@ class HistoryAnalysesTest {
         HistoryAnalyses analyses = HistoryAnalyses.of(HistoryStore.load(log));
 
         assertFalse(
-                analyses.survivorAge().containsKey(key("FW", "2")),
+                analyses.getSurvivorAge().containsKey(key("FW", "2")),
                 "a killed mutant has no survivor age and is omitted");
     }
 
@@ -176,12 +176,12 @@ class HistoryAnalysesTest {
 
         HistoryAnalyses analyses = HistoryAnalyses.of(HistoryStore.load(log));
 
-        assertEquals(2, HistoryStore.load(log).runs().size(), "the re-baseline is one run, not K runs");
+        assertEquals(2, HistoryStore.load(log).getRuns().size(), "the re-baseline is one run, not K runs");
         assertFalse(
                 analyses.stableSurvivors(2).contains(ref("FW", "1")),
                 "the config boundary resets m1's streak; it is not a stable survivor at minRuns=2");
         assertTrue(
-                analyses.survivorAge().getOrDefault(key("FW", "1"), 0) <= 1,
+                analyses.getSurvivorAge().getOrDefault(key("FW", "1"), 0) <= 1,
                 "m1's age does not span the re-baseline boundary");
     }
 

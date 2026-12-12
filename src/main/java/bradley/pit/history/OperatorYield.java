@@ -25,11 +25,11 @@ public final class OperatorYield {
         return new OperatorYield(produced, survived);
     }
 
-    public int produced() {
+    public int getProduced() {
         return produced;
     }
 
-    public int survived() {
+    public int getSurvived() {
         return survived;
     }
 

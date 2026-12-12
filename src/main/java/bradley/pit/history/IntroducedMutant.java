@@ -25,11 +25,11 @@ public final class IntroducedMutant {
         return new IntroducedMutant(ref, result);
     }
 
-    public MutantRef ref() {
+    public MutantRef getRef() {
         return ref;
     }
 
-    public MutantResult result() {
+    public MutantResult getResult() {
         return result;
     }
 

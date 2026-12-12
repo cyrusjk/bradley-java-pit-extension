@@ -25,7 +25,7 @@ public final class ReuseDecider {
         if (prior == null) {
             return Optional.empty();
         }
-        MutantStatus status = prior.status();
+        MutantStatus status = prior.getStatus();
         if (status == MutantStatus.KILLED) {
             return Optional.of(prior);
         }
@@ -52,7 +52,7 @@ public final class ReuseDecider {
                 || !priorFingerprint.equals(currentFingerprint)) {
             return Optional.empty();
         }
-        MutantStatus status = prior.status();
+        MutantStatus status = prior.getStatus();
         if (status == MutantStatus.KILLED) {
             return Optional.of(prior);
         }

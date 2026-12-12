@@ -78,8 +78,8 @@ class ReuseHistoryVerificationTest {
         // The prior fingerprint must equal the current one for the decider to reuse; compute it with
         // the same machinery the engine uses, so the two always agree.
         String fingerprint = CoverageFingerprint.compute(List.of(ClosureHash.computeClass(
-                index.projectClasses(), index.jarHash(), index.projectClassNames(),
-                index.rtaPolicy(), CLASS)));
+                index.getProjectClasses(), index.getJarHash(), index.getProjectClassNames(),
+                index.getRtaPolicy(), CLASS)));
         MutationDetails mutant = mutant();
         Map<MutantKey, MutantResult> prior = Map.of(KEY, MutantResult.of(MutantStatus.KILLED, "T"));
         ByteArrayOutputStream sink = new ByteArrayOutputStream();

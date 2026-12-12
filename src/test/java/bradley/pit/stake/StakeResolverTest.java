@@ -37,8 +37,8 @@ class StakeResolverTest {
         // finding is CRITICAL and carries the text, not the mutation's own description alone.
         Stake resolved = StakeResolver.resolve(
                 List.of(Stake.of(StakeLevel.CRITICAL, Set.of(), "null-input branch")), "someOp");
-        assertEquals(StakeLevel.CRITICAL, resolved.level());
-        assertEquals("null-input branch", resolved.text());
+        assertEquals(StakeLevel.CRITICAL, resolved.getLevel());
+        assertEquals("null-input branch", resolved.getText());
     }
 
     @Test
@@ -47,7 +47,7 @@ class StakeResolverTest {
         // not NORMAL; the covering test's level is read, not just the killing test's.
         Stake resolved = StakeResolver.resolve(
                 List.of(Stake.of(StakeLevel.IGNORABLE, Set.of(), "")), "someOp");
-        assertEquals(StakeLevel.IGNORABLE, resolved.level());
+        assertEquals(StakeLevel.IGNORABLE, resolved.getLevel());
     }
 
     @Test
@@ -60,14 +60,14 @@ class StakeResolverTest {
                                 Stake.of(StakeLevel.CRITICAL, Set.of(), ""),
                                 Stake.of(StakeLevel.NORMAL, Set.of(), "")),
                         "someOp")
-                        .level());
+                        .getLevel());
         assertEquals(StakeLevel.CRITICAL,
                 StakeResolver.resolve(
                         List.of(
                                 Stake.of(StakeLevel.NORMAL, Set.of(), ""),
                                 Stake.of(StakeLevel.CRITICAL, Set.of(), "")),
                         "someOp")
-                        .level());
+                        .getLevel());
     }
 
     @Test
@@ -75,11 +75,11 @@ class StakeResolverTest {
         // spec: P7.1#O4 — a test with no @Stake kills M: the finding is NORMAL with no text; an
         // empty collection of owning stakes resolves to the same NORMAL default.
         Stake normal = StakeResolver.resolve(List.of(Stake.normal()), "someOp");
-        assertEquals(StakeLevel.NORMAL, normal.level());
-        assertEquals("", normal.text());
+        assertEquals(StakeLevel.NORMAL, normal.getLevel());
+        assertEquals("", normal.getText());
         Stake empty = StakeResolver.resolve(List.of(), "someOp");
-        assertEquals(StakeLevel.NORMAL, empty.level());
-        assertEquals("", empty.text());
+        assertEquals(StakeLevel.NORMAL, empty.getLevel());
+        assertEquals("", empty.getText());
     }
 
     @Test
@@ -89,11 +89,11 @@ class StakeResolverTest {
         // arrives as the fully-qualified id ("bradley.SWAP_PARAMS"), so the bare name in the
         // annotation must still match.
         List<Stake> scoped = List.of(Stake.of(StakeLevel.CRITICAL, Set.of("SWAP_PARAMS"), ""));
-        assertEquals(StakeLevel.CRITICAL, StakeResolver.resolve(scoped, "bradley.SWAP_PARAMS").level());
-        assertEquals(StakeLevel.NORMAL, StakeResolver.resolve(scoped, "bradley.FIELD_WRITES").level());
+        assertEquals(StakeLevel.CRITICAL, StakeResolver.resolve(scoped, "bradley.SWAP_PARAMS").getLevel());
+        assertEquals(StakeLevel.NORMAL, StakeResolver.resolve(scoped, "bradley.FIELD_WRITES").getLevel());
         // A fully-qualified name in the annotation matches too.
         List<Stake> qualified = List.of(Stake.of(StakeLevel.CRITICAL, Set.of("bradley.SWAP_PARAMS"), ""));
-        assertEquals(StakeLevel.CRITICAL, StakeResolver.resolve(qualified, "bradley.SWAP_PARAMS").level());
+        assertEquals(StakeLevel.CRITICAL, StakeResolver.resolve(qualified, "bradley.SWAP_PARAMS").getLevel());
     }
 
     @Test
@@ -101,8 +101,8 @@ class StakeResolverTest {
         // spec: P7.1#O9 — an overloaded test-method name (m() vs m(int)) is resolved by parameter
         // descriptor, not treated as an ambiguous name that aborts the whole report.
         byte[] bytes = classWithOverloadedMethods();
-        assertEquals(StakeLevel.CRITICAL, StakeResolver.read(bytes, "m", "()").level());
-        assertEquals(StakeLevel.IGNORABLE, StakeResolver.read(bytes, "m", "(I)").level());
+        assertEquals(StakeLevel.CRITICAL, StakeResolver.read(bytes, "m", "()").getLevel());
+        assertEquals(StakeLevel.IGNORABLE, StakeResolver.read(bytes, "m", "(I)").getLevel());
     }
 
     @Test
@@ -112,7 +112,7 @@ class StakeResolverTest {
         byte[] bytes = classWithOverloadedMethods();
         String id = "com.example.O.[engine:junit-jupiter]/[class:com.example.O]/[method:m(int)]";
         Stake stake = StakeResolver.ofTest(id, name -> "com.example.O".equals(name) ? bytes : null);
-        assertEquals(StakeLevel.IGNORABLE, stake.level());
+        assertEquals(StakeLevel.IGNORABLE, stake.getLevel());
     }
 
     // --- read() --------------------------------------------------------------
@@ -122,8 +122,8 @@ class StakeResolverTest {
         // spec: P7.1#O6 — a class @Stake(CRITICAL) whose one method is @Stake(IGNORABLE): the
         // overridden method resolves IGNORABLE, every other method falls back to the class CRITICAL.
         byte[] bytes = classWithCriticalAndIgnorableMethod();
-        assertEquals(StakeLevel.IGNORABLE, StakeResolver.read(bytes, "m").level());
-        assertEquals(StakeLevel.CRITICAL, StakeResolver.read(bytes, "n").level());
+        assertEquals(StakeLevel.IGNORABLE, StakeResolver.read(bytes, "m").getLevel());
+        assertEquals(StakeLevel.CRITICAL, StakeResolver.read(bytes, "n").getLevel());
     }
 
     // --- mutators-array convention (ruled 2026-12-11: omitted = ALL, empty = NONE) ---
@@ -136,7 +136,7 @@ class StakeResolverTest {
         byte[] bytes = classWithEmptyMutatorsStake();
         List<LogRecord> records = captureWarnings(() -> {
             Stake resolved = StakeResolver.read(bytes, "m");
-            assertEquals(StakeLevel.NORMAL, resolved.level());
+            assertEquals(StakeLevel.NORMAL, resolved.getLevel());
         });
         assertEquals(1, records.size());
         assertTrue(records.get(0).getMessage().contains("no mutators set"));
@@ -149,7 +149,7 @@ class StakeResolverTest {
         byte[] bytes = classWithCriticalAndIgnorableMethod();
         List<LogRecord> records = captureWarnings(() -> {
             Stake resolved = StakeResolver.read(bytes, "m");
-            assertEquals(StakeLevel.IGNORABLE, resolved.level());
+            assertEquals(StakeLevel.IGNORABLE, resolved.getLevel());
         });
         assertTrue(records.isEmpty());
     }
@@ -161,7 +161,7 @@ class StakeResolverTest {
         // inherit), with one warning.
         byte[] bytes = classWithEmptyMutatorsClassStake();
         List<LogRecord> records = captureWarnings(() -> {
-            assertEquals(StakeLevel.NORMAL, StakeResolver.read(bytes, "m").level());
+            assertEquals(StakeLevel.NORMAL, StakeResolver.read(bytes, "m").getLevel());
         });
         assertEquals(1, records.size());
     }
@@ -171,8 +171,8 @@ class StakeResolverTest {
         // spec: P7.1#O5 — reader-level scoped form: @Stake(CRITICAL, mutators={"SWAP_PARAMS"})
         // reads the array values into the stake.
         Stake resolved = StakeResolver.read(classWithScopedStake(), "m");
-        assertEquals(StakeLevel.CRITICAL, resolved.level());
-        assertEquals(Set.of("SWAP_PARAMS"), resolved.mutators());
+        assertEquals(StakeLevel.CRITICAL, resolved.getLevel());
+        assertEquals(Set.of("SWAP_PARAMS"), resolved.getMutators());
     }
 
     // --- failsBuild() --------------------------------------------------------
@@ -194,9 +194,9 @@ class StakeResolverTest {
         // a distinct state a scanner could misread.
         byte[] bytes = unannotatedClass();
         Stake normal = StakeResolver.read(bytes, "m");
-        assertEquals(StakeLevel.NORMAL, normal.level());
-        assertEquals("", normal.text());
-        assertEquals(Set.of(), normal.mutators());
+        assertEquals(StakeLevel.NORMAL, normal.getLevel());
+        assertEquals("", normal.getText());
+        assertEquals(Set.of(), normal.getMutators());
     }
 
     @Test
@@ -228,7 +228,7 @@ class StakeResolverTest {
         byte[] bytes = classWithCriticalAndIgnorableMethod();
         String id = "com.example.T.[engine:junit-jupiter]/[class:com.example.T]/[method:m()]";
         Stake stake = StakeResolver.ofTest(id, name -> "com.example.T".equals(name) ? bytes : null);
-        assertEquals(StakeLevel.IGNORABLE, stake.level());
+        assertEquals(StakeLevel.IGNORABLE, stake.getLevel());
     }
 
     @Test
@@ -236,7 +236,7 @@ class StakeResolverTest {
         // spec: P7.1#O9 — a test whose class bytes are absent contributes NORMAL, not a failure.
         String id = "com.example.Missing.[engine:junit-jupiter]/[class:com.example.Missing]/[method:m()]";
         Stake stake = StakeResolver.ofTest(id, name -> null);
-        assertEquals(StakeLevel.NORMAL, stake.level());
+        assertEquals(StakeLevel.NORMAL, stake.getLevel());
     }
 
     private static byte[] unannotatedClass() {

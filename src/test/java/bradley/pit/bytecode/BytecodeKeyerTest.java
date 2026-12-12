@@ -53,10 +53,10 @@ class BytecodeKeyerTest {
                 Set.of(),
                 RtaPolicy.cha(),
                 "com.example.Foo", "run", "()I");
-        assertEquals(sha256Hex(closure), key.methodContentHash(),
+        assertEquals(sha256Hex(closure), key.getMethodContentHash(),
                 "the content hash is the SHA-256 of the closure hash");
-        assertEquals(FIELD_WRITES, key.operatorId(), "operatorId comes from the mutant");
-        assertEquals("10", key.deltaSignature(), "deltaSignature comes from the mutant's index");
+        assertEquals(FIELD_WRITES, key.getOperatorId(), "operatorId comes from the mutant");
+        assertEquals("10", key.getDeltaSignature(), "deltaSignature comes from the mutant's index");
     }
 
     @Test
@@ -73,8 +73,8 @@ class BytecodeKeyerTest {
         BytecodeKeyer after = keyer(name -> "com.example.Foo".equals(name) ? call
                 : "com.example.Bar".equals(name) ? calleeAfter : null);
 
-        assertNotEquals(before.apply(mutant).methodContentHash(),
-                after.apply(mutant).methodContentHash(), "a callee body change must change the caller's key");
+        assertNotEquals(before.apply(mutant).getMethodContentHash(),
+                after.apply(mutant).getMethodContentHash(), "a callee body change must change the caller's key");
     }
 
     @Test
@@ -89,10 +89,10 @@ class BytecodeKeyerTest {
         MutantKey a = keyer.apply(first);
         MutantKey b = keyer.apply(second);
 
-        assertEquals(a.methodContentHash(), b.methodContentHash(),
+        assertEquals(a.getMethodContentHash(), b.getMethodContentHash(),
                 "two mutants in one method share the content hash");
-        assertEquals(a.operatorId(), b.operatorId());
-        assertNotEquals(a.deltaSignature(), b.deltaSignature(),
+        assertEquals(a.getOperatorId(), b.getOperatorId());
+        assertNotEquals(a.getDeltaSignature(), b.getDeltaSignature(),
                 "they differ only in the delta signature");
     }
 
@@ -106,8 +106,8 @@ class BytecodeKeyerTest {
         MutationDetails a = mutant("com.example.Foo", "run", "()I", 10);
         MutationDetails b = mutant("com.example.Bar", "run", "()I", 10);
 
-        assertNotEquals(keyer.apply(a).methodContentHash(),
-                keyer.apply(b).methodContentHash(), "different methods carry different content hashes");
+        assertNotEquals(keyer.apply(a).getMethodContentHash(),
+                keyer.apply(b).getMethodContentHash(), "different methods carry different content hashes");
     }
 
     @Test
@@ -119,8 +119,8 @@ class BytecodeKeyerTest {
         BytecodeKeyer afterKeyer = keyer(name -> after);
         MutationDetails mutant = mutant("com.example.Foo", "run", "()I", 10);
 
-        assertNotEquals(beforeKeyer.apply(mutant).methodContentHash(),
-                afterKeyer.apply(mutant).methodContentHash(),
+        assertNotEquals(beforeKeyer.apply(mutant).getMethodContentHash(),
+                afterKeyer.apply(mutant).getMethodContentHash(),
                 "an instruction change must change the content hash");
     }
 
@@ -135,8 +135,8 @@ class BytecodeKeyerTest {
         MutationDetails beforeMutant = mutant("com.example.Foo", "run", "()I", 10);
         MutationDetails afterMutant = mutant("com.example.Foo", "renamed", "()I", 10);
 
-        assertEquals(beforeKeyer.apply(beforeMutant).methodContentHash(),
-                afterKeyer.apply(afterMutant).methodContentHash(),
+        assertEquals(beforeKeyer.apply(beforeMutant).getMethodContentHash(),
+                afterKeyer.apply(afterMutant).getMethodContentHash(),
                 "a rename must leave the content hash unchanged");
     }
 

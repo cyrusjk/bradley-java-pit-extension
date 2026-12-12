@@ -29,24 +29,24 @@ public final class StakeDeclaration {
         this.text = Objects.requireNonNull(text, "text");
     }
 
-    public StakeLevel level() {
+    public StakeLevel getLevel() {
         return level;
     }
 
-    public boolean mutatorsSeen() {
+    public boolean getMutatorsSeen() {
         return mutatorsSeen;
     }
 
-    public Set<String> mutators() {
+    public Set<String> getMutators() {
         return mutators;
     }
 
-    public String text() {
+    public String getText() {
         return text;
     }
 
     /** The ruled convention (2026-12-11): an explicitly empty array applies to no operator — inert. */
-    public boolean explicitlyEmpty() {
+    public boolean getExplicitlyEmpty() {
         return mutatorsSeen && mutators.isEmpty();
     }
 }

@@ -28,11 +28,11 @@ public final class CoverageAppender {
     }
 
     private static String serialize(CoverageEvent event) {
-        return "{\"timestamp\":" + Json.quote(event.timestamp())
-                + ",\"commit\":" + (event.commit() == null ? "null" : Json.quote(event.commit()))
-                + ",\"className\":" + Json.quote(event.className())
-                + ",\"coveredLines\":" + event.coveredLines()
-                + ",\"totalLines\":" + event.totalLines()
+        return "{\"timestamp\":" + Json.quote(event.getTimestamp())
+                + ",\"commit\":" + (event.getCommit() == null ? "null" : Json.quote(event.getCommit()))
+                + ",\"className\":" + Json.quote(event.getClassName())
+                + ",\"coveredLines\":" + event.getCoveredLines()
+                + ",\"totalLines\":" + event.getTotalLines()
                 + "}";
     }
 }

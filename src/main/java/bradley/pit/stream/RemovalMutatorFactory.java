@@ -31,7 +31,7 @@ abstract class RemovalMutatorFactory implements MethodMutatorFactory {
     public MethodVisitor create(final MutationContext context, final MethodInfo methodInfo,
             final MethodVisitor methodVisitor) {
         return new RemoveCallBase(this, context, methodInfo, methodVisitor, mode, stage,
-                "removed the Stream." + stage.name() + " stage");
+                "removed the Stream." + stage.getName() + " stage");
     }
 
     @Override
@@ -48,7 +48,7 @@ abstract class RemovalMutatorFactory implements MethodMutatorFactory {
 
     @Override
     public String description() {
-        return "removed the Stream." + stage.name() + " stage"
+        return "removed the Stream." + stage.getName() + " stage"
                 + (mode == RemoveCallBase.Mode.STRICT ? " and its argument" : "");
     }
 }

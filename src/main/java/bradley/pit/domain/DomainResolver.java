@@ -59,11 +59,11 @@ public final class DomainResolver {
             ScannedClass scanned, String methodName, String paramDescriptor) {
         Set<String> names = null;
         int matches = 0;
-        for (MethodDeclaration method : scanned.methods()) {
-            if (!methodName.equals(method.name())) {
+        for (MethodDeclaration method : scanned.getMethods()) {
+            if (!methodName.equals(method.getName())) {
                 continue;
             }
-            if (null != paramDescriptor && !method.descriptor().startsWith(paramDescriptor)) {
+            if (null != paramDescriptor && !method.getDescriptor().startsWith(paramDescriptor)) {
                 continue;
             }
             matches++;

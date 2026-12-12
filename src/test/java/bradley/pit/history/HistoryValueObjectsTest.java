@@ -40,14 +40,14 @@ class HistoryValueObjectsTest {
                 RunHeader.of("run-1", "abc123", "def456", "config-hash-1", 1, "bradley",
                         150L, "2026-12-10T14:03:22Z");
 
-        assertEquals("run-1", header.runId());
-        assertEquals("abc123", header.commit());
+        assertEquals("run-1", header.getRunId());
+        assertEquals("abc123", header.getCommit());
         assertEquals("def456", header.baseCommit());
-        assertEquals("config-hash-1", header.configHash());
-        assertEquals(1, header.schema());
-        assertEquals("bradley", header.tool());
-        assertEquals(150L, header.durationMs());
-        assertEquals("2026-12-10T14:03:22Z", header.timestamp());
+        assertEquals("config-hash-1", header.getConfigHash());
+        assertEquals(1, header.getSchema());
+        assertEquals("bradley", header.getTool());
+        assertEquals(150L, header.getDurationMs());
+        assertEquals("2026-12-10T14:03:22Z", header.getTimestamp());
 
         RunHeader same =
                 RunHeader.of("run-1", "abc123", "def456", "config-hash-1", 1, "bradley",
@@ -71,8 +71,8 @@ class HistoryValueObjectsTest {
                 MutantAddress.of("com.example.Foo", "run", "()I", 42, "bradley.FIELD_WRITES", 1);
         MutantRef ref = MutantRef.of(key, address);
 
-        assertEquals(key, ref.key(), "the key round-trips");
-        assertEquals(address, ref.address(), "the address round-trips");
+        assertEquals(key, ref.getKey(), "the key round-trips");
+        assertEquals(address, ref.getAddress(), "the address round-trips");
 
         MutantRef same = MutantRef.of(key, address);
         assertEquals(ref, same, "refs built from the same key and address are equal");
@@ -93,7 +93,7 @@ class HistoryValueObjectsTest {
         Transition eroded = Transition.of(MutantStatus.KILLED, MutantStatus.SURVIVED, ref, null);
         assertEquals(MutantStatus.KILLED, eroded.from());
         assertEquals(MutantStatus.SURVIVED, eroded.to());
-        assertEquals(ref, eroded.mutant());
+        assertEquals(ref, eroded.getMutant());
         assertNull(eroded.killingTest(), "a non-KILLED to-state has no killing test");
 
         Transition same = Transition.of(MutantStatus.KILLED, MutantStatus.SURVIVED, ref, null);
@@ -132,8 +132,8 @@ class HistoryValueObjectsTest {
         // raw count pair must round-trip through {@code of}, or a pruning decision reads wrong counts.
         OperatorYield yield = OperatorYield.of(10, 8);
 
-        assertEquals(10, yield.produced());
-        assertEquals(8, yield.survived());
+        assertEquals(10, yield.getProduced());
+        assertEquals(8, yield.getSurvived());
 
         OperatorYield same = OperatorYield.of(10, 8);
         assertEquals(yield, same, "yields built from equal counts are equal");
@@ -147,9 +147,9 @@ class HistoryValueObjectsTest {
         // ratio must round-trip through {@code of}, or the matrix cell reads the wrong percentage.
         SurvivalRate rate = SurvivalRate.of(7, 3);
 
-        assertEquals(7, rate.killed());
-        assertEquals(3, rate.survived());
-        assertEquals(0.3, rate.ratio(), 1e-9, "ratio is survived / (killed + survived)");
+        assertEquals(7, rate.getKilled());
+        assertEquals(3, rate.getSurvived());
+        assertEquals(0.3, rate.getRatio(), 1e-9, "ratio is survived / (killed + survived)");
     }
 
     @Test
@@ -157,11 +157,11 @@ class HistoryValueObjectsTest {
         // spec: P4.1#O6 — a result carries its status and, when killed, the killing test; both
         // must round-trip, and a null killing test must stay null rather than read back as "".
         MutantResult killed = MutantResult.of(MutantStatus.KILLED, "com.example.Test");
-        assertEquals(MutantStatus.KILLED, killed.status());
+        assertEquals(MutantStatus.KILLED, killed.getStatus());
         assertEquals("com.example.Test", killed.killingTest());
 
         MutantResult survived = MutantResult.of(MutantStatus.SURVIVED, null);
-        assertEquals(MutantStatus.SURVIVED, survived.status());
+        assertEquals(MutantStatus.SURVIVED, survived.getStatus());
         assertNull(survived.killingTest(), "a non-KILLED result has no killing test");
 
         assertNotEquals(killed, survived, "a differing status and killing test change the result");
@@ -177,8 +177,8 @@ class HistoryValueObjectsTest {
                 MutantKey.of("hash", "bradley.FIELD_WRITES", "10"), result);
         RunSnapshot snapshot = new RunSnapshot(header, results);
 
-        assertEquals(header, snapshot.header());
-        assertEquals(results, snapshot.results());
+        assertEquals(header, snapshot.getHeader());
+        assertEquals(results, snapshot.getResults());
     }
 
     @Test
@@ -192,8 +192,8 @@ class HistoryValueObjectsTest {
 
         assertTrue(delta.isRebaseline(), "a re-baseline is flagged");
         assertEquals("config changed", delta.reason());
-        assertEquals(List.of(m), delta.newMutants(), "every mutant is new, not removed");
-        assertTrue(delta.removed().isEmpty(), "a re-baseline removes nothing");
-        assertTrue(delta.transitions().isEmpty(), "a re-baseline has no transitions");
+        assertEquals(List.of(m), delta.getNewMutants(), "every mutant is new, not removed");
+        assertTrue(delta.getRemoved().isEmpty(), "a re-baseline removes nothing");
+        assertTrue(delta.getTransitions().isEmpty(), "a re-baseline has no transitions");
     }
 }

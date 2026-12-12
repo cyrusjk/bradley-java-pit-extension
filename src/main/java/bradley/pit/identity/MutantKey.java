@@ -30,15 +30,15 @@ public final class MutantKey {
         return new MutantKey(methodContentHash, operatorId, deltaSignature);
     }
 
-    public String methodContentHash() {
+    public String getMethodContentHash() {
         return methodContentHash;
     }
 
-    public String operatorId() {
+    public String getOperatorId() {
         return operatorId;
     }
 
-    public String deltaSignature() {
+    public String getDeltaSignature() {
         return deltaSignature;
     }
 

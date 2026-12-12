@@ -38,10 +38,10 @@ public final class BytecodeKeyer implements Function<MutationDetails, MutantKey>
         String methodName = location.getMethodName();
         String methodDesc = location.getMethodDesc();
         String closure = ClosureHash.compute(
-                index.projectClasses(),
-                index.jarHash(),
-                index.projectClassNames(),
-                index.rtaPolicy(),
+                index.getProjectClasses(),
+                index.getJarHash(),
+                index.getProjectClassNames(),
+                index.getRtaPolicy(),
                 className,
                 methodName,
                 methodDesc);

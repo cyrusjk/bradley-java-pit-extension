@@ -65,31 +65,31 @@ public final class MutationFinding {
         return new MutationFinding(key, file, line, status, description, stake, domains);
     }
 
-    public MutantKey key() {
+    public MutantKey getKey() {
         return key;
     }
 
-    public String operatorId() {
-        return key.operatorId();
+    public String getOperatorId() {
+        return key.getOperatorId();
     }
 
-    public String file() {
+    public String getFile() {
         return file;
     }
 
-    public int line() {
+    public int getLine() {
         return line;
     }
 
-    public MutantStatus status() {
+    public MutantStatus getStatus() {
         return status;
     }
 
-    public String description() {
+    public String getDescription() {
         return description;
     }
 
-    public Stake stake() {
+    public Stake getStake() {
         return stake;
     }
 
@@ -98,7 +98,7 @@ public final class MutationFinding {
      * effective domain sets. Empty when no owning test carries a {@code @Domain}. The grouping is a
      * fact; the per-domain threshold conclusion is derived by consumers.
      */
-    public Set<String> domains() {
+    public Set<String> getDomains() {
         return domains;
     }
 

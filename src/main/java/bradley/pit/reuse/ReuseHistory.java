@@ -126,13 +126,13 @@ public final class ReuseHistory implements History {
         MutantResult fresh = MutantResult.of(
                 ResultCollector.statusOf(result.getStatus()), result.getKillingTest().orElse(null));
         MutantResult wouldBe = sampled.remove(key);
-        if (wouldBe != null && wouldBe.status() != fresh.status()) {
+        if (wouldBe != null && wouldBe.getStatus() != fresh.getStatus()) {
             mismatchCount++;
             MutationDetails details = result.getDetails();
             reportSink.println("bradley-reuse: verdict changed for " + details.getClassName().asJavaName()
                     + "." + details.getMethod() + ":" + details.getLineNumber()
-                    + " (" + key.operatorId() + "/" + key.deltaSignature() + "): reused "
-                    + wouldBe.status() + ", fresh " + fresh.status());
+                    + " (" + key.getOperatorId() + "/" + key.getDeltaSignature() + "): reused "
+                    + wouldBe.getStatus() + ", fresh " + fresh.getStatus());
         }
         current.put(key, fresh);
     }
@@ -145,7 +145,7 @@ public final class ReuseHistory implements History {
                     + "consider a full re-run");
         }
         try {
-            Baseline.of(current, nonNullFingerprints()).write(output);
+            Baseline.of(current, getNonNullFingerprints()).write(output);
             output.flush();
             if (output.checkError()) {
                 throw new IOException("print writer reported an error");
@@ -188,10 +188,10 @@ public final class ReuseHistory implements History {
             for (TestInfo test : tests) {
                 String testClass = TestInfo.toDefiningClassName().apply(test).asJavaName();
                 closureHashes.add(ClosureHash.computeClass(
-                        testIndex.projectClasses(),
-                        testIndex.jarHash(),
-                        testIndex.projectClassNames(),
-                        testIndex.rtaPolicy(),
+                        testIndex.getProjectClasses(),
+                        testIndex.getJarHash(),
+                        testIndex.getProjectClassNames(),
+                        testIndex.getRtaPolicy(),
                         testClass));
             }
             return CoverageFingerprint.compute(closureHashes);
@@ -204,7 +204,7 @@ public final class ReuseHistory implements History {
     }
 
     /** The fingerprints to persist, dropping the null (no-coverage) placeholders. */
-    private Map<String, String> nonNullFingerprints() {
+    private Map<String, String> getNonNullFingerprints() {
         Map<String, String> stored = new LinkedHashMap<>();
         for (Map.Entry<String, String> entry : currentFingerprints.entrySet()) {
             if (entry.getValue() != null) {
@@ -217,7 +217,7 @@ public final class ReuseHistory implements History {
     /** The reused verdict as a PIT status pair; only the reusable statuses are reachable. */
     private static MutationStatusTestPair statusPair(MutantResult reused) {
         DetectionStatus status;
-        switch (reused.status()) {
+        switch (reused.getStatus()) {
             case KILLED:
                 status = DetectionStatus.KILLED;
                 break;
@@ -228,7 +228,7 @@ public final class ReuseHistory implements History {
                 status = DetectionStatus.SURVIVED;
                 break;
             default:
-                throw new IllegalArgumentException("not reusable: " + reused.status());
+                throw new IllegalArgumentException("not reusable: " + reused.getStatus());
         }
         return new MutationStatusTestPair(0, status, reused.killingTest());
     }

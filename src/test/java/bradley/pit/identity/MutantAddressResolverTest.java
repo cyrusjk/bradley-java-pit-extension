@@ -33,14 +33,14 @@ class MutantAddressResolverTest {
                 MutantAddressResolver.resolve(IDENTITY, List.of(first, second));
 
         assertEquals(2, resolved.size(), "one address per mutant");
-        assertEquals("com.example.Foo", resolved.get(first).className());
-        assertEquals("run", resolved.get(first).methodName());
-        assertEquals(42, resolved.get(first).sourceLine());
-        assertEquals(FIELD_WRITES, resolved.get(first).operatorId());
-        assertEquals(42, resolved.get(second).sourceLine());
+        assertEquals("com.example.Foo", resolved.get(first).getClassName());
+        assertEquals("run", resolved.get(first).getMethodName());
+        assertEquals(42, resolved.get(first).getSourceLine());
+        assertEquals(FIELD_WRITES, resolved.get(first).getOperatorId());
+        assertEquals(42, resolved.get(second).getSourceLine());
         assertNotEquals(
-                resolved.get(first).ordinalWithinLine(),
-                resolved.get(second).ordinalWithinLine(),
+                resolved.get(first).getOrdinalWithinLine(),
+                resolved.get(second).getOrdinalWithinLine(),
                 "two mutants on one line carry distinct ordinals");
     }
 

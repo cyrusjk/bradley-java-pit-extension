@@ -24,7 +24,7 @@ public final class BaselineDiff {
     }
 
     public static BaselineDiff of(Map<MutantKey, MutantResult> current, Baseline baseline) {
-        return new BaselineDiff(current, baseline.results());
+        return new BaselineDiff(current, baseline.getResults());
     }
 
     public BaselineState state(MutantKey key) {
@@ -39,7 +39,7 @@ public final class BaselineDiff {
         if (baselineResult == null) {
             return BaselineState.NEW;
         }
-        return currentResult.status() == baselineResult.status()
+        return currentResult.getStatus() == baselineResult.getStatus()
                 ? BaselineState.UNCHANGED
                 : BaselineState.UPDATED;
     }

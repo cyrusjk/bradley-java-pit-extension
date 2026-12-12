@@ -26,11 +26,11 @@ public final class RemovedMutant {
         return new RemovedMutant(ref, result);
     }
 
-    public MutantRef ref() {
+    public MutantRef getRef() {
         return ref;
     }
 
-    public MutantResult result() {
+    public MutantResult getResult() {
         return result;
     }
 

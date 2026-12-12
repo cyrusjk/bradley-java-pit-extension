@@ -25,30 +25,30 @@ public final class RunSnapshot {
         this.results = Map.copyOf(results);
     }
 
-    public RunHeader header() {
+    public RunHeader getHeader() {
         return header;
     }
 
-    public Map<MutantKey, MutantResult> results() {
+    public Map<MutantKey, MutantResult> getResults() {
         return results;
     }
 
-    public double score() {
+    public double getScore() {
         int killed = 0;
         int survived = 0;
         for (MutantResult result : results.values()) {
             // IGNORABLE findings are excluded from the main stats (P7.1 O8), matching the live run.
-            if (result.level() == StakeLevel.IGNORABLE) {
+            if (result.getLevel() == StakeLevel.IGNORABLE) {
                 continue;
             }
             // An acknowledged result (an in-scope @Survivable covers the operator) leaves the
             // totals (P7.2); the survivable report section owns it.
-            if (result.acknowledged()) {
+            if (result.getAcknowledged()) {
                 continue;
             }
-            if (result.status() == MutantStatus.KILLED) {
+            if (result.getStatus() == MutantStatus.KILLED) {
                 killed++;
-            } else if (result.status() == MutantStatus.SURVIVED) {
+            } else if (result.getStatus() == MutantStatus.SURVIVED) {
                 survived++;
             }
         }

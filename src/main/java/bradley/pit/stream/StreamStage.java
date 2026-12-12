@@ -34,7 +34,7 @@ final class StreamStage implements CallMatcher {
         this.descriptors = Arrays.asList(descriptors);
     }
 
-    String name() {
+    String getName() {
         return name;
     }
 

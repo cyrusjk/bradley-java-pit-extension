@@ -38,16 +38,16 @@ public final class SurvivableResolver {
                 effective(scanned.classLevel(SurvivableDeclaration.class), "class-level");
         SurvivableDeclaration methodScope = null;
         int matches = 0;
-        for (MethodDeclaration method : scanned.methods()) {
-            if (!methodName.equals(method.name())) {
+        for (MethodDeclaration method : scanned.getMethods()) {
+            if (!methodName.equals(method.getName())) {
                 continue;
             }
-            if (null != paramDescriptor && !method.descriptor().startsWith(paramDescriptor)) {
+            if (null != paramDescriptor && !method.getDescriptor().startsWith(paramDescriptor)) {
                 continue;
             }
             matches++;
             methodScope = effective(
-                    method.declaration(SurvivableDeclaration.class), "method " + method.name());
+                    method.declaration(SurvivableDeclaration.class), "method " + method.getName());
         }
         return matches == 1 && null != methodScope ? methodScope : classScope;
     }
@@ -69,9 +69,9 @@ public final class SurvivableResolver {
      * explicitly listed name, or a bare-name match (as {@code @Stake}).
      */
     static boolean covers(SurvivableDeclaration declaration, String operator) {
-        return !declaration.mutatorsSeen()
-                || declaration.mutators().contains(operator)
-                || declaration.mutators().contains(simpleNameOf(operator));
+        return !declaration.getMutatorsSeen()
+                || declaration.getMutators().contains(operator)
+                || declaration.getMutators().contains(simpleNameOf(operator));
     }
 
     /** Applies the ruled convention: explicit-empty is absent (warned); omitted is blanket. */
@@ -80,7 +80,7 @@ public final class SurvivableResolver {
         if (null == declaration) {
             return null;
         }
-        if (declaration.explicitlyEmpty()) {
+        if (declaration.getExplicitlyEmpty()) {
             // Ruled 2026-12-11 (P7.2): an explicitly empty mutators array means NONE — treated
             // as absent (omitted stays the blanket form), and the likely user error is warned.
             LOG.warning(location + " @Survivable: mutators array is empty — no mutators set, so "

@@ -24,15 +24,15 @@ public final class SurvivalRate {
         return new SurvivalRate(killed, survived);
     }
 
-    public int killed() {
+    public int getKilled() {
         return killed;
     }
 
-    public int survived() {
+    public int getSurvived() {
         return survived;
     }
 
-    public double ratio() {
+    public double getRatio() {
         return (double) survived / (killed + survived);
     }
 

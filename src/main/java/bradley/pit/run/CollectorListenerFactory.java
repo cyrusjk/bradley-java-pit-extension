@@ -131,13 +131,13 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
                     Path baselinePath = Path.of(reportDir, "baseline.jsonl");
                     Path sarifPath = Path.of(reportDir, "bradley.sarif");
                     try {
-                        Baseline.of(collector.results()).write(baselinePath);
+                        Baseline.of(collector.getResults()).write(baselinePath);
                     } catch (IOException e) {
                         throw new IllegalStateException("could not write baseline " + baselinePath, e);
                     }
                     try {
                         Files.writeString(sarifPath,
-                                SarifWriter.write(collector.findings(), TOOL),
+                                SarifWriter.write(collector.getFindings(), TOOL),
                                 StandardCharsets.UTF_8);
                     } catch (IOException e) {
                         throw new IllegalStateException("could not write sarif " + sarifPath, e);
@@ -146,8 +146,8 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
                 String commit = CommitDetector.current(Path.of("."));
                 emitCoverage(args, commit, coveragePath, coverageRetention);
                 emitDelta(historyPath, configHash, collector, startTime, commit);
-                failOnCritical(collector.findings());
-                failOnDomainThreshold(collector.findings(), domainFailThreshold);
+                failOnCritical(collector.getFindings());
+                failOnDomainThreshold(collector.getFindings(), domainFailThreshold);
             }
         };
     }
@@ -163,8 +163,8 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
             return;
         }
         Path path = Path.of(historyPath);
-        Map<MutantKey, MutantResult> current = collector.results();
-        Map<MutantKey, MutantAddress> addresses = collector.addresses();
+        Map<MutantKey, MutantResult> current = collector.getResults();
+        Map<MutantKey, MutantAddress> addresses = collector.getAddresses();
 
         String previousConfigHash = null;
         Map<MutantKey, MutantResult> previous = Map.of();
@@ -172,12 +172,12 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
         String baseCommit = null;
         if (Files.exists(path)) {
             HistoryStore store = HistoryStore.load(path);
-            if (!store.runs().isEmpty()) {
-                RunSnapshot last = store.snapshot(store.runs().size() - 1);
-                previousConfigHash = last.header().configHash();
-                previous = last.results();
-                previousRefs = store.refs();
-                baseCommit = last.header().commit();
+            if (!store.getRuns().isEmpty()) {
+                RunSnapshot last = store.snapshot(store.getRuns().size() - 1);
+                previousConfigHash = last.getHeader().getConfigHash();
+                previous = last.getResults();
+                previousRefs = store.getRefs();
+                baseCommit = last.getHeader().getCommit();
             }
         }
 
@@ -192,7 +192,7 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
                 TOOL,
                 System.currentTimeMillis() - startTime,
                 Instant.now().toString());
-        DeltaLog.append(path, header, delta.transitions(), delta.newMutants(), delta.removed());
+        DeltaLog.append(path, header, delta.getTransitions(), delta.getNewMutants(), delta.getRemoved());
     }
 
     /** Appends one per-class coverage line per covered target class, if a path was named (P6.6 O8). */
@@ -225,7 +225,7 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
     /** Fails the run once a CRITICAL finding exists, after every mutant has been processed (O7). */
     static void failOnCritical(List<MutationFinding> findings) {
         if (StakeResolver.failsBuild(
-                findings.stream().map(f -> f.stake().level()).collect(Collectors.toList()))) {
+                findings.stream().map(f -> f.getStake().getLevel()).collect(Collectors.toList()))) {
             throw new IllegalStateException("a CRITICAL @Stake finding failed the run");
         }
     }
@@ -243,10 +243,10 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
         Map<String, Integer> thresholds = parseThresholds(thresholdSpec);
         Map<String, Integer> survivorCounts = new LinkedHashMap<>();
         for (MutationFinding finding : findings) {
-            if (finding.status() != MutantStatus.SURVIVED) {
+            if (finding.getStatus() != MutantStatus.SURVIVED) {
                 continue;
             }
-            for (String domain : finding.domains()) {
+            for (String domain : finding.getDomains()) {
                 survivorCounts.merge(domain, 1, Integer::sum);
             }
         }

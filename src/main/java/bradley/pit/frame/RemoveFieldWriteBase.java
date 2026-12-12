@@ -53,7 +53,7 @@ public class RemoveFieldWriteBase extends AbstractFrameMutator {
             return;
         }
         // STRICT: hold a bounded window of the value expression, streaming the oldest once it grows.
-        events.add(new Ev(sig, replay, depth()));
+        events.add(new Ev(sig, replay, getDepth()));
         while (events.size() > WINDOW) {
             events.remove(0).replay.accept(delegate);
         }

@@ -55,10 +55,10 @@ class RatchetGateTest {
                 Map.of(deltaTen, survived(), deltaTwoHashA, survived(), deltaTwoHashB, survived()),
                 Baseline.of(Map.of(deltaTen, killed(), deltaTwoHashA, killed(), deltaTwoHashB, killed())));
 
-        assertEquals(3, result.regressions().size(), "three regressions, three entries");
-        assertEquals(deltaTen, result.regressions().get(0), "delta \"10\" sorts before \"2\"");
-        assertTrue(result.regressions().contains(deltaTwoHashA), "both delta-2 mutants are listed");
-        assertTrue(result.regressions().contains(deltaTwoHashB), "both delta-2 mutants are listed");
+        assertEquals(3, result.getRegressions().size(), "three regressions, three entries");
+        assertEquals(deltaTen, result.getRegressions().get(0), "delta \"10\" sorts before \"2\"");
+        assertTrue(result.getRegressions().contains(deltaTwoHashA), "both delta-2 mutants are listed");
+        assertTrue(result.getRegressions().contains(deltaTwoHashB), "both delta-2 mutants are listed");
     }
 
     @Test
@@ -69,8 +69,8 @@ class RatchetGateTest {
         RatchetResult result =
                 RatchetGate.check(Map.of(regressed, survived()), Baseline.of(Map.of(regressed, killed())));
 
-        assertFalse(result.passed(), "a KILLED->SURVIVED mutant fails the gate");
-        assertEquals(List.of(regressed), result.regressions(), "the regressed mutant is listed");
+        assertFalse(result.getPassed(), "a KILLED->SURVIVED mutant fails the gate");
+        assertEquals(List.of(regressed), result.getRegressions(), "the regressed mutant is listed");
     }
 
     @Test
@@ -84,8 +84,8 @@ class RatchetGateTest {
                 Map.of(regressed, survived(), improved, killed()),
                 Baseline.of(Map.of(regressed, killed(), improved, survived())));
 
-        assertFalse(result.passed(), "the gate still fails on the regression");
-        assertEquals(List.of(regressed), result.regressions(),
+        assertFalse(result.getPassed(), "the gate still fails on the regression");
+        assertEquals(List.of(regressed), result.getRegressions(),
                 "only the KILLED->SURVIVED mutant is a regression");
     }
 
@@ -96,8 +96,8 @@ class RatchetGateTest {
         RatchetResult result =
                 RatchetGate.check(Map.of(stable, killed()), Baseline.of(Map.of(stable, killed())));
 
-        assertTrue(result.passed(), "a KILLED->KILLED mutant passes the gate");
-        assertEquals(List.of(), result.regressions(), "no regression is listed");
+        assertTrue(result.getPassed(), "a KILLED->KILLED mutant passes the gate");
+        assertEquals(List.of(), result.getRegressions(), "no regression is listed");
     }
 
     @Test
@@ -108,8 +108,8 @@ class RatchetGateTest {
         RatchetResult result = RatchetGate.check(
                 Map.of(survivor, survived()), Baseline.of(Map.of(survivor, survived())));
 
-        assertTrue(result.passed(), "a SURVIVED->SURVIVED mutant passes the gate");
-        assertEquals(List.of(), result.regressions(), "a surviving mutant is not a regression");
+        assertTrue(result.getPassed(), "a SURVIVED->SURVIVED mutant passes the gate");
+        assertEquals(List.of(), result.getRegressions(), "a surviving mutant is not a regression");
     }
 
     @Test
@@ -120,8 +120,8 @@ class RatchetGateTest {
         RatchetResult result =
                 RatchetGate.check(Map.of(), Baseline.of(Map.of(removed, killed())));
 
-        assertTrue(result.passed(), "a removed mutant does not fail the gate");
-        assertEquals(List.of(), result.regressions(), "a removed mutant is not a regression");
+        assertTrue(result.getPassed(), "a removed mutant does not fail the gate");
+        assertEquals(List.of(), result.getRegressions(), "a removed mutant is not a regression");
     }
 
     @Test
@@ -132,8 +132,8 @@ class RatchetGateTest {
         RatchetResult result = RatchetGate.check(
                 Map.of(eroded, noCoverage()), Baseline.of(Map.of(eroded, killed())));
 
-        assertFalse(result.passed(), "KILLED->NO_COVERAGE fails the gate");
-        assertEquals(List.of(eroded), result.regressions(), "the coverage-loss mutant is listed");
+        assertFalse(result.getPassed(), "KILLED->NO_COVERAGE fails the gate");
+        assertEquals(List.of(eroded), result.getRegressions(), "the coverage-loss mutant is listed");
     }
 
     @Test

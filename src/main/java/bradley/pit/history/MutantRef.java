@@ -26,11 +26,11 @@ public final class MutantRef {
         return new MutantRef(key, address);
     }
 
-    public MutantKey key() {
+    public MutantKey getKey() {
         return key;
     }
 
-    public MutantAddress address() {
+    public MutantAddress getAddress() {
         return address;
     }
 
