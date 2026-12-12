@@ -9,29 +9,42 @@ import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A mutant's result in one run: its status, the killing test when killed, and the significance
- * level its owning tests confer (contract P7.1). The level is persisted so a reconstructed
- * {@link RunSnapshot} can exclude {@link StakeLevel#IGNORABLE} findings from the score exactly as
- * the live run does.
+ * A mutant's result in one run: its status, the killing test when killed, the significance level its
+ * owning tests confer (contract P7.1), and whether an in-scope {@code @Survivable} acknowledged it
+ * (contract P7.2). Level and acknowledgement are both facts carried here so a reconstructed
+ * {@link RunSnapshot} derives the same conclusions the live run did: IGNORABLE findings and
+ * acknowledged results drop out of the score. Conclusions are derived by consumers, never stored as
+ * verdicts.
  */
 public final class MutantResult {
 
     private final MutantStatus status;
     private final @Nullable String killingTest;
     private final StakeLevel level;
+    private final boolean acknowledged;
 
-    private MutantResult(MutantStatus status, @Nullable String killingTest, StakeLevel level) {
+    private MutantResult(
+            MutantStatus status, @Nullable String killingTest, StakeLevel level,
+            boolean acknowledged) {
         this.status = status;
         this.killingTest = killingTest;
         this.level = Objects.requireNonNull(level, "level");
+        this.acknowledged = acknowledged;
     }
 
     public static MutantResult of(MutantStatus status, @Nullable String killingTest) {
-        return new MutantResult(status, killingTest, StakeLevel.NORMAL);
+        return new MutantResult(status, killingTest, StakeLevel.NORMAL, false);
     }
 
-    public static MutantResult of(MutantStatus status, @Nullable String killingTest, StakeLevel level) {
-        return new MutantResult(status, killingTest, level);
+    public static MutantResult of(
+            MutantStatus status, @Nullable String killingTest, StakeLevel level) {
+        return new MutantResult(status, killingTest, level, false);
+    }
+
+    public static MutantResult of(
+            MutantStatus status, @Nullable String killingTest, StakeLevel level,
+            boolean acknowledged) {
+        return new MutantResult(status, killingTest, level, acknowledged);
     }
 
     public MutantStatus status() {
@@ -46,6 +59,14 @@ public final class MutantResult {
         return level;
     }
 
+    /**
+     * Whether an in-scope {@code @Survivable} acknowledged this result. An acknowledged result drops
+     * out of the score totals; the conclusion is derived by consumers, not stored as a verdict.
+     */
+    public boolean acknowledged() {
+        return acknowledged;
+    }
+
     @Override
     public boolean equals(Object other) {
         if (this == other) {
@@ -57,17 +78,19 @@ public final class MutantResult {
         MutantResult that = (MutantResult) other;
         return status == that.status
                 && level == that.level
+                && acknowledged == that.acknowledged
                 && Objects.equals(killingTest, that.killingTest);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(status, killingTest, level);
+        return Objects.hash(status, killingTest, level, acknowledged);
     }
 
     @Override
     public String toString() {
         return status + (killingTest == null ? "" : " by " + killingTest)
-                + (level == StakeLevel.NORMAL ? "" : " [" + level + "]");
+                + (level == StakeLevel.NORMAL ? "" : " [" + level + "]")
+                + (acknowledged ? " [survivable]" : "");
     }
 }

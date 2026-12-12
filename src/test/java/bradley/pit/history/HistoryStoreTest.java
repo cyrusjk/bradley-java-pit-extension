@@ -5,6 +5,8 @@
 package bradley.pit.history;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -55,6 +57,12 @@ class HistoryStoreTest {
     private static IntroducedMutant nm(String signature, MutantStatus status, String killingTest,
             StakeLevel level) {
         return IntroducedMutant.of(ref(signature), MutantResult.of(status, killingTest, level));
+    }
+
+    private static IntroducedMutant nm(String signature, MutantStatus status, String killingTest,
+            StakeLevel level, boolean acknowledged) {
+        return IntroducedMutant.of(
+                ref(signature), MutantResult.of(status, killingTest, level, acknowledged));
     }
 
     private static RunHeader header(String runId, String commit, String base) {
@@ -160,6 +168,58 @@ class HistoryStoreTest {
         RunSnapshot snapshot = HistoryStore.load(log).snapshot(0);
 
         assertEquals(1.0, snapshot.score(), 0.0, "the IGNORABLE survivor is excluded, so 1/1 scored");
+    }
+
+    @Test
+    void scoreExcludesAcknowledgedResults() {
+        // spec: P7.2#O2, P4.3#RunSnapshot.score — an acknowledged (in-scope @Survivable) survivor is
+        // excluded from the score, so one KILLED and one acknowledged survivor score 1.0, not 0.5.
+        // The acknowledged fact survives the delta log and is read back into the reconstructed
+        // result, so the offline score excludes it exactly as the live run did.
+        Path log = tempDir.resolve("acknowledged.jsonl");
+        DeltaLog.append(log, header("run-1", "c1", "c0"), List.of(),
+                List.of(
+                        nm("1", MutantStatus.KILLED, "T", StakeLevel.NORMAL, false),
+                        nm("2", MutantStatus.SURVIVED, null, StakeLevel.NORMAL, true)));
+
+        RunSnapshot snapshot = HistoryStore.load(log).snapshot(0);
+
+        assertEquals(1.0, snapshot.score(), 0.0,
+                "the acknowledged survivor is excluded, so 1/1 scored");
+    }
+
+    @Test
+    void acknowledgedFactSurvivesDeltaLogRoundTrip() {
+        // spec: P4.1#I5, P7.2#O2 — re-reading the log yields the same records: a new mutant written
+        // acknowledged is read back acknowledged. The fact the exclusion is derived from must
+        // persist, or the offline score would count a result the live run excluded.
+        Path log = tempDir.resolve("ack-round-trip.jsonl");
+        DeltaLog.append(log, header("run-1", "c1", "c0"), List.of(),
+                List.of(nm("1", MutantStatus.SURVIVED, null, StakeLevel.NORMAL, true)));
+
+        RunSnapshot snapshot = HistoryStore.load(log).snapshot(0);
+
+        assertTrue(snapshot.results().get(key("1")).acknowledged(),
+                "the acknowledged fact survives the delta-log round-trip");
+    }
+
+    @Test
+    void missingAckFieldLoadsAsNotAcknowledged() {
+        // spec: P7.2#I2 — the default is inert: a result record carrying no acknowledged fact (a log
+        // written before acknowledgement existed) loads as not acknowledged, so old deltas still
+        // load and their totals are unaffected.
+        String header = "{\"run\":\"r\",\"commit\":\"c\",\"base\":null,\"configHash\":\"h\","
+                + "\"schema\":1,\"tool\":\"t\",\"durationMs\":1,\"timestamp\":\"2026-01-01T00:00:00Z\"}";
+        String record = "{\"new\":{\"m\":{\"h\":\"hash\",\"op\":\"bradley.FIELD_WRITES\",\"d\":\"1\","
+                + "\"class\":\"com.example.Foo\",\"method\":\"run\",\"desc\":\"()I\",\"line\":42,"
+                + "\"ordinal\":1},\"status\":\"SURVIVED\",\"test\":null,\"l\":\"NORMAL\"}}";
+        String log = header + "\n" + record + "\n";
+
+        RunSnapshot snapshot = HistoryStore.load(new StringReader(log)).snapshot(0);
+
+        MutantResult result = snapshot.results().get(key("1"));
+        assertNotNull(result, "the record loads");
+        assertFalse(result.acknowledged(), "no ack field defaults to not acknowledged");
     }
 
     @Test

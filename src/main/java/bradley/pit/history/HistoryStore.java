@@ -147,7 +147,8 @@ public final class HistoryStore {
                 MutantStatus.valueOf(str(obj, "to")),
                 parseRef(mapField(obj, "m")),
                 nullableString(obj.get("test")),
-                level(obj));
+                level(obj),
+                acknowledged(obj));
     }
 
     private static IntroducedMutant parseNew(Map<String, Object> obj) {
@@ -157,7 +158,8 @@ public final class HistoryStore {
                 MutantResult.of(
                         MutantStatus.valueOf(str(entry, "status")),
                         nullableString(entry.get("test")),
-                        level(entry)));
+                        level(entry),
+                        acknowledged(entry)));
     }
 
     private static RemovedMutant parseRemoved(Map<String, Object> obj) {
@@ -167,7 +169,8 @@ public final class HistoryStore {
                 MutantResult.of(
                         MutantStatus.valueOf(str(entry, "status")),
                         nullableString(entry.get("test")),
-                        level(entry)));
+                        level(entry),
+                        acknowledged(entry)));
     }
 
     /** The {@code l} field, defaulting to NORMAL for pre-level logs so old deltas still load. */
@@ -180,6 +183,18 @@ public final class HistoryStore {
             throw new IllegalArgumentException(missing("l", "a string"));
         }
         return StakeLevel.valueOf((String) value);
+    }
+
+    /** The {@code ack} field, defaulting to false for pre-acknowledgement logs so old deltas still load. */
+    private static boolean acknowledged(Map<String, Object> obj) {
+        Object value = obj.get("ack");
+        if (value == null) {
+            return false;
+        }
+        if (!(value instanceof Boolean)) {
+            throw new IllegalArgumentException(missing("ack", "a boolean"));
+        }
+        return (Boolean) value;
     }
 
     private static MutantRef parseRef(Map<String, Object> m) {

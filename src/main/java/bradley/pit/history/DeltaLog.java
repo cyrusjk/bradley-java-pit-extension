@@ -123,6 +123,8 @@ public final class DeltaLog {
                 + test
                 + ",\"l\":"
                 + Json.quote(transition.level().name())
+                + ",\"ack\":"
+                + transition.acknowledged()
                 + "}";
     }
 
@@ -137,6 +139,8 @@ public final class DeltaLog {
                 + test
                 + ",\"l\":"
                 + Json.quote(mutant.result().level().name())
+                + ",\"ack\":"
+                + mutant.result().acknowledged()
                 + "}}";
     }
 
@@ -151,6 +155,8 @@ public final class DeltaLog {
                 + test
                 + ",\"l\":"
                 + Json.quote(mutant.result().level().name())
+                + ",\"ack\":"
+                + mutant.result().acknowledged()
                 + "}}";
     }
 

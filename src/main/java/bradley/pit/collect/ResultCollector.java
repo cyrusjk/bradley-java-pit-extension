@@ -5,12 +5,14 @@
 package bradley.pit.collect;
 
 import bradley.pit.annotation.AnnotationCoordinator;
+import bradley.pit.annotation.Disposition;
 import bradley.pit.history.MutantResult;
 import bradley.pit.history.MutantStatus;
 import bradley.pit.identity.MutantAddress;
 import bradley.pit.identity.MutantKey;
 import bradley.pit.report.MutationFinding;
 import bradley.pit.stake.Stake;
+import bradley.pit.survivable.SurvivableAcknowledgement;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -82,8 +84,11 @@ public final class ResultCollector implements MutationResultListener {
             MutantKey key = keyer.apply(mutationDetails);
             MutantStatus status = statusOf(result.getStatus());
             String killingTest = result.getKillingTest().orElse(null);
-            Stake stake = stakeOf(result, status, key);
-            results.put(key, MutantResult.of(status, killingTest, stake.level()));
+            Disposition disposition = dispositionOf(result, status, key);
+            List<Stake> stakes = disposition.of(Stake.class);
+            Stake stake = stakes.isEmpty() ? Stake.normal() : stakes.get(0);
+            boolean acknowledged = !disposition.of(SurvivableAcknowledgement.class).isEmpty();
+            results.put(key, MutantResult.of(status, killingTest, stake.level(), acknowledged));
             MutantAddress address = addressByDetails.get(mutationDetails);
             if (address != null) {
                 addresses.put(key, address);
@@ -94,7 +99,7 @@ public final class ResultCollector implements MutationResultListener {
         }
     }
 
-    private Stake stakeOf(MutationResult result, MutantStatus status, MutantKey key) {
+    private Disposition dispositionOf(MutationResult result, MutantStatus status, MutantKey key) {
         List<String> owning;
         if (status == MutantStatus.KILLED) {
             owning = result.getKillingTest().map(List::of).orElseGet(List::of);
@@ -106,8 +111,7 @@ public final class ResultCollector implements MutationResultListener {
         for (String identifier : owning) {
             nameValidator.accept(identifier);
         }
-        List<Stake> stakes = coordinator.resolve(owning, key.operatorId()).of(Stake.class);
-        return stakes.isEmpty() ? Stake.normal() : stakes.get(0);
+        return coordinator.resolve(owning, key.operatorId());
     }
 
     @Override

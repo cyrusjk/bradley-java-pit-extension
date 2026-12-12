@@ -12,7 +12,8 @@ import java.util.Map;
  * The reconstructed state of one run: its header, the full mutant→result map at that run, and the
  * mutation score derived from it. {@code score} is {@code KILLED / (KILLED + SURVIVED)}; the
  * "broken" statuses ({@code TIMED_OUT}, {@code MEMORY_ERROR}, {@code NON_VIABLE}, {@code RUN_ERROR}),
- * {@code NO_COVERAGE}, and IGNORABLE findings (P7.1 O8) are excluded from both counts.
+ * {@code NO_COVERAGE}, IGNORABLE findings (P7.1 O8), and acknowledged results (P7.2) are excluded
+ * from both counts.
  */
 public final class RunSnapshot {
 
@@ -38,6 +39,11 @@ public final class RunSnapshot {
         for (MutantResult result : results.values()) {
             // IGNORABLE findings are excluded from the main stats (P7.1 O8), matching the live run.
             if (result.level() == StakeLevel.IGNORABLE) {
+                continue;
+            }
+            // An acknowledged result (an in-scope @Survivable covers the operator) leaves the
+            // totals (P7.2); the survivable report section owns it.
+            if (result.acknowledged()) {
                 continue;
             }
             if (result.status() == MutantStatus.KILLED) {
