@@ -22,7 +22,7 @@ public final class IdentifierParser {
     /** The {@code [method:…]} segment's method name, parameters stripped; {@code ""} when absent. */
     public static String methodNameOf(String identifier) {
         String segment = methodSegmentOf(identifier);
-        if (segment == null) {
+        if (null == segment) {
             return "";
         }
         int open = segment.indexOf('(');
@@ -32,7 +32,7 @@ public final class IdentifierParser {
     /** The {@code [method:…]} segment's parameter types as a JVM parameter descriptor, or {@code null}. */
     public static String paramDescriptorOf(String identifier) {
         String segment = methodSegmentOf(identifier);
-        if (segment == null) {
+        if (null == segment) {
             return null;
         }
         int open = segment.indexOf('(');

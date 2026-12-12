@@ -20,9 +20,11 @@ import java.util.List;
  */
 public final class StakeHandler implements TestAnnotationHandler<StakeDeclaration> {
 
+    private static final StakeReader READER = new StakeReader();
+
     @Override
     public AnnotationReader<StakeDeclaration> reader() {
-        return new StakeReader();
+        return READER;
     }
 
     @Override
@@ -36,7 +38,7 @@ public final class StakeHandler implements TestAnnotationHandler<StakeDeclaratio
             List<StakeDeclaration> effectiveDeclarations, String operator, Disposition disposition) {
         List<Stake> stakes = new ArrayList<>(effectiveDeclarations.size());
         for (StakeDeclaration declaration : effectiveDeclarations) {
-            stakes.add(Stake.of(declaration.level(), declaration.mutators(), declaration.text()));
+            stakes.add(StakeResolver.toStake(declaration));
         }
         disposition.add(StakeResolver.resolve(stakes, operator));
     }

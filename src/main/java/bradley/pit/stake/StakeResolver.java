@@ -96,7 +96,8 @@ public final class StakeResolver {
         return declaration;
     }
 
-    private static Stake toStake(StakeDeclaration declaration) {
+    /** The declaration-as-stake conversion, shared with {@link StakeHandler#decide}. */
+    static Stake toStake(StakeDeclaration declaration) {
         return Stake.of(declaration.level(), declaration.mutators(), declaration.text());
     }
 

@@ -55,13 +55,6 @@ public final class ResultCollector implements MutationResultListener {
     public ResultCollector(
             Function<MutationDetails, MutantKey> keyer,
             AnnotationCoordinator coordinator,
-            Consumer<String> nameValidator) {
-        this(keyer, coordinator, nameValidator, mutants -> Collections.emptyMap());
-    }
-
-    public ResultCollector(
-            Function<MutationDetails, MutantKey> keyer,
-            AnnotationCoordinator coordinator,
             Consumer<String> nameValidator,
             Function<List<MutationDetails>, Map<MutationDetails, MutantAddress>> addresser) {
         this.keyer = keyer;
