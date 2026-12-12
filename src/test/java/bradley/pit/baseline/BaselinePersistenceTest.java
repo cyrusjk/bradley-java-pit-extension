@@ -199,6 +199,23 @@ class BaselinePersistenceTest {
                 "an unrecognised baseline entry must fail, not be silently dropped");
     }
 
+    @Test
+    void acknowledgedFactSurvivesBaselineRoundTrip() throws IOException {
+        // spec: P7.2#O2 — an acknowledged (in-scope @Survivable) result carries its acknowledged
+        // fact through the baseline round-trip, so the reuse engine and the offline score derive
+        // the same exclusion the live run did. The ack fact must persist, or the reconstructed
+        // totals would count a result the live run excluded.
+        MutantResult acknowledged = MutantResult.of(MutantStatus.SURVIVED, null,
+                bradley.annotations.StakeLevel.NORMAL, true);
+        Map<MutantKey, MutantResult> m = Map.of(key("ack"), acknowledged);
+        Path path = tempDir.resolve("ack-round-trip.json");
+
+        Baseline.of(m).write(path);
+        MutantResult reloaded = Baseline.load(path).results().get(key("ack"));
+
+        assertEquals(acknowledged, reloaded, "the acknowledged fact survives the baseline round-trip");
+    }
+
     private static void write(Path path, String content) {
         try {
             Files.writeString(path, content);

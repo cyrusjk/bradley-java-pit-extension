@@ -104,7 +104,8 @@ public final class Baseline {
         return MutantResult.of(
                 MutantStatus.valueOf((String) status),
                 killingTest == null ? null : (String) killingTest,
-                levelOf(entry));
+                levelOf(entry),
+                acknowledged(entry));
     }
 
     /** The {@code l} field, defaulting to NORMAL for pre-level baselines. */
@@ -117,6 +118,18 @@ public final class Baseline {
             throw new IllegalArgumentException("mutant entry must carry a string l field; got " + entry);
         }
         return StakeLevel.valueOf((String) level);
+    }
+
+    /** The {@code ack} field, defaulting to false for pre-acknowledgement baselines. */
+    private static boolean acknowledged(Map<String, Object> entry) {
+        Object ack = entry.get("ack");
+        if (ack == null) {
+            return false;
+        }
+        if (!(ack instanceof Boolean)) {
+            throw new IllegalArgumentException("mutant entry must carry a boolean ack field; got " + entry);
+        }
+        return (Boolean) ack;
     }
 
     public void write(Path path) throws IOException {
@@ -149,6 +162,7 @@ public final class Baseline {
                     .append(",\"t\":")
                     .append(killingTest == null ? "null" : Json.quote(killingTest))
                     .append(",\"l\":").append(Json.quote(result.level().name()))
+                    .append(",\"ack\":").append(result.acknowledged())
                     .append("}\n");
         }
         List<String> classNames = new ArrayList<>(fingerprints.keySet());
