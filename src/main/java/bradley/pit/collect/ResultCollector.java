@@ -4,18 +4,19 @@
  */
 package bradley.pit.collect;
 
+import bradley.pit.annotation.AnnotationCoordinator;
 import bradley.pit.history.MutantResult;
 import bradley.pit.history.MutantStatus;
 import bradley.pit.identity.MutantAddress;
 import bradley.pit.identity.MutantKey;
 import bradley.pit.report.MutationFinding;
 import bradley.pit.stake.Stake;
-import bradley.pit.stake.StakeResolver;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import org.pitest.mutationtest.ClassMutationResults;
 import org.pitest.mutationtest.DetectionStatus;
@@ -25,35 +26,47 @@ import org.pitest.mutationtest.engine.MutationDetails;
 
 /**
  * Collects a PIT run's results into Bradley's {@code Map<MutantKey, MutantResult>}. The keyer is the
- * only place the collector learns a mutant's identity, so it is source-agnostic. The stake reader
- * maps a killing/covering test identifier to its {@code @Stake} significance (contract P7.1). The
- * addresser resolves each mutant's navigable address, so the delta log can reference a mutant by key
- * and location (P4.1).
+ * only place the collector learns a mutant's identity, so it is source-agnostic. The annotation
+ * coordinator resolves each result's owning tests' declarations into a disposition — the stake for
+ * the finding (contract P7.1), and (later) the survivable acknowledgement — while the name
+ * validator checks each owning test's annotation names at result time. The addresser resolves each
+ * mutant's navigable address, so the delta log can reference a mutant by key and location (P4.1).
  */
 public final class ResultCollector implements MutationResultListener {
 
     private final Function<MutationDetails, MutantKey> keyer;
-    private final Function<String, Stake> stakeReader;
+    private final AnnotationCoordinator coordinator;
     private final Function<List<MutationDetails>, Map<MutationDetails, MutantAddress>> addresser;
+    private final Consumer<String> nameValidator;
     private final Map<MutantKey, MutantResult> results = new LinkedHashMap<>();
     private final Map<MutantKey, MutantAddress> addresses = new LinkedHashMap<>();
     private final List<MutationFinding> findings = new ArrayList<>();
 
     public ResultCollector(Function<MutationDetails, MutantKey> keyer) {
-        this(keyer, testIdentifier -> Stake.normal());
+        this(keyer, AnnotationCoordinator.empty(), testIdentifier -> {},
+                mutants -> Collections.emptyMap());
     }
 
     public ResultCollector(
-            Function<MutationDetails, MutantKey> keyer, Function<String, Stake> stakeReader) {
-        this(keyer, stakeReader, mutants -> Collections.emptyMap());
+            Function<MutationDetails, MutantKey> keyer, AnnotationCoordinator coordinator) {
+        this(keyer, coordinator, testIdentifier -> {}, mutants -> Collections.emptyMap());
     }
 
     public ResultCollector(
             Function<MutationDetails, MutantKey> keyer,
-            Function<String, Stake> stakeReader,
+            AnnotationCoordinator coordinator,
+            Consumer<String> nameValidator) {
+        this(keyer, coordinator, nameValidator, mutants -> Collections.emptyMap());
+    }
+
+    public ResultCollector(
+            Function<MutationDetails, MutantKey> keyer,
+            AnnotationCoordinator coordinator,
+            Consumer<String> nameValidator,
             Function<List<MutationDetails>, Map<MutationDetails, MutantAddress>> addresser) {
         this.keyer = keyer;
-        this.stakeReader = stakeReader;
+        this.coordinator = coordinator;
+        this.nameValidator = nameValidator;
         this.addresser = addresser;
     }
 
@@ -97,11 +110,11 @@ public final class ResultCollector implements MutationResultListener {
         } else {
             owning = List.of();
         }
-        List<Stake> stakes = new ArrayList<>(owning.size());
         for (String identifier : owning) {
-            stakes.add(stakeReader.apply(identifier));
+            nameValidator.accept(identifier);
         }
-        return StakeResolver.resolve(stakes, key.operatorId());
+        List<Stake> stakes = coordinator.resolve(owning, key.operatorId()).of(Stake.class);
+        return stakes.isEmpty() ? Stake.normal() : stakes.get(0);
     }
 
     @Override

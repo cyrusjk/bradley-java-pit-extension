@@ -4,7 +4,7 @@
  */
 package bradley.pit.survivable;
 
-import bradley.pit.stake.StakeResolver;
+import bradley.pit.annotation.IdentifierParser;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -33,11 +33,11 @@ public final class ResultTimeNameCheck {
      * a swept class, or one whose bytes cannot be read, contributes no check and no failure.
      */
     public void check(String testIdentifier) {
-        String className = StakeResolver.classNameOf(testIdentifier);
+        String className = IdentifierParser.classNameOf(testIdentifier);
         if (sweptClasses.contains(className)) {
             return;
         }
-        String methodName = StakeResolver.methodNameOf(testIdentifier);
+        String methodName = IdentifierParser.methodNameOf(testIdentifier);
         MutatorNameValidator.checkAtResultTime(
                 className, methodName, classBytes.apply(className), universe);
     }

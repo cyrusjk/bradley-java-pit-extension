@@ -11,16 +11,16 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import bradley.annotations.StakeLevel;
+import bradley.pit.annotation.AnnotationCoordinator;
 import bradley.pit.history.MutantResult;
 import bradley.pit.history.MutantStatus;
 import bradley.pit.identity.MutantKey;
 import bradley.pit.report.MutationFinding;
-import bradley.pit.stake.Stake;
+import bradley.pit.stake.StakeHandler;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.pitest.classinfo.ClassName;
 import org.pitest.mutationtest.ClassMutationResults;
@@ -30,6 +30,10 @@ import org.pitest.mutationtest.MutationStatusTestPair;
 import org.pitest.mutationtest.engine.Location;
 import org.pitest.mutationtest.engine.MutationDetails;
 import org.pitest.mutationtest.engine.MutationIdentifier;
+import org.pitest.reloc.asm.AnnotationVisitor;
+import org.pitest.reloc.asm.ClassWriter;
+import org.pitest.reloc.asm.MethodVisitor;
+import org.pitest.reloc.asm.Opcodes;
 
 /**
  * Blind acceptance tests for the P5.5 run-result-collector contract, derived from
@@ -233,12 +237,30 @@ class ResultCollectorTest {
 
     @Test
     void findingCarriesTheKillingTestsStake() {
-        // spec: P7.1#O1 — the finding's stake is its killing test's stake, resolved through the reader.
-        ResultCollector collector = new ResultCollector(ResultCollectorTest::keyer,
-                id -> Stake.of(StakeLevel.CRITICAL, Set.of(), ""));
-        collector.handleMutationResult(
-                classOf(result(10, 1, DetectionStatus.KILLED, "com.example.T.kills")));
+        // spec: P7.1#O1 — the finding's stake is its killing test's stake, resolved through the
+        // annotation coordinator (the handler reads the killing test's @Stake).
+        AnnotationCoordinator coordinator = new AnnotationCoordinator(
+                List.of(new StakeHandler()), className -> classWithCriticalStake());
+        ResultCollector collector = new ResultCollector(ResultCollectorTest::keyer, coordinator);
+        collector.handleMutationResult(classOf(result(10, 1, DetectionStatus.KILLED,
+                "com.example.T.[engine:junit]/[class:com.example.T]/[method:m()]")));
         assertEquals(StakeLevel.CRITICAL, collector.findings().get(0).stake().level());
+    }
+
+    /** A class whose method {@code m()} carries {@code @Stake(CRITICAL)}. */
+    private static byte[] classWithCriticalStake() {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "com/example/T", null, "java/lang/Object", null);
+        MethodVisitor m = cw.visitMethod(Opcodes.ACC_PUBLIC, "m", "()V", null, null);
+        AnnotationVisitor ann = m.visitAnnotation("Lbradley/annotations/Stake;", false);
+        ann.visitEnum("level", "Lbradley/annotations/StakeLevel;", "CRITICAL");
+        ann.visitEnd();
+        m.visitCode();
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
     }
 
     private static List<MutantKey> collectOrderedKeys(List<MutationResult> sequence) {

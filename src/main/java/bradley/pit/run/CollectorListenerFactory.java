@@ -4,6 +4,7 @@
  */
 package bradley.pit.run;
 
+import bradley.pit.annotation.AnnotationCoordinator;
 import bradley.pit.baseline.Baseline;
 import bradley.pit.bytecode.BytecodeKeyer;
 import bradley.pit.collect.ResultCollector;
@@ -25,7 +26,7 @@ import bradley.pit.metrics.CoverageAppender;
 import bradley.pit.metrics.CoverageEvent;
 import bradley.pit.report.MutationFinding;
 import bradley.pit.report.SarifWriter;
-import bradley.pit.stake.Stake;
+import bradley.pit.stake.StakeHandler;
 import bradley.pit.stake.StakeResolver;
 import bradley.pit.survivable.MutatorNameValidator;
 import bradley.pit.survivable.ResultTimeNameCheck;
@@ -88,12 +89,10 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
                 .collect(Collectors.toSet());
         ResultTimeNameCheck nameCheck =
                 new ResultTimeNameCheck(sweptTestClasses, universe, allBytes);
-        Function<String, Stake> stakeReader =
-                testIdentifier -> {
-                    nameCheck.check(testIdentifier);
-                    return StakeResolver.ofTest(testIdentifier, allBytes);
-                };
-        ResultCollector collector = new ResultCollector(keyer, stakeReader, addresser);
+        AnnotationCoordinator coordinator =
+                new AnnotationCoordinator(List.of(new StakeHandler()), allBytes);
+        ResultCollector collector =
+                new ResultCollector(keyer, coordinator, nameCheck::check, addresser);
         String reportDir = args.data().getReportDir();
         String coveragePath =
                 args.settings().flatMap(s -> s.getString("coveragePath")).orElse(null);

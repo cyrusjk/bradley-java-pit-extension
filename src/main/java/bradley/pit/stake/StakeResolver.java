@@ -8,11 +8,11 @@ import bradley.annotations.StakeLevel;
 import bradley.pit.annotation.AnnotationScanner;
 import bradley.pit.annotation.MethodDeclaration;
 import bradley.pit.annotation.ScannedClass;
+import bradley.pit.annotation.IdentifierParser;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.logging.Logger;
 
@@ -21,7 +21,8 @@ import java.util.logging.Logger;
  * Read is a report-time concern: the listener reaches test bytes via
  * {@code ReportOptions.getClassPath()}, so no custom {@code TestPlugin} is required. The bytecode
  * scan is the shared {@link AnnotationScanner}; this class applies the stake-specific
- * interpretation — method-over-class, the omitted/empty convention, and the warning.
+ * interpretation — method-over-class, the omitted/empty convention, and the warning — which
+ * {@link StakeHandler} exposes to the annotation coordinator.
  */
 public final class StakeResolver {
 
@@ -46,7 +47,19 @@ public final class StakeResolver {
      * to the class-level stake rather than aborting the report.
      */
     public static Stake read(byte[] testClassBytes, String methodName, String paramDescriptor) {
-        ScannedClass scanned = SCANNER.scan(testClassBytes);
+        StakeDeclaration declaration =
+                declaration(SCANNER.scan(testClassBytes), methodName, paramDescriptor);
+        return null == declaration ? Stake.normal() : toStake(declaration);
+    }
+
+    /**
+     * The effective {@code @Stake} declaration for a test method — method-over-class plus the
+     * empty/omitted convention — or {@code null} when the element carries none. Shared with
+     * {@link StakeHandler#effective}; disambiguates overloads by {@code paramDescriptor}, falling
+     * back to the class stake on an ambiguous name rather than aborting the report.
+     */
+    static StakeDeclaration declaration(
+            ScannedClass scanned, String methodName, String paramDescriptor) {
         StakeDeclaration classStake =
                 effective(scanned.classLevel(StakeDeclaration.class), "class-level");
         StakeDeclaration methodStake = null;
@@ -62,10 +75,7 @@ public final class StakeResolver {
             methodStake = effective(
                     method.declaration(StakeDeclaration.class), "method " + method.name());
         }
-        if (matches == 1 && null != methodStake) {
-            return toStake(methodStake);
-        }
-        return null != classStake ? toStake(classStake) : Stake.normal();
+        return matches == 1 && null != methodStake ? methodStake : classStake;
     }
 
     /**
@@ -133,89 +143,10 @@ public final class StakeResolver {
      * absent contributes {@link Stake#normal()}.
      */
     public static Stake ofTest(String testIdentifier, Function<String, byte[]> classBytes) {
-        byte[] bytes = classBytes.apply(classNameOf(testIdentifier));
+        byte[] bytes = classBytes.apply(IdentifierParser.classNameOf(testIdentifier));
         return null == bytes ? Stake.normal()
-                : read(bytes, methodNameOf(testIdentifier), paramDescriptorOf(testIdentifier));
-    }
-
-    /** The class name of a PIT/JUnit test identifier (everything before the {@code .[engine:} segment). */
-    public static String classNameOf(String identifier) {
-        int engine = identifier.indexOf(".[engine:");
-        return engine < 0 ? identifier : identifier.substring(0, engine);
-    }
-
-    /** The method name of a PIT/JUnit test identifier's {@code [method:…]} segment (parameters stripped). */
-    public static String methodNameOf(String identifier) {
-        String segment = methodSegmentOf(identifier);
-        if (segment == null) {
-            return "";
-        }
-        int open = segment.indexOf('(');
-        return open < 0 ? segment : segment.substring(0, open);
-    }
-
-    /** The {@code [method:…]} segment of a PIT/JUnit identifier, or {@code null} when absent. */
-    private static String methodSegmentOf(String identifier) {
-        String prefix = "[method:";
-        int start = identifier.indexOf(prefix);
-        if (start < 0) {
-            return null;
-        }
-        start += prefix.length();
-        int end = identifier.indexOf(']', start);
-        return end < 0 ? identifier.substring(start) : identifier.substring(start, end);
-    }
-
-    /**
-     * The method segment's parameter types as a JVM parameter descriptor ({@code "()"}, {@code "(I)"}),
-     * or {@code null} when the segment carries no parameter list.
-     */
-    private static String paramDescriptorOf(String identifier) {
-        String segment = methodSegmentOf(identifier);
-        if (segment == null) {
-            return null;
-        }
-        int open = segment.indexOf('(');
-        int close = segment.lastIndexOf(')');
-        if (open < 0 || close <= open) {
-            return null;
-        }
-        String params = segment.substring(open + 1, close);
-        StringBuilder descriptor = new StringBuilder("(");
-        if (!params.isEmpty()) {
-            for (String type : params.split(",", -1)) {
-                descriptor.append(typeDescriptor(type));
-            }
-        }
-        descriptor.append(')');
-        return descriptor.toString();
-    }
-
-    /** An erased type name ({@code int}, {@code java.lang.String}, {@code int[]}) as a JVM type descriptor. */
-    private static String typeDescriptor(String type) {
-        int dims = 0;
-        String baseType = type;
-        while (baseType.endsWith("[]")) {
-            dims++;
-            baseType = baseType.substring(0, baseType.length() - 2);
-        }
-        String base;
-        switch (baseType) {
-            case "void": base = "V"; break;
-            case "boolean": base = "Z"; break;
-            case "byte": base = "B"; break;
-            case "char": base = "C"; break;
-            case "short": base = "S"; break;
-            case "int": base = "I"; break;
-            case "long": base = "J"; break;
-            case "float": base = "F"; break;
-            case "double": base = "D"; break;
-            default: base = "L" + baseType.replace('.', '/') + ";";
-        }
-        StringBuilder descriptor = new StringBuilder();
-        for (int i = 0; i < dims; i++) {
-            descriptor.append('[');
-        }
-        return descriptor.append(base).toString();
+                : read(bytes,
+                        IdentifierParser.methodNameOf(testIdentifier),
+                        IdentifierParser.paramDescriptorOf(testIdentifier));
     }
 }

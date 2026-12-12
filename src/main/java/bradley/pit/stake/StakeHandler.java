@@ -1,0 +1,43 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ * Copyright 2026 the Bradley authors.
+ */
+package bradley.pit.stake;
+
+import bradley.pit.annotation.AnnotationReader;
+import bradley.pit.annotation.Disposition;
+import bradley.pit.annotation.ScannedClass;
+import bradley.pit.annotation.TestAnnotationHandler;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * {@code @Stake}'s handler in the annotation pipeline: the effective stake declaration per test
+ * method (delegating to {@link StakeResolver#declaration} for method-over-class and the
+ * empty/omitted convention), and the finding's aggregated stake (the maximum-level stake among the
+ * owning tests that apply to the operator). The effect is the resolved {@link Stake}; conclusions
+ * (fails the build, SARIF level) are derived by consumers from it.
+ */
+public final class StakeHandler implements TestAnnotationHandler<StakeDeclaration> {
+
+    @Override
+    public AnnotationReader<StakeDeclaration> reader() {
+        return new StakeReader();
+    }
+
+    @Override
+    public StakeDeclaration effective(
+            ScannedClass classDeclarations, String methodName, String paramDescriptor) {
+        return StakeResolver.declaration(classDeclarations, methodName, paramDescriptor);
+    }
+
+    @Override
+    public void decide(
+            List<StakeDeclaration> effectiveDeclarations, String operator, Disposition disposition) {
+        List<Stake> stakes = new ArrayList<>(effectiveDeclarations.size());
+        for (StakeDeclaration declaration : effectiveDeclarations) {
+            stakes.add(Stake.of(declaration.level(), declaration.mutators(), declaration.text()));
+        }
+        disposition.add(StakeResolver.resolve(stakes, operator));
+    }
+}
