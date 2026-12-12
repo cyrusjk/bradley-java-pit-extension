@@ -30,6 +30,7 @@ import bradley.pit.stake.StakeHandler;
 import bradley.pit.stake.StakeResolver;
 import bradley.pit.survivable.MutatorNameValidator;
 import bradley.pit.survivable.ResultTimeNameCheck;
+import bradley.pit.survivable.SurvivableHandler;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -90,7 +91,8 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
         ResultTimeNameCheck nameCheck =
                 new ResultTimeNameCheck(sweptTestClasses, universe, allBytes);
         AnnotationCoordinator coordinator =
-                new AnnotationCoordinator(List.of(new StakeHandler()), allBytes);
+                new AnnotationCoordinator(
+                        List.of(new StakeHandler(), new SurvivableHandler()), allBytes);
         ResultCollector collector =
                 new ResultCollector(keyer, coordinator, nameCheck::check, addresser);
         String reportDir = args.data().getReportDir();

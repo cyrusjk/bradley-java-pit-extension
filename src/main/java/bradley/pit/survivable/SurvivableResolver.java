@@ -7,17 +7,16 @@ package bradley.pit.survivable;
 import bradley.pit.annotation.AnnotationScanner;
 import bradley.pit.annotation.MethodDeclaration;
 import bradley.pit.annotation.ScannedClass;
-import java.util.Set;
 import java.util.logging.Logger;
 
 /**
  * Reads {@code @Survivable} from test bytecode and decides whether a mutant result leaves the
  * run's totals (contract P7.2). Exclusion is a verdict-free pure function of operator scope:
  * omitted {@code mutators} is the blanket form (every operator leaves), an explicitly empty array
- * is inert (discarded as absent, warned about), and a listed array covers only its names
- * (bare-name matching, as {@code @Stake}). Method-level overrides class-level; with no annotation
- * at the element or its class, nothing is excluded. The bytecode scan is the shared
- * {@link AnnotationScanner}.
+ * is inert (discarded as absent, warned about), and a listed array covers only its names (bare-name
+ * matching, as {@code @Stake}). Method-level overrides class-level. The bytecode scan is the shared
+ * {@link AnnotationScanner}; this class is the {@code @Survivable} interpretation library the
+ * {@link SurvivableHandler} delegates to.
  */
 public final class SurvivableResolver {
 
@@ -28,30 +27,56 @@ public final class SurvivableResolver {
     private SurvivableResolver() {}
 
     /**
-     * Whether a mutant result for {@code operator} at {@code methodName} leaves the run's totals.
-     * The method's {@code @Survivable} scope if present, else the declaring class's, else false.
+     * The effective {@code @Survivable} declaration for a test method — method-over-class plus the
+     * empty/omitted convention — or {@code null} when the element carries none. Disambiguates
+     * overloads by {@code paramDescriptor} (a JVM parameter descriptor); a {@code null} descriptor
+     * matches by name alone.
      */
-    public static boolean excludedFromTotals(
-            byte[] testClassBytes, String methodName, String operator) {
-        ScannedClass scanned = SCANNER.scan(testClassBytes);
-        Scope classScope =
+    static SurvivableDeclaration declaration(
+            ScannedClass scanned, String methodName, String paramDescriptor) {
+        SurvivableDeclaration classScope =
                 effective(scanned.classLevel(SurvivableDeclaration.class), "class-level");
-        Scope methodScope = null;
+        SurvivableDeclaration methodScope = null;
         int matches = 0;
         for (MethodDeclaration method : scanned.methods()) {
             if (!methodName.equals(method.name())) {
+                continue;
+            }
+            if (null != paramDescriptor && !method.descriptor().startsWith(paramDescriptor)) {
                 continue;
             }
             matches++;
             methodScope = effective(
                     method.declaration(SurvivableDeclaration.class), "method " + method.name());
         }
-        Scope scope = matches == 1 && null != methodScope ? methodScope : classScope;
-        return null != scope && scope.covers(operator);
+        return matches == 1 && null != methodScope ? methodScope : classScope;
+    }
+
+    /**
+     * Whether a mutant result for {@code operator} at {@code methodName} leaves the run's totals.
+     * The standalone read seam (mirroring {@code StakeResolver.read}): scan, resolve the effective
+     * declaration, and check its scope.
+     */
+    public static boolean excludedFromTotals(
+            byte[] testClassBytes, String methodName, String operator) {
+        SurvivableDeclaration declaration =
+                declaration(SCANNER.scan(testClassBytes), methodName, null);
+        return null != declaration && covers(declaration, operator);
+    }
+
+    /**
+     * Whether {@code declaration}'s scope covers {@code operator}: the omitted (blanket) form, an
+     * explicitly listed name, or a bare-name match (as {@code @Stake}).
+     */
+    static boolean covers(SurvivableDeclaration declaration, String operator) {
+        return !declaration.mutatorsSeen()
+                || declaration.mutators().contains(operator)
+                || declaration.mutators().contains(simpleNameOf(operator));
     }
 
     /** Applies the ruled convention: explicit-empty is absent (warned); omitted is blanket. */
-    private static Scope effective(SurvivableDeclaration declaration, String location) {
+    private static SurvivableDeclaration effective(
+            SurvivableDeclaration declaration, String location) {
         if (null == declaration) {
             return null;
         }
@@ -63,28 +88,12 @@ public final class SurvivableResolver {
                     + "mutators to apply to all operators");
             return null;
         }
-        return new Scope(!declaration.mutatorsSeen(), declaration.mutators());
+        return declaration;
     }
 
     /** The operator's bare name — everything after the last {@code '.'} (e.g. {@code SWAP_PARAMS}). */
     private static String simpleNameOf(String operator) {
         int dot = operator.lastIndexOf('.');
         return dot < 0 ? operator : operator.substring(dot + 1);
-    }
-
-    /** One {@code @Survivable}'s effective scope once the omitted/empty convention is applied. */
-    private static final class Scope {
-
-        private final boolean blanket;
-        private final Set<String> names;
-
-        Scope(boolean blanket, Set<String> names) {
-            this.blanket = blanket;
-            this.names = names;
-        }
-
-        boolean covers(String operator) {
-            return blanket || names.contains(operator) || names.contains(simpleNameOf(operator));
-        }
     }
 }
