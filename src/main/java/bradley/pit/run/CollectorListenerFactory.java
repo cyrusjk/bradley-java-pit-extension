@@ -13,6 +13,7 @@ import bradley.pit.domain.DomainPackageReader;
 import bradley.pit.history.ConfigHash;
 import bradley.pit.history.DeltaLog;
 import bradley.pit.history.HistoryStore;
+import bradley.pit.history.Json;
 import bradley.pit.history.MutantRef;
 import bradley.pit.history.MutantResult;
 import bradley.pit.history.MutantStatus;
@@ -142,6 +143,13 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
                     } catch (IOException e) {
                         throw new IllegalStateException("could not write sarif " + sarifPath, e);
                     }
+                    Path findingsPath = Path.of(reportDir, "findings.jsonl");
+                    try {
+                        Files.writeString(findingsPath, renderFindings(collector.getFindings()),
+                                StandardCharsets.UTF_8);
+                    } catch (IOException e) {
+                        throw new IllegalStateException("could not write findings " + findingsPath, e);
+                    }
                 }
                 String commit = CommitDetector.current(Path.of("."));
                 emitCoverage(args, commit, coveragePath, coverageRetention);
@@ -150,6 +158,32 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
                 failOnDomainThreshold(collector.getFindings(), domainFailThreshold);
             }
         };
+    }
+
+    /**
+     * Renders every finding as one JSON line: the per-mutant record a report writer consumes — its
+     * identity, source location, the mutation's own description, and the domains its owning tests
+     * confer. The SARIF carries only the non-killed subset; this carries all of them.
+     */
+    static String renderFindings(List<MutationFinding> findings) {
+        StringBuilder sb = new StringBuilder();
+        for (MutationFinding finding : findings) {
+            MutantKey key = finding.getKey();
+            sb.append("{\"h\":").append(Json.quote(key.getMethodContentHash()))
+                    .append(",\"op\":").append(Json.quote(key.getOperatorId()))
+                    .append(",\"d\":").append(Json.quote(key.getDeltaSignature()))
+                    .append(",\"file\":").append(Json.quote(finding.getFile()))
+                    .append(",\"line\":").append(finding.getLine())
+                    .append(",\"desc\":").append(Json.quote(finding.getDescription()))
+                    .append(",\"domains\":[");
+            boolean first = true;
+            for (String domain : finding.getDomains()) {
+                sb.append(first ? "" : ",").append(Json.quote(domain));
+                first = false;
+            }
+            sb.append("]}\n");
+        }
+        return sb.toString();
     }
 
     /**

@@ -93,6 +93,40 @@ class CollectorListenerFactoryTest {
                 params);
     }
 
+    @Test
+    void findingsRecordEveryMutantAsOneJsonLine() {
+        // spec: P5.4 Amendment 1 — findings.jsonl is the per-mutant record a report writer
+        // consumes: one line per mutant, killed included, carrying the key triple, the source
+        // location, the mutation's own description, and the domains its owning tests confer —
+        // an empty array when ungrouped.
+        MutationFinding multiDomain = MutationFinding.of(
+                MutantKey.of("h1", "bradley.SCREENING_ZERO", "d1"), "src/Fixture.java", 10,
+                MutantStatus.SURVIVED, "replaced 0 with 1", Stake.normal(),
+                Set.of("payments", "critical"));
+        MutationFinding killedUngrouped = MutationFinding.of(
+                MutantKey.of("h2", "bradley.FIELD_WRITES", "d2"), "src/Other.java", 20,
+                MutantStatus.KILLED, "removed write to <field>", Stake.normal());
+
+        List<String> lines = CollectorListenerFactory
+                .renderFindings(List.of(multiDomain, killedUngrouped))
+                .lines().collect(java.util.stream.Collectors.toList());
+
+        assertEquals(2, lines.size(), "one line per finding, killed included");
+        // The domains array follows set iteration order, which is the JVM's to choose; assert
+        // membership there, and pin the exact bytes of the single-domain line.
+        String multi = lines.get(0);
+        assertTrue(multi.startsWith("{\"h\":\"h1\",\"op\":\"bradley.SCREENING_ZERO\",\"d\":\"d1\","
+                        + "\"file\":\"src/Fixture.java\",\"line\":10,\"desc\":\"replaced 0 with 1\","
+                        + "\"domains\":["),
+                "the record leads with the key triple, location and the mutation's own description");
+        assertTrue(multi.endsWith("]}") && multi.contains("\"payments\"") && multi.contains("\"critical\""),
+                "both conferred domains appear in the array");
+        assertEquals("{\"h\":\"h2\",\"op\":\"bradley.FIELD_WRITES\",\"d\":\"d2\","
+                        + "\"file\":\"src/Other.java\",\"line\":20,\"desc\":\"removed write to <field>\","
+                        + "\"domains\":[]}",
+                lines.get(1), "the killed, ungrouped finding is a full record with an empty array");
+    }
+
     private static ListenerArguments listenerArguments(Path tempDir) {
         ReportOptions options = new ReportOptions();
         options.setClassPathElements(List.of(tempDir.toString()));
