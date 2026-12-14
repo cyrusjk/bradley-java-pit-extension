@@ -5,8 +5,17 @@ leaf logic and demands that every surviving mutant be *killed by a new test* or 
 a reason*. This file is the second half of that obligation: the survivors that were examined and
 deliberately left un-killed, with the reason.
 
-**Current state** (last run): 894 mutants, **746 killed (83.4%)**, 78 SURVIVED, 67 NO_COVERAGE,
+**Current state** (last run): 898 mutants, **784 killed (87.3%)**, 59 SURVIVED, 52 NO_COVERAGE,
 3 TIMED_OUT.
+
+> **Change (2026-12-14):** The kill-rate push began — the hardest survivors first.
+> `CollectorListenerFactoryLifecycleTest` (5 tests) drives the full listener lifecycle with a real
+> classpath, real `FeatureSetting` (coveragePath/historyPath/domainFailThreshold), and real
+> `MutationResult` objects. This kills 38 mutants: the 24 anonymous-listener FIELD_WRITES captures
+> (`val$*`/`this$0`), the 4 `getListener` REMOVE_CHAINED_CALL settings chains, the 3
+> `getListener`/`ConfigHash`/`ClassPathIndex` SWAP_PARAMS, `description` SCREENING_EMPTY,
+> `renderFindings` REMOVE_CHAINED_CALL, and the `provides` parameter declarations. Kill rate
+> 83.4% → 87.3%. +4 mutants (894 → 898): the new test code itself. Baseline regenerated.
 
 > **Change (2026-12-14):** P8.3 (the survivable history bars) landed — `ReportWriter` gains the
 > bar window (`historyWindows`), `appendBar`/`appendCell`, and the `write(findings, historyPath)`
