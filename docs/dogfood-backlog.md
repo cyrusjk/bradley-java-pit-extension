@@ -5,8 +5,18 @@ leaf logic and demands that every surviving mutant be *killed by a new test* or 
 a reason*. This file is the second half of that obligation: the survivors that were examined and
 deliberately left un-killed, with the reason.
 
-**Current state** (last run): 760 mutants, **640 killed (84.2%)**, 62 SURVIVED, 55 NO_COVERAGE,
+**Current state** (last run): 792 mutants, **647 killed (81.7%)**, 74 SURVIVED, 68 NO_COVERAGE,
 3 TIMED_OUT.
+
+> **Change (2026-12-14):** two re-keys absorbed, zero regressions — and the stale header above
+> corrected (it still read 760 from before the `85175d2` regeneration). (1) The accessor rename
+> (`f5d4f1c`) re-keyed 21 known survivors against the `85175d2` baseline: every problem site is the
+> same `(op, d)` carrying a known non-KILLED prior entry (`MutantResult`'s `toString` site was
+> itself renamed). (2) The screening registration fix (P2.4 Amendment 1 — `ScreeningBody` /
+> `ChainIndex`) moved 79 further keys through the closure hash: same `(op, d)` sites, new `h` — the
+> changed classes fold into the transitive closure of the re-keyed methods. The status distribution
+> is unchanged (647/74/68/3) with zero KILLED→non-KILLED regressions, and two consecutive runs
+> matched exactly, key for key and status for status. Baseline regenerated.
 
 > **Cleanup (2026-12-11):** `ResultCollector.score()` and `StakeResolver.countedInStats` deleted — the
 > live score was dead once the metrics series retired (its only consumer), and `countedInStats` had no

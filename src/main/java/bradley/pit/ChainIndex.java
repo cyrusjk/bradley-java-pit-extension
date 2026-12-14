@@ -38,10 +38,23 @@ public final class ChainIndex {
 
     /** Register a mutation at the next self-counted index, returning its identifier. */
     public MutationIdentifier register(final String description) {
-        index++;
-        final MutationIdentifier id = new MutationIdentifier(location, index,
-                factory.getGloballyUniqueId());
-        context.registerMutation(id, description);
+        final MutationIdentifier id = reserve();
+        commit(id, description);
         return id;
+    }
+
+    /**
+     * Reserve the next self-counted identifier without registering it. Lets a mutator that must
+     * register only after the inner mutators have (at {@code visitEnd}) fix the shared position
+     * first and still hand {@link #commit} a stable identifier.
+     */
+    public MutationIdentifier reserve() {
+        index++;
+        return new MutationIdentifier(location, index, factory.getGloballyUniqueId());
+    }
+
+    /** Register a previously {@link #reserve}d identifier. */
+    public void commit(final MutationIdentifier id, final String description) {
+        context.registerMutation(id, description);
     }
 }

@@ -36,6 +36,8 @@ final class ScreeningBody extends MethodVisitor {
 
     private boolean decided;
     private boolean replaced;
+    private int entryLine = -1;
+    private final MutationIdentifier reservedId;
 
     ScreeningBody(final ScreeningMutatorFactory factory, final MutationContext context,
             final MethodInfo methodInfo, final MethodVisitor delegate, final String description) {
@@ -46,6 +48,7 @@ final class ScreeningBody extends MethodVisitor {
         this.description = description;
         this.returnType = methodInfo.getReturnType();
         this.index = new ChainIndex(context, factory, methodInfo);
+        this.reservedId = this.index.reserve();
     }
 
     /** True for an ordinary method with a body: not a constructor, initialiser, or synthetic/native/abstract. */
@@ -64,8 +67,7 @@ final class ScreeningBody extends MethodVisitor {
         }
         decided = true;
         delegate.visitCode();
-        final MutationIdentifier id = index.register(description);
-        replaced = context.shouldMutate(id);
+        replaced = context.shouldMutate(reservedId);
         if (replaced) {
             factory.emitConstant(returnType, delegate);
             delegate.visitInsn(returnOpcode(returnType));
@@ -75,6 +77,19 @@ final class ScreeningBody extends MethodVisitor {
             }
         }
         pending.clear();
+    }
+
+    /**
+     * Point the shared position at the method's entry before registering. A buffering upstream
+     * mutator replays this method only at its {@code visitEnd}, by which point the shared
+     * line/block is the last statement's; the entry block is always 0 and the entry line is the
+     * {@code visitLineNumber} that triggered this decision.
+     */
+    private void stampEntry() {
+        context.registerNewMethodStart();
+        if (entryLine > 0) {
+            context.registerCurrentLine(entryLine);
+        }
     }
 
     private static int returnOpcode(final Type type) {
@@ -130,6 +145,9 @@ final class ScreeningBody extends MethodVisitor {
 
     @Override
     public void visitLineNumber(final int line, final Label start) {
+        if (!decided) {
+            entryLine = line;
+        }
         decide();
         if (!replaced) {
             delegate.visitLineNumber(line, start);
@@ -264,7 +282,15 @@ final class ScreeningBody extends MethodVisitor {
 
     @Override
     public void visitEnd() {
-        decide();
+        if (!decided) {
+            decide();
+        }
         delegate.visitEnd();
+        // Register last, after the inner mutators have: they register at their own visitEnd,
+        // reached through the delegate call above, so stamping the entry here keeps it out of
+        // their registrations. A buffering upstream mutator has run the shared line/block to the
+        // method's end; the entry block is always 0 and the entry line is the first source line.
+        stampEntry();
+        index.commit(reservedId, description);
     }
 }
