@@ -5,8 +5,20 @@ leaf logic and demands that every surviving mutant be *killed by a new test* or 
 a reason*. This file is the second half of that obligation: the survivors that were examined and
 deliberately left un-killed, with the reason.
 
-**Current state** (last run): 883 mutants, **737 killed (83.5%)**, 76 SURVIVED, 67 NO_COVERAGE,
+**Current state** (last run): 894 mutants, **746 killed (83.4%)**, 78 SURVIVED, 67 NO_COVERAGE,
 3 TIMED_OUT.
+
+> **Change (2026-12-14):** P8.3 (the survivable history bars) landed — `ReportWriter` gains the
+> bar window (`historyWindows`), `appendBar`/`appendCell`, and the `write(findings, historyPath)`
+> overload; `CollectorListenerFactory` passes `historyPath` to the report write. +11 mutants
+> (883 → 894): the new bar code contributes the `appendBar`/`appendCell`/`appendGroup`/`appendItem`
+> sites, and the changed `write`/`runEnd`/`getListener` methods re-key their closure hashes. 46
+> problem keys against the prior baseline, all new keys (closure-hash drift from the changed
+> methods): the `appendBar`/`appendCell` bar sites (the `appendCell` mutants are killed by
+> `ReportHistoryBarTest`; the `appendBar` window logic and the `appendGroup`/`appendItem` glue are
+> the new un-killed sites) plus the re-keyed collect/run/history glue already listed below. Zero
+> KILLED→non-KILLED regressions on shared keys. Killed rate 83.5% → 83.4% purely from the new bar
+> code. Baseline regenerated.
 
 > **Change (2026-12-14):** P8.1 (the survivable report) landed `ReportWriter` (HTML totals +
 > survivable section) and the acknowledgement attribution plumbing (`SurvivableAcknowledgement`

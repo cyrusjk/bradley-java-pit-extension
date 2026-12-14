@@ -154,7 +154,8 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
                     }
                     Path reportPath = Path.of(reportDir, "bradley-report.html");
                     try {
-                        Files.writeString(reportPath, ReportWriter.write(collector.getFindings()),
+                        Files.writeString(reportPath, ReportWriter.write(collector.getFindings(),
+                                null == historyPath ? null : Path.of(historyPath)),
                                 StandardCharsets.UTF_8);
                     } catch (IOException e) {
                         throw new IllegalStateException("could not write report " + reportPath, e);
