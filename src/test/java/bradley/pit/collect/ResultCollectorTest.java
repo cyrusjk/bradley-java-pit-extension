@@ -9,9 +9,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import bradley.annotations.StakeLevel;
 import bradley.pit.annotation.AnnotationCoordinator;
+import bradley.pit.domain.DomainHandler;
+import bradley.pit.domain.DomainPackageReader;
 import bradley.pit.history.MutantResult;
 import bradley.pit.history.MutantStatus;
 import bradley.pit.identity.MutantKey;
@@ -21,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.pitest.classinfo.ClassName;
 import org.pitest.mutationtest.ClassMutationResults;
@@ -259,6 +263,41 @@ class ResultCollectorTest {
         m.visitInsn(Opcodes.RETURN);
         m.visitMaxs(0, 0);
         m.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    @Test
+    void aTimedOutMutantIsAttributedToItsCoveringTests() {
+        // spec: P7.3#O10 — PIT marks a timeout process-wide and carries the mutation's assigned
+        // tests in the covering slot; the labels resolve through them exactly as for a survivor,
+        // while a NO_COVERAGE mutant with an empty covering set stays ungrouped.
+        AnnotationCoordinator coordinator = new AnnotationCoordinator(
+                List.of(new DomainHandler(new DomainPackageReader(name -> null))),
+                className -> classWithMethodDomain("m", "warehouse"));
+        ResultCollector collector = new ResultCollector(ResultCollectorTest::keyer, coordinator);
+        collector.handleMutationResult(classOf(
+                new MutationResult(mutant(10), MutationStatusTestPair.notAnalysed(0,
+                        DetectionStatus.TIMED_OUT,
+                        List.of("com.example.T.[engine:junit-jupiter]/[class:com.example.T]/[method:m()]"))),
+                new MutationResult(mutant(20), MutationStatusTestPair.notAnalysed(0,
+                        DetectionStatus.NO_COVERAGE, List.of()))));
+
+        List<MutationFinding> findings = collector.getFindings();
+        assertEquals(Set.of("warehouse"), findings.get(0).getDomains(),
+                "the timed-out mutant is owned by its assigned test");
+        assertTrue(findings.get(1).getDomains().isEmpty(),
+                "an untested mutant with no covering tests stays ungrouped");
+    }
+
+    /** A class whose method {@code m()} carries {@code @Domain("warehouse")}. */
+    private static byte[] classWithMethodDomain(String methodName, String domain) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "com/example/T", null, "java/lang/Object", null);
+        AnnotationVisitor ann = cw.visitMethod(Opcodes.ACC_PUBLIC, methodName, "()V", null, null)
+                .visitAnnotation("Lbradley/annotations/Domain;", false);
+        ann.visit("value", domain);
+        ann.visitEnd();
         cw.visitEnd();
         return cw.toByteArray();
     }

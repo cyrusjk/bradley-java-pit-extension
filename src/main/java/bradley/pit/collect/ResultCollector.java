@@ -110,10 +110,13 @@ public final class ResultCollector implements MutationResultListener {
         List<String> owning;
         if (status == MutantStatus.KILLED) {
             owning = result.getKillingTest().map(List::of).orElseGet(List::of);
-        } else if (status == MutantStatus.SURVIVED) {
-            owning = result.getCoveringTests();
         } else {
-            owning = List.of();
+            // Every non-killed status is owned by the tests the mutant was run against: a
+            // survivor's covering tests, and the tests PIT assigned to a timed-out or broken
+            // mutant — those statuses are marked process-wide from the exit code and carry the
+            // assigned tests in the covering slot (P7.3 Amendment 1). A NO_COVERAGE mutant's
+            // covering set is empty, so it stays ungrouped.
+            owning = result.getCoveringTests();
         }
         for (String identifier : owning) {
             nameValidator.accept(identifier);
