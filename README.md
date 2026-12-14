@@ -27,7 +27,7 @@ package per operator family. The operator list is generated, not hand-written: s
 | `bradley.pit.run` / `scope` / `collect` / `report` / `annotation` | class-path index, change scope, result collection, annotation resolution, reporting |
 | `corpus/` | fixture projects + captured mutant lists (a fixtures directory, not a module) |
 
-492 tests. Everything below is graded by a gate that is proven to fail when it should.
+505 tests. Everything below is graded by a gate that is proven to fail when it should.
 
 ## Build
 

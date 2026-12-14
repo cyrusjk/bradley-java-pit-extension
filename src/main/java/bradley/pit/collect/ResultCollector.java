@@ -99,7 +99,11 @@ public final class ResultCollector implements MutationResultListener {
             Disposition disposition = dispositionOf(result, status, key, classTests);
             List<Stake> stakes = disposition.of(Stake.class);
             Stake stake = stakes.isEmpty() ? Stake.normal() : stakes.get(0);
-            boolean acknowledged = !disposition.of(SurvivableAcknowledgement.class).isEmpty();
+            List<SurvivableAcknowledgement> acknowledgements =
+                    disposition.of(SurvivableAcknowledgement.class);
+            SurvivableAcknowledgement acknowledgement =
+                    acknowledgements.isEmpty() ? null : acknowledgements.get(0);
+            boolean acknowledged = null != acknowledgement;
             Set<String> domains = new LinkedHashSet<>();
             for (DomainEffect effect : disposition.of(DomainEffect.class)) {
                 domains.addAll(effect.getDomains());
@@ -111,7 +115,7 @@ public final class ResultCollector implements MutationResultListener {
             }
             findings.add(MutationFinding.of(
                     key, mutationDetails.getFilename(), mutationDetails.getLineNumber(),
-                    status, mutationDetails.getDescription(), stake, domains));
+                    status, mutationDetails.getDescription(), stake, domains, acknowledgement));
         }
     }
 

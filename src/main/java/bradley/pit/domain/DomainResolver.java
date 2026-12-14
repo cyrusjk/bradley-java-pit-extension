@@ -30,22 +30,32 @@ public final class DomainResolver {
      *
      * @param packageDomains the package-level domains (from {@code package-info.class}), or empty
      */
-    @SuppressWarnings("unchecked")
     public static Set<String> declaration(
             ScannedClass scanned,
             String methodName,
             String paramDescriptor,
             Set<String> packageDomains) {
-        Set<String> classDomains = new LinkedHashSet<>();
-        for (Object domainSet : scanned.classLevelAll(Set.class)) {
-            classDomains.addAll((Set<String>) domainSet);
-        }
         Set<String> methodDomains = methodDomains(scanned, methodName, paramDescriptor);
-        Set<String> effective = new LinkedHashSet<>(packageDomains);
         if (null != methodDomains) {
+            Set<String> effective = new LinkedHashSet<>(packageDomains);
             effective.addAll(methodDomains);
-        } else {
-            effective.addAll(classDomains);
+            return effective;
+        }
+        return classElementDomains(scanned, packageDomains);
+    }
+
+    /**
+     * The domain labels a test class element carries: the package-level domains unioned with the
+     * class-level ones. A method-level override does not alter the class element (contract P8.1).
+     *
+     * @param packageDomains the package-level domains (from {@code package-info.class}), or empty
+     */
+    @SuppressWarnings("unchecked")
+    public static Set<String> classElementDomains(
+            ScannedClass scanned, Set<String> packageDomains) {
+        Set<String> effective = new LinkedHashSet<>(packageDomains);
+        for (Object domainSet : scanned.classLevelAll(Set.class)) {
+            effective.addAll((Set<String>) domainSet);
         }
         return effective;
     }

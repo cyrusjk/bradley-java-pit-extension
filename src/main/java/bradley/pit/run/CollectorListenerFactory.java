@@ -29,6 +29,7 @@ import bradley.pit.metrics.CommitDetector;
 import bradley.pit.metrics.CoverageAppender;
 import bradley.pit.metrics.CoverageEvent;
 import bradley.pit.report.MutationFinding;
+import bradley.pit.report.ReportWriter;
 import bradley.pit.report.SarifWriter;
 import bradley.pit.stake.StakeHandler;
 import bradley.pit.stake.StakeResolver;
@@ -95,10 +96,11 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
                 .collect(Collectors.toSet());
         ResultTimeNameCheck nameCheck =
                 new ResultTimeNameCheck(sweptTestClasses, universe, allBytes);
+        DomainPackageReader packageReader = new DomainPackageReader(allBytes);
         AnnotationCoordinator coordinator =
                 new AnnotationCoordinator(
-                        List.of(new StakeHandler(), new SurvivableHandler(),
-                                new DomainHandler(new DomainPackageReader(allBytes))),
+                        List.of(new StakeHandler(), new SurvivableHandler(packageReader),
+                                new DomainHandler(packageReader)),
                         allBytes);
         ResultCollector collector =
                 new ResultCollector(keyer, coordinator, nameCheck::check, addresser);
@@ -149,6 +151,13 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
                                 StandardCharsets.UTF_8);
                     } catch (IOException e) {
                         throw new IllegalStateException("could not write findings " + findingsPath, e);
+                    }
+                    Path reportPath = Path.of(reportDir, "bradley-report.html");
+                    try {
+                        Files.writeString(reportPath, ReportWriter.write(collector.getFindings()),
+                                StandardCharsets.UTF_8);
+                    } catch (IOException e) {
+                        throw new IllegalStateException("could not write report " + reportPath, e);
                     }
                 }
                 String commit = CommitDetector.current(Path.of("."));

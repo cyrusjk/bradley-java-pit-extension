@@ -26,6 +26,7 @@ public final class SurvivableReader implements AnnotationReader<SurvivableDeclar
     public SurvivableDeclaration read(RawAnnotation raw) {
         String[] mutators = raw.strings("mutators");
         Set<String> names = null == mutators ? Set.of() : Set.copyOf(List.of(mutators));
-        return new SurvivableDeclaration(null != mutators, names);
+        String text = raw.string("text");
+        return new SurvivableDeclaration(null != mutators, names, null == text ? "" : text);
     }
 }

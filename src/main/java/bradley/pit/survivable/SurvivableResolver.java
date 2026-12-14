@@ -7,6 +7,8 @@ package bradley.pit.survivable;
 import bradley.pit.annotation.AnnotationScanner;
 import bradley.pit.annotation.MethodDeclaration;
 import bradley.pit.annotation.ScannedClass;
+import bradley.pit.domain.DomainResolver;
+import java.util.Set;
 import java.util.logging.Logger;
 
 /**
@@ -16,7 +18,8 @@ import java.util.logging.Logger;
  * is inert (discarded as absent, warned about), and a listed array covers only its names (bare-name
  * matching, as {@code @Stake}). Method-level overrides class-level. The bytecode scan is the shared
  * {@link AnnotationScanner}; this class is the {@code @Survivable} interpretation library the
- * {@link SurvivableHandler} delegates to.
+ * {@link SurvivableHandler} delegates to. The resolved declaration is attributed to its declaring
+ * test element and that element's {@code @Domain} labels (contract P8.1).
  */
 public final class SurvivableResolver {
 
@@ -34,22 +37,34 @@ public final class SurvivableResolver {
      */
     static SurvivableDeclaration declaration(
             ScannedClass scanned, String methodName, String paramDescriptor) {
-        SurvivableDeclaration classScope =
-                effective(scanned.classLevel(SurvivableDeclaration.class), "class-level");
-        SurvivableDeclaration methodScope = null;
-        int matches = 0;
-        for (MethodDeclaration method : scanned.getMethods()) {
-            if (!methodName.equals(method.getName())) {
-                continue;
-            }
-            if (null != paramDescriptor && !method.getDescriptor().startsWith(paramDescriptor)) {
-                continue;
-            }
-            matches++;
-            methodScope = effective(
-                    method.declaration(SurvivableDeclaration.class), "method " + method.getName());
+        Resolved resolved = resolve(scanned, methodName, paramDescriptor);
+        return null == resolved ? null : resolved.declaration;
+    }
+
+    /**
+     * The effective declaration attributed to its declaring test element ({@code ClassName} for a
+     * class-level declaration, {@code ClassName#method} for a method-level one) and the
+     * {@code @Domain} labels that element carries (contract P8.1).
+     *
+     * @param packageDomains the declaring test class's package-level domains, or empty
+     */
+    static SurvivableDeclaration declaration(
+            ScannedClass scanned,
+            String className,
+            String methodName,
+            String paramDescriptor,
+            Set<String> packageDomains) {
+        Resolved resolved = resolve(scanned, methodName, paramDescriptor);
+        if (null == resolved) {
+            return null;
         }
-        return matches == 1 && null != methodScope ? methodScope : classScope;
+        if (resolved.methodLevel) {
+            return resolved.declaration.attributedTo(
+                    className + "#" + methodName,
+                    DomainResolver.declaration(scanned, methodName, paramDescriptor, packageDomains));
+        }
+        return resolved.declaration.attributedTo(
+                className, DomainResolver.classElementDomains(scanned, packageDomains));
     }
 
     /**
@@ -74,6 +89,30 @@ public final class SurvivableResolver {
                 || declaration.getMutators().contains(simpleNameOf(operator));
     }
 
+    /** Method-over-class resolution, recording which level supplied the effective declaration. */
+    private static Resolved resolve(
+            ScannedClass scanned, String methodName, String paramDescriptor) {
+        SurvivableDeclaration classScope =
+                effective(scanned.classLevel(SurvivableDeclaration.class), "class-level");
+        SurvivableDeclaration methodScope = null;
+        int matches = 0;
+        for (MethodDeclaration method : scanned.getMethods()) {
+            if (!methodName.equals(method.getName())) {
+                continue;
+            }
+            if (null != paramDescriptor && !method.getDescriptor().startsWith(paramDescriptor)) {
+                continue;
+            }
+            matches++;
+            methodScope = effective(
+                    method.declaration(SurvivableDeclaration.class), "method " + method.getName());
+        }
+        if (matches == 1 && null != methodScope) {
+            return new Resolved(methodScope, true);
+        }
+        return null == classScope ? null : new Resolved(classScope, false);
+    }
+
     /** Applies the ruled convention: explicit-empty is absent (warned); omitted is blanket. */
     private static SurvivableDeclaration effective(
             SurvivableDeclaration declaration, String location) {
@@ -95,5 +134,17 @@ public final class SurvivableResolver {
     private static String simpleNameOf(String operator) {
         int dot = operator.lastIndexOf('.');
         return dot < 0 ? operator : operator.substring(dot + 1);
+    }
+
+    /** An effective declaration and whether it came from the method level or the class level. */
+    private static final class Resolved {
+
+        private final SurvivableDeclaration declaration;
+        private final boolean methodLevel;
+
+        private Resolved(SurvivableDeclaration declaration, boolean methodLevel) {
+            this.declaration = declaration;
+            this.methodLevel = methodLevel;
+        }
     }
 }

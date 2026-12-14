@@ -5,8 +5,21 @@ leaf logic and demands that every surviving mutant be *killed by a new test* or 
 a reason*. This file is the second half of that obligation: the survivors that were examined and
 deliberately left un-killed, with the reason.
 
-**Current state** (last run): 792 mutants, **647 killed (81.7%)**, 74 SURVIVED, 68 NO_COVERAGE,
+**Current state** (last run): 883 mutants, **737 killed (83.5%)**, 76 SURVIVED, 67 NO_COVERAGE,
 3 TIMED_OUT.
+
+> **Change (2026-12-14):** P8.1 (the survivable report) landed `ReportWriter` (HTML totals +
+> survivable section) and the acknowledgement attribution plumbing (`SurvivableAcknowledgement`
+> gains element/text/domains; `MutationFinding` carries the acknowledgement; `ResultCollector`
+> passes it). +74 mutants (809 → 883): `ReportWriter` contributes 44 (41 killed by
+> `ReportWriterTest` + `ReportWriterBodyTest`; 3 header/doc-prologue survivors recorded below);
+> the rest are the changed collect/run glue. 22 problem keys against the prior baseline: 13
+> re-keyed — same `(op, d)` sites with a known non-KILLED prior entry (closure-hash drift from
+> the changed `MutationFinding`/`ResultCollector`/`CollectorListenerFactory` methods) — and 9
+> genuinely new sites: the 3 `ReportWriter` prologue survivors plus 6 `(op, d)` shifts on the
+> changed collect/run methods, all in backlog categories already listed below (SPI glue,
+> compiler-generated captures). Zero KILLED→non-KILLED regressions. Killed rate rose 82.3% →
+> 83.5%. Baseline regenerated.
 
 > **Change (2026-12-14):** two re-keys absorbed, zero regressions — and the stale header above
 > corrected (it still read 760 from before the `85175d2` regeneration). (1) The accessor rename
@@ -138,6 +151,7 @@ non-deterministic — not a wrong — result.
 | Site | Operator | Reason |
 |---|---|---|
 | `InstructionStream$StreamMethodVisitor.emit:75` | `REMOVE_CHAINED_CALL` | the `'\n'` separator between instructions is part of the canonical stream, but P5.6 leaves the exact stream text unspecified; dropping it still yields a deterministic, name/descriptor-free stream, so no contract row is violated |
+| `ReportWriter.write:92,93` | `REMOVE_CHAINED_CALL` | the HTML document prologue (doctype, `<meta>`, `<title>`, `<style>`) is display chrome; the contract P8.1 obligations are the body content, pinned from `<h1>` on by `ReportWriterBodyTest` and end-to-end by `check_report.py` |
 
 ### Screening on degenerate-but-valid boilerplate
 

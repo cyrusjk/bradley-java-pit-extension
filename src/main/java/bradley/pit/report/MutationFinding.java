@@ -7,15 +7,17 @@ package bradley.pit.report;
 import bradley.pit.history.MutantStatus;
 import bradley.pit.identity.MutantKey;
 import bradley.pit.stake.Stake;
+import bradley.pit.survivable.SurvivableAcknowledgement;
 import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 /**
- * One finding for the SARIF writer: a mutant with its stable identity, its source location, its
+ * One finding for the report writers: a mutant with its stable identity, its source location, its
  * status, its significance ({@link Stake}), the domain labels its owning tests confer (contract
- * P7.3), and a human-readable description of the mutation.
+ * P7.3), its survivable acknowledgement when one applies (contract P8.1), and a human-readable
+ * description of the mutation.
  */
 public final class MutationFinding {
 
@@ -26,10 +28,12 @@ public final class MutationFinding {
     private final String description;
     private final Stake stake;
     private final Set<String> domains;
+    private final @Nullable SurvivableAcknowledgement acknowledgement;
 
     private MutationFinding(
             MutantKey key, String file, int line, MutantStatus status, String description,
-            Stake stake, Set<String> domains) {
+            Stake stake, Set<String> domains,
+            @Nullable SurvivableAcknowledgement acknowledgement) {
         this.key = key;
         this.file = file;
         this.line = line;
@@ -37,6 +41,7 @@ public final class MutationFinding {
         this.description = description;
         this.stake = stake;
         this.domains = Set.copyOf(Objects.requireNonNull(domains, "domains"));
+        this.acknowledgement = acknowledgement;
     }
 
     public static MutationFinding of(
@@ -62,7 +67,20 @@ public final class MutationFinding {
             String description,
             Stake stake,
             Set<String> domains) {
-        return new MutationFinding(key, file, line, status, description, stake, domains);
+        return new MutationFinding(key, file, line, status, description, stake, domains, null);
+    }
+
+    public static MutationFinding of(
+            MutantKey key,
+            String file,
+            int line,
+            MutantStatus status,
+            String description,
+            Stake stake,
+            Set<String> domains,
+            @Nullable SurvivableAcknowledgement acknowledgement) {
+        return new MutationFinding(
+                key, file, line, status, description, stake, domains, acknowledgement);
     }
 
     public MutantKey getKey() {
@@ -102,6 +120,15 @@ public final class MutationFinding {
         return domains;
     }
 
+    /**
+     * The {@code @Survivable} acknowledgement covering this result (contract P8.1) — the declaring
+     * test element, the author's text and that element's domain labels — or {@code null} when the
+     * result is not acknowledged.
+     */
+    public @Nullable SurvivableAcknowledgement getAcknowledgement() {
+        return acknowledgement;
+    }
+
     @Override
     public boolean equals(Object other) {
         if (this == other) {
@@ -117,12 +144,13 @@ public final class MutationFinding {
                 && status == that.status
                 && description.equals(that.description)
                 && stake.equals(that.stake)
-                && domains.equals(that.domains);
+                && domains.equals(that.domains)
+                && Objects.equals(acknowledgement, that.acknowledgement);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(key, file, line, status, description, stake, domains);
+        return Objects.hash(key, file, line, status, description, stake, domains, acknowledgement);
     }
 
     @Override
@@ -133,6 +161,7 @@ public final class MutationFinding {
                 + ", status=" + status
                 + ", stake=" + stake
                 + ", domains=" + domains
+                + ", acknowledgement=" + acknowledgement
                 + '}';
     }
 }
