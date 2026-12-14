@@ -185,6 +185,63 @@ class HistoryAnalysesTest {
                 "m1's age does not span the re-baseline boundary");
     }
 
+    // ===== Kill tests for the sort-chain REMOVE_CHAINED_CALL survivors =====
+
+    @Test
+    void stableSurvivorsAreSortedByHashThenOperatorThenDelta() {
+        // spec: P4.3#I3 — stableSurvivors:41,42 (REMOVE_CHAINED_CALL) — the sort chain
+        // .thenComparing(operatorId).thenComparing(deltaSignature). Kill: three survivors with
+        // the same hash, different operators and deltas — the sort order must be
+        // (hash, operator, delta), not the insertion order.
+        Path log = tempDir.resolve("sort-order.jsonl");
+        // Three survivors, same hash ("hash"), different operators and deltas.
+        DeltaLog.append(log, header("run-1", "c1", "c0", CONFIG_A), List.of(),
+                List.of(
+                        nm("bradley.FIELD_WRITES", "c", MutantStatus.SURVIVED),
+                        nm("bradley.REMOVE_CONDITIONAL", "b", MutantStatus.SURVIVED),
+                        nm("bradley.AVOID_NULLS", "a", MutantStatus.SURVIVED)));
+        DeltaLog.append(log, header("run-2", "c2", "c1", CONFIG_A), List.of(), List.of());
+        DeltaLog.append(log, header("run-3", "c3", "c2", CONFIG_A), List.of(), List.of());
+
+        HistoryAnalyses analyses = HistoryAnalyses.of(HistoryStore.load(log));
+        List<MutantRef> survivors = analyses.stableSurvivors(2);
+
+        // The sort must be (hash, operator, delta). All three have the same hash ("hash"),
+        // so the operator breaks the tie: "bradley.AVOID_NULLS" < "bradley.FIELD_WRITES" <
+        // "bradley.REMOVE_CONDITIONAL" (lexicographic).
+        assertEquals(3, survivors.size(), "three stable survivors");
+        assertEquals("bradley.AVOID_NULLS", survivors.get(0).getKey().getOperatorId(),
+                "AVOvoid_NULLS sorts first (lexicographic operator order)");
+        assertEquals("bradley.FIELD_WRITES", survivors.get(1).getKey().getOperatorId(),
+                "FIELD_WRITES sorts second");
+        assertEquals("bradley.REMOVE_CONDITIONAL", survivors.get(2).getKey().getOperatorId(),
+                "REMOVE_CONDITIONAL sorts third");
+    }
+
+    @Test
+    void stableSurvivorsAreSortedByDeltaWhenOperatorTies() {
+        // spec: P4.3#I3 — the delta tie-break: two survivors with the same hash AND operator
+        // are sorted by their delta signature. Kill: the second .thenComparing(deltaSignature)
+        // in the sort chain.
+        Path log = tempDir.resolve("delta-tiebreak.jsonl");
+        // Two survivors, same hash, same operator, different deltas.
+        DeltaLog.append(log, header("run-1", "c1", "c0", CONFIG_A), List.of(),
+                List.of(
+                        nm("bradley.FIELD_WRITES", "20", MutantStatus.SURVIVED),
+                        nm("bradley.FIELD_WRITES", "10", MutantStatus.SURVIVED)));
+        DeltaLog.append(log, header("run-2", "c2", "c1", CONFIG_A), List.of(), List.of());
+
+        HistoryAnalyses analyses = HistoryAnalyses.of(HistoryStore.load(log));
+        List<MutantRef> survivors = analyses.stableSurvivors(2);
+
+        // The sort must break the operator tie by delta: "10" < "20" (lexicographic).
+        assertEquals(2, survivors.size(), "two stable survivors");
+        assertEquals("10", survivors.get(0).getKey().getDeltaSignature(),
+                "delta 10 sorts before delta 20");
+        assertEquals("20", survivors.get(1).getKey().getDeltaSignature(),
+                "delta 20 sorts after delta 10");
+    }
+
     private static List<IntroducedMutant> mutants(
             String operator, String prefix, int count, int line, int survived) {
         List<IntroducedMutant> refs = new ArrayList<>(count);

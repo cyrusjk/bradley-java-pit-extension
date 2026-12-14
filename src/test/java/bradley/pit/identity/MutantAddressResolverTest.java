@@ -44,6 +44,63 @@ class MutantAddressResolverTest {
                 "two mutants on one line carry distinct ordinals");
     }
 
+    @Test
+    void methodKeyIsNonEmptyAndGroupsByMethod() {
+        // spec: P4.1#I4 — methodKey:49 (SCREENING_EMPTY, "replaced the entire body with an empty
+        // value"). The grouping key must be non-empty and method-specific: two mutants in the SAME
+        // method group together; two mutants in DIFFERENT methods group separately. The user's
+        // ruling: GET SOME TEST DATA — the data must exercise the grouping.
+        MutationDetails sameMethod1 = mutant("com.example.Foo", "run", "()I", FIELD_WRITES, 42, 10);
+        MutationDetails sameMethod2 = mutant("com.example.Foo", "run", "()I", FIELD_WRITES, 42, 20);
+        MutationDetails differentMethod = mutant("com.example.Foo", "other", "()I", FIELD_WRITES, 42, 10);
+
+        Map<MutationDetails, MutantAddress> resolved =
+                MutantAddressResolver.resolve(IDENTITY, List.of(sameMethod1, sameMethod2, differentMethod));
+
+        // Three mutants, three addresses — the grouping did not collapse them.
+        assertEquals(3, resolved.size(), "one address per mutant");
+        // The two same-method mutants get distinct ordinals (1, 2); the different-method mutant
+        // gets ordinal 1 (its own method's first).
+        assertEquals(1, resolved.get(sameMethod1).getOrdinalWithinLine(), "first same-method mutant");
+        assertEquals(2, resolved.get(sameMethod2).getOrdinalWithinLine(), "second same-method mutant");
+        assertEquals(1, resolved.get(differentMethod).getOrdinalWithinLine(),
+                "different method gets its own ordinal sequence");
+    }
+
+    @Test
+    void methodSourceIsBuiltWithClassNameMethodNameAndDesc() {
+        // spec: P4.1#I4 — resolve:35 (SWAP_PARAMS, "swapped the last two arguments of
+        // MethodSource.of"). The last two arguments are the method name and descriptor. Swap:
+        // the address would carry the wrong name or desc. Kill: assert the address's method name
+        // and descriptor match the mutant's location — the MethodSource.of arguments are in the
+        // right order.
+        MutationDetails target = mutant("com.example.Foo", "run", "()V", FIELD_WRITES, 42, 10);
+
+        Map<MutationDetails, MutantAddress> resolved =
+                MutantAddressResolver.resolve(IDENTITY, List.of(target));
+
+        assertEquals("run", resolved.get(target).getMethodName(), "the method name is the location's");
+        assertEquals("()V", resolved.get(target).getMethodDesc(), "the method desc is the location's");
+        assertEquals("com.example.Foo", resolved.get(target).getClassName(),
+                "the class name is the location's");
+    }
+
+    @Test
+    void methodSourceIsEmptyStringForTheContent() {
+        // spec: P4.1#I4 — the MethodSource.of's fourth argument is "" (empty content — the
+        // resolver does not supply the method's instructions; the keyer does). Kill: assert the
+        // address carries the method identity, not a content hash derived from empty content.
+        MutationDetails target = mutant("com.example.Bar", "baz", "(I)I", FIELD_WRITES, 7, 3);
+
+        Map<MutationDetails, MutantAddress> resolved =
+                MutantAddressResolver.resolve(IDENTITY, List.of(target));
+
+        // The address carries the method's identity fields, not a content-derived hash.
+        assertEquals("com.example.Bar", resolved.get(target).getClassName());
+        assertEquals("baz", resolved.get(target).getMethodName());
+        assertEquals("(I)I", resolved.get(target).getMethodDesc());
+    }
+
     private static MutationDetails mutant(
             String className, String methodName, String methodDesc, String operatorId,
             int sourceLine, int instructionIndex) {

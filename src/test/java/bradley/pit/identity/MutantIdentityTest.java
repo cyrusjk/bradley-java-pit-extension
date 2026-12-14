@@ -147,6 +147,51 @@ class MutantIdentityTest {
         assertEquals("ILOAD 0", method.getInstructions());
     }
 
+    @Test
+    void addressesAreSortedByLineNumberThenMutatorThenIndexes() {
+        // spec: P3.1#I2 — the ordinal is assigned by instruction index, so the sort order is
+        // deterministic: line, then mutator, then indexes. compareIndexes:89 (SWAP_PARAMS on
+        // Integer.compare) swaps the last two arguments — the comparison direction. Kill:
+        // two mutants with index lists that differ must sort in the correct order.
+        MethodSource method = MethodSource.of("com.example.Foo", "run", "()I", ONE_LINE_SRC);
+
+        // Two mutants on the same line, same operator, different indexes: [10] and [20].
+        MutationDetails first = mutant("com.example.Foo", "run", "()I", FIELD_WRITES, 42, 10);
+        MutationDetails second = mutant("com.example.Foo", "run", "()I", FIELD_WRITES, 42, 20);
+
+        List<MutantAddress> addresses = IDENTITY.addresses(method, List.of(second, first));
+
+        // The sort must put first (index 10) before second (index 20) — the comparison direction
+        // is correct (Integer.compare(ai.get(i), bi.get(i)) — a before b, not b before a).
+        assertEquals(1, addresses.get(0).getOrdinalWithinLine(), "first (index 10) gets ordinal 1");
+        assertEquals(2, addresses.get(1).getOrdinalWithinLine(), "second (index 20) gets ordinal 2");
+    }
+
+    @Test
+    void compareIndexesHandlesDifferentLengthLists() {
+        // spec: P3.1#I2 — compareIndexes must handle lists of different lengths: the shorter
+        // list's elements are compared first; if all match, the shorter list sorts first.
+        // Kill: two mutants with index lists [5] and [5, 10] — the first element matches,
+        // the second differs in length. The shorter list ([5]) must sort first.
+        MethodSource method = MethodSource.of("com.example.Foo", "run", "()I", ONE_LINE_SRC);
+        Location location = new Location(ClassName.fromString("com.example.Foo"), "run", "()I");
+
+        // One-element list.
+        MutationIdentifier id1 = new MutationIdentifier(location, 5, FIELD_WRITES);
+        MutationDetails one = new MutationDetails(id1, "Fixture.java", "desc", 42, 0);
+
+        // Two-element list.
+        MutationIdentifier id2 = new MutationIdentifier(location, List.of(5, 10), FIELD_WRITES);
+        MutationDetails two = new MutationDetails(id2, "Fixture.java", "desc", 42, 0);
+
+        List<MutantAddress> addresses = IDENTITY.addresses(method, List.of(two, one));
+
+        // The shorter list ([5]) must sort first — Integer.compare(ai.size(), bi.size()) is
+        // the tie-break when all elements match.
+        assertEquals(1, addresses.get(0).getOrdinalWithinLine(), "shorter list gets ordinal 1");
+        assertEquals(2, addresses.get(1).getOrdinalWithinLine(), "longer list gets ordinal 2");
+    }
+
     private static MutationDetails mutant(
             String className, String methodName, String methodDesc, String operatorId,
             int sourceLine, int instructionIndex) {

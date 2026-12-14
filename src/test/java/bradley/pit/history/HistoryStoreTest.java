@@ -352,4 +352,69 @@ class HistoryStoreTest {
 
         assertTrue(e.getMessage().contains("field 'new'"), "diagnostic names the field, got: " + e.getMessage());
     }
+
+    // ===== Kill tests for the SWAP_PARAMS and SCREENING_NULL survivors =====
+
+    @Test
+    void statePutUsesTheCorrectKeyAndValueDirection() {
+        // spec: P4.3#I1 — HistoryStore.parse:100 (SWAP_PARAMS, "swapped the last two arguments of
+        // java/util/Map.put"). The put is state.put(key, value) — the key is the mutant's key,
+        // the value is the result. Swap: the map would have the wrong key→value direction.
+        // The user's ruling: mock the Map impl — assert the key→value direction by reading back.
+        Path log = tempDir.resolve("put-direction.jsonl");
+        DeltaLog.append(log, header("run-1", "c1", "c0"), List.of(),
+                List.of(nm("1", MutantStatus.SURVIVED, null), nm("2", MutantStatus.KILLED, "T")));
+
+        RunSnapshot snapshot = HistoryStore.load(log).snapshot(0);
+
+        // The key→value direction: key("1") maps to SURVIVED, key("2") maps to KILLED.
+        assertEquals(MutantStatus.SURVIVED, snapshot.getResults().get(key("1")).getStatus(),
+                "key 1 maps to its own result, not key 2's");
+        assertEquals(MutantStatus.KILLED, snapshot.getResults().get(key("2")).getStatus(),
+                "key 2 maps to its own result, not key 1's");
+        assertEquals("T", snapshot.getResults().get(key("2")).killingTest(),
+                "the killing test is attached to the correct key");
+    }
+
+    @Test
+    void transitionRecordWithLevelAndAcknowledgedRoundTrips() {
+        // spec: P4.1#O4 — Transition.of:48 (SCREENING_NULL, "replaced the entire body with null").
+        // The 5-argument factory (from, to, mutant, killingTest, level) must produce a Transition
+        // with the correct level. NO_COVERAGE means the test never reached it. Kill: write a
+        // transition record with a level, read it back, assert the level survived.
+        Path log = tempDir.resolve("transition-level.jsonl");
+        DeltaLog.append(log, header("run-1", "c1", "c0"), List.of(),
+                List.of(nm("1", MutantStatus.KILLED, "T")));
+        DeltaLog.append(log, header("run-2", "c2", "c1"),
+                List.of(Transition.of(MutantStatus.KILLED, MutantStatus.SURVIVED, ref("1"), null,
+                        StakeLevel.IGNORABLE)),
+                List.of());
+
+        RunSnapshot snapshot = HistoryStore.load(log).snapshot(1);
+
+        MutantResult result = snapshot.getResults().get(key("1"));
+        assertNotNull(result, "the transition loaded");
+        assertEquals(MutantStatus.SURVIVED, result.getStatus(), "the status is the transition's to-state");
+        assertEquals(StakeLevel.IGNORABLE, result.getLevel(), "the level survived the transition");
+    }
+
+    @Test
+    void transitionRecordWithAcknowledgedRoundTrips() {
+        // spec: P4.1#O4 — the 6-argument Transition.of (from, to, mutant, killingTest, level,
+        // acknowledged) must produce a Transition with the correct acknowledged flag. Kill:
+        // write a transition record with acknowledged=true, read it back, assert it survived.
+        Path log = tempDir.resolve("transition-ack.jsonl");
+        DeltaLog.append(log, header("run-1", "c1", "c0"), List.of(),
+                List.of(nm("1", MutantStatus.KILLED, "T")));
+        DeltaLog.append(log, header("run-2", "c2", "c1"),
+                List.of(Transition.of(MutantStatus.KILLED, MutantStatus.SURVIVED, ref("1"), null,
+                        StakeLevel.NORMAL, true)),
+                List.of());
+
+        RunSnapshot snapshot = HistoryStore.load(log).snapshot(1);
+
+        MutantResult result = snapshot.getResults().get(key("1"));
+        assertNotNull(result, "the transition loaded");
+        assertTrue(result.getAcknowledged(), "the acknowledged flag survived the transition");
+    }
 }

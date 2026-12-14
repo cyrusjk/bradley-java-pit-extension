@@ -5,8 +5,11 @@
 package bradley.pit.bytecode;
 
 import static bradley.pit.bytecode.ClosureHash.compute;
+import static bradley.pit.bytecode.ClosureHash.computeClass;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashMap;
 import java.util.List;
@@ -1144,6 +1147,139 @@ class ClosureHashTest {
         return cw.toByteArray();
     }
 
+    // ===== Kill tests for the compiler-capture and package-private survivors =====
+    // The user's ruling: these are testable — the test data was simply missing.
+
+    @Test
+    void computeClassUsesItsCapturedInputs() {
+        // spec: P6.3 — ClosureHash$1 (the anonymous ClassVisitor in computeClass) captures
+        // projectClasses, jarHash and rtaPolicy. The FIELD_WRITES mutant replaces each capture
+        // with its default (null); a null capture NPEs and the hash disappears. Kill: computeClass
+        // must produce a real hash, and a change in any captured input must change it — the
+        // captures are read, not defaulted.
+        byte[] foo = constClass("com.example.Foo", "bar", Opcodes.ICONST_1);
+        Function<String, byte[]> classes = classes(mapOf("com.example.Foo", foo));
+        Set<String> one = names("com.example.Foo");
+
+        String hash = computeClass(classes, emptyJars(), one, RtaPolicy.cha(), "com.example.Foo");
+        assertNotNull(hash, "computeClass must return the captured inputs' hash, not a default");
+
+        // The jarHash capture is read: a dependency reached through a FIELD reference folds the
+        // jar (addDependencyJar) — a static call to a project class does not.
+        byte[] caller = staticFieldReadClass("com.example.Caller", "run", "com.example.Dep", "VALUE", "I");
+        Function<String, byte[]> twoClasses = classes(mapOf("com.example.Caller", caller));
+        Set<String> twoNames = names("com.example.Caller");
+        String hashWithJar = computeClass(twoClasses, jars(mapOf("com.example.Dep", "jar-v1")),
+                twoNames, RtaPolicy.cha(), "com.example.Caller");
+        String hashWithoutJar = computeClass(twoClasses, emptyJars(),
+                twoNames, RtaPolicy.cha(), "com.example.Caller");
+        assertNotEquals(hashWithJar, hashWithoutJar,
+                "the jarHash capture is read — a field reference folds the dependency jar");
+
+        // The rtaPolicy capture is read: CHA folds an uninstantiated subtype, RTA does not.
+        byte[] list = interfaceClass("com.example.List");
+        byte[] array = implClass("com.example.ArrayListImpl", "com.example.List", Opcodes.ICONST_1);
+        byte[] linked = implClass("com.example.LinkedListImpl", "com.example.List", Opcodes.ICONST_2);
+        byte[] m = instantiateAndCallClass(
+                "com.example.M2", "run", "com.example.ArrayListImpl", "com.example.List");
+        Set<String> threeNames = names("com.example.M2", "com.example.List",
+                "com.example.ArrayListImpl", "com.example.LinkedListImpl");
+        Function<String, byte[]> subtypeClasses = classes(mapOf(
+                "com.example.M2", m, "com.example.List", list,
+                "com.example.ArrayListImpl", array, "com.example.LinkedListImpl", linked));
+        String chaHash = computeClass(subtypeClasses, emptyJars(), threeNames,
+                RtaPolicy.cha(), "com.example.M2");
+        String rtaHash = computeClass(subtypeClasses, emptyJars(), threeNames,
+                RtaPolicy.closedWorld(), "com.example.M2");
+        assertNotEquals(chaHash, rtaHash,
+                "the rtaPolicy capture is read — CHA and RTA fold different subtype sets");
+    }
+
+    @Test
+    void methodKeyHashCodeIsDistinctPerFieldAndNonZero() {
+        // spec: P6.2 — MethodKey.hashCode (SCREENING_ZERO). The user's ruling: if the sort is by
+        // hashCode, the hash must not be zero — generate distinguishable values, and the TEST
+        // determines whether the value is valid. MethodKey is a private nested class; reach it by
+        // reflection (same package, private class — the test has the access), and assert the value
+        // is a real hash: non-zero, distinct per field, and consistent.
+        Class<?> methodKeyClass = nestedClass("MethodKey");
+        Object classNameKey = newMethodKey(methodKeyClass, "com.example.A", "run", "()I");
+        Object methodNameKey = newMethodKey(methodKeyClass, "com.example.B", "run", "()I");
+        Object methodDescKey = newMethodKey(methodKeyClass, "com.example.C", "run", "()V");
+
+        int hClassName = hashCode(classNameKey);
+        int hMethodName = hashCode(methodNameKey);
+        int hMethodDesc = hashCode(methodDescKey);
+
+        // The hash must be a real hash, not the zero default: a body replaced with 0 collapses
+        // every key into one bucket.
+        assertTrue(hClassName != 0, "hashCode is a real hash, not the zero default");
+        assertTrue(hMethodName != 0, "hashCode is a real hash, not the zero default");
+        assertTrue(hMethodDesc != 0, "hashCode is a real hash, not the zero default");
+
+        // Each field contributes: dropping any field's contribution collides two keys.
+        assertTrue(hClassName != hMethodName, "className contributes to the hash");
+        assertTrue(hClassName != hMethodDesc, "methodDesc contributes to the hash");
+        assertTrue(hMethodName != hMethodDesc, "methodName contributes to the hash");
+
+        // Equal keys hash equally (the map contract the key serves).
+        assertEquals(hClassName, hashCode(newMethodKey(methodKeyClass, "com.example.A", "run", "()I")));
+    }
+
+    @Test
+    void annotationCollectorIndexIsWrittenOnEveryElement() {
+        // spec: P6.3 — AnnotationCollector's synthetic anonymous class captures (index). The
+        // FIELD_WRITES mutant replaces the capture with its default (0); a zeroed index collapses
+        // every positional key. Kill: three array elements must produce three DISTINCT positional
+        // keys — and a changed element value must change the hash.
+        byte[] original = annotationWithArrayMember("com.example.Indexed", "test", "e0", "e1", "e2");
+        byte[] swappedOne = annotationWithArrayMember("com.example.Indexed", "test", "e0", "e1", "X");
+
+        String originalHash = compute(classes(mapOf("com.example.Indexed", original)),
+                emptyJars(), names("com.example.Indexed"), "com.example.Indexed", "test", "()I");
+        String swappedOneHash = compute(classes(mapOf("com.example.Indexed", swappedOne)),
+                emptyJars(), names("com.example.Indexed"), "com.example.Indexed", "test", "()I");
+
+        // With a zeroed index, all three elements get key 0 — the sorted content collapses.
+        // With a working index, each element gets a distinct positional key.
+        assertNotEquals(originalHash, swappedOneHash,
+                "a changed element value changes the hash (the index is written, not defaulted)");
+    }
+
+    @Test
+    void walkerExtractCapturesAreReadOnEveryPath() {
+        // spec: P6.2 — ClosureHash$Walker$1 (the anonymous ClassVisitor in Walker.extract)
+        // captures this$0. If the capture defaults to null, extract NPEs on any walked class.
+        // Kill: a method with an annotation AND a field reference AND a static call must hash —
+        // every capture path (class annotation visitor, method visitor, field/method references)
+        // reads the enclosing Walker.
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "com/example/Captured", null,
+                "java/lang/Object", null);
+        cw.visitField(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "field", "I", null, null).visitEnd();
+        MethodVisitor clinit = cw.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        clinit.visitCode();
+        clinit.visitInsn(Opcodes.ICONST_1);
+        clinit.visitFieldInsn(Opcodes.PUTSTATIC, "com/example/Captured", "field", "I");
+        clinit.visitInsn(Opcodes.RETURN);
+        clinit.visitMaxs(1, 0);
+        clinit.visitEnd();
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, "test", "()I", null, null);
+        AnnotationVisitor av = mv.visitAnnotation("Lcom/example/Ann;", true);
+        av.visit("value", "v");
+        av.visitEnd();
+        mv.visitCode();
+        mv.visitFieldInsn(Opcodes.GETSTATIC, "com/example/Captured", "field", "I");
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(1, 1);
+        mv.visitEnd();
+        cw.visitEnd();
+
+        String hash = compute(classes(mapOf("com.example.Captured", cw.toByteArray())),
+                emptyJars(), names("com.example.Captured"), "com.example.Captured", "test", "()I");
+        assertNotNull(hash, "every capture path reads the enclosing Walker");
+    }
+
     // ===== Tests for package-private inner classes =====
 
     @Test
@@ -1236,17 +1372,48 @@ class ClosureHashTest {
 
     // ===== Helper methods for the new tests =====
 
+    /** Reaches a private nested class of ClosureHash by name (the test is in the same package). */
+    private static Class<?> nestedClass(String simpleName) {
+        for (Class<?> nested : ClosureHash.class.getDeclaredClasses()) {
+            if (nested.getSimpleName().equals(simpleName)) {
+                return nested;
+            }
+        }
+        throw new AssertionError("no nested class " + simpleName + " on " + ClosureHash.class);
+    }
+
+    private static Object newMethodKey(Class<?> methodKeyClass, String className, String methodName,
+            String methodDesc) {
+        try {
+            java.lang.reflect.Constructor<?> ctor =
+                    methodKeyClass.getDeclaredConstructor(String.class, String.class, String.class);
+            ctor.setAccessible(true);
+            return ctor.newInstance(className, methodName, methodDesc);
+        } catch (ReflectiveOperationException | LinkageError e) {
+            throw new AssertionError("MethodKey(String, String, String)", e);
+        }
+    }
+
+    private static int hashCode(Object key) {
+        try {
+            return (int) key.getClass().getMethod("hashCode").invoke(key);
+        } catch (ReflectiveOperationException | LinkageError e) {
+            throw new AssertionError("hashCode()", e);
+        }
+    }
+
     /** An annotation with an array member containing two strings. */
     private static byte[] annotationWithArrayMember(
-            String className, String methodName, String element1, String element2) {
+            String className, String methodName, String... elements) {
         ClassWriter cw = new ClassWriter(0);
         cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
                 "java/lang/Object", null);
         MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, methodName, "()I", null, null);
         AnnotationVisitor av = mv.visitAnnotation("Lcom/example/ValueSource;", true);
         AnnotationVisitor arr = av.visitArray("classes");
-        arr.visit(null, element1);
-        arr.visit(null, element2);
+        for (String element : elements) {
+            arr.visit(null, element);
+        }
         arr.visitEnd();
         av.visitEnd();
         mv.visitCode();

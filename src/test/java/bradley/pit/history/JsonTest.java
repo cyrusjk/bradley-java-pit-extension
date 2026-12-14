@@ -80,4 +80,58 @@ class JsonTest {
         // A valid surrogate pair is one code point and stays raw, not split into two escapes.
         assertEquals("\ud83d\ude00", Json.parse(Json.quote("\ud83d\ude00")));
     }
+
+    // ===== Kill tests for the TIMED_OUT "removed the write to i" mutants =====
+    // The user's ruling: GET SOME TEST DATA. The mutant removes `i++` — the parser stops
+    // advancing. The test data must be the case where that write is the ONLY advance:
+    // a one-character number, a single-whitespace input, and a single-character string.
+
+    @Test
+    void numberScanAdvancesForASingleDigit() {
+        // spec: P4.1#I2 — Json.number:193 (FIELD_WRITES, "removed the write to i"). The scan
+        // loop's i++ is the only thing that advances past a number. Kill: a one-digit number
+        // must parse — without the write, the loop never advances and the parse stalls.
+        assertEquals(7L, Json.parse("7"));
+        // A two-digit number exercises the loop twice: the mutant survives on one iteration
+        // only if the write is removed (the loop would re-read the same digit forever).
+        assertEquals(42L, Json.parse("42"));
+    }
+
+    @Test
+    void numberScanTerminatesOnNonNumericAfterDigits() {
+        // spec: P4.1#I2 — the scan must stop at the first non-numeric character and the parse
+        // must then see the terminator. Kill: a number inside an object — the closing brace
+        // ends the scan; without the write, the scan never reaches it.
+        assertEquals(java.util.Map.of("n", 5L), Json.parse("{\"n\":5}"));
+    }
+
+    @Test
+    void stringScanAdvancesForASingleCharacter() {
+        // spec: P4.1#I2 — Json.string:149 (FIELD_WRITES, "removed the write to i"). The
+        // string loop's i++ is the only advance. Kill: a one-character string must parse.
+        assertEquals("a", Json.parse("\"a\""));
+        // A two-character string exercises the loop twice.
+        assertEquals("ab", Json.parse("\"ab\""));
+    }
+
+    @Test
+    void stringScanTerminatesOnEscapeAndQuote() {
+        // spec: P4.1#I2 — the string scan must advance past the escape and the closing quote.
+        // Kill: an escaped character followed by the quote — without the write, the scan
+        // never reaches the quote.
+        assertEquals("a\"b", Json.parse("\"a\\\"b\""));
+        // A trailing escape: the scan must advance past the backslash to the escaped char.
+        assertEquals("x", Json.parse("\"\\u0078\""));
+    }
+
+    @Test
+    void skipWhitespaceAdvancesForASingleSpace() {
+        // spec: P4.1#I2 — Json.skipWhitespace:232 (FIELD_WRITES, "removed the write to i").
+        // The whitespace loop's i++ is the only advance. Kill: whitespace between tokens
+        // must be skipped — without the write, the parser stalls on the whitespace.
+        assertEquals(1L, Json.parse(" 1"));
+        assertEquals(java.util.Map.of("k", 1L), Json.parse("{\"k\": 1}"));
+        // Multiple whitespace characters: the loop must advance past each.
+        assertEquals(java.util.Map.of("k", 1L), Json.parse("{ \"k\" : 1 }"));
+    }
 }
