@@ -77,17 +77,26 @@ public final class ResultCollector implements MutationResultListener {
 
     @Override
     public void handleMutationResult(ClassMutationResults classResults) {
+        List<MutationResult> mutations = new ArrayList<>(classResults.getMutations());
+        // The class's test context (P7.3 Amendment 2): the union of covering tests across the
+        // class's mutants. A NO_COVERAGE mutant's own covering set is empty, but its siblings'
+        // covering tests are the tests that exercise this class — an untested block in a tested
+        // class belongs to that class's domains.
+        Set<String> classTests = new LinkedHashSet<>();
+        for (MutationResult result : mutations) {
+            classTests.addAll(result.getCoveringTests());
+        }
         List<MutationDetails> details = new ArrayList<>();
-        for (MutationResult result : classResults.getMutations()) {
+        for (MutationResult result : mutations) {
             details.add(result.getDetails());
         }
         Map<MutationDetails, MutantAddress> addressByDetails = addresser.apply(details);
-        for (MutationResult result : classResults.getMutations()) {
+        for (MutationResult result : mutations) {
             MutationDetails mutationDetails = result.getDetails();
             MutantKey key = keyer.apply(mutationDetails);
             MutantStatus status = statusOf(result.getStatus());
             String killingTest = result.getKillingTest().orElse(null);
-            Disposition disposition = dispositionOf(result, status, key);
+            Disposition disposition = dispositionOf(result, status, key, classTests);
             List<Stake> stakes = disposition.of(Stake.class);
             Stake stake = stakes.isEmpty() ? Stake.normal() : stakes.get(0);
             boolean acknowledged = !disposition.of(SurvivableAcknowledgement.class).isEmpty();
@@ -106,7 +115,8 @@ public final class ResultCollector implements MutationResultListener {
         }
     }
 
-    private Disposition dispositionOf(MutationResult result, MutantStatus status, MutantKey key) {
+    private Disposition dispositionOf(MutationResult result, MutantStatus status, MutantKey key,
+            Set<String> classTests) {
         List<String> owning;
         if (status == MutantStatus.KILLED) {
             owning = result.getKillingTest().map(List::of).orElseGet(List::of);
@@ -115,8 +125,12 @@ public final class ResultCollector implements MutationResultListener {
             // survivor's covering tests, and the tests PIT assigned to a timed-out or broken
             // mutant — those statuses are marked process-wide from the exit code and carry the
             // assigned tests in the covering slot (P7.3 Amendment 1). A NO_COVERAGE mutant's
-            // covering set is empty, so it stays ungrouped.
+            // covering set is empty; its owning set falls back to the class's test context
+            // (P7.3 Amendment 2), and an empty class context leaves it ungrouped.
             owning = result.getCoveringTests();
+            if (owning.isEmpty() && status == MutantStatus.NO_COVERAGE) {
+                owning = List.copyOf(classTests);
+            }
         }
         for (String identifier : owning) {
             nameValidator.accept(identifier);

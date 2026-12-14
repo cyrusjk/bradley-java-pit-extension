@@ -270,8 +270,7 @@ class ResultCollectorTest {
     @Test
     void aTimedOutMutantIsAttributedToItsCoveringTests() {
         // spec: P7.3#O10 — PIT marks a timeout process-wide and carries the mutation's assigned
-        // tests in the covering slot; the labels resolve through them exactly as for a survivor,
-        // while a NO_COVERAGE mutant with an empty covering set stays ungrouped.
+        // tests in the covering slot; the labels resolve through them exactly as for a survivor.
         AnnotationCoordinator coordinator = new AnnotationCoordinator(
                 List.of(new DomainHandler(new DomainPackageReader(name -> null))),
                 className -> classWithMethodDomain("m", "warehouse"));
@@ -279,15 +278,51 @@ class ResultCollectorTest {
         collector.handleMutationResult(classOf(
                 new MutationResult(mutant(10), MutationStatusTestPair.notAnalysed(0,
                         DetectionStatus.TIMED_OUT,
-                        List.of("com.example.T.[engine:junit-jupiter]/[class:com.example.T]/[method:m()]"))),
+                        List.of("com.example.T.[engine:junit-jupiter]/[class:com.example.T]/[method:m()]")))));
+
+        assertEquals(Set.of("warehouse"), collector.getFindings().get(0).getDomains(),
+                "the timed-out mutant is owned by its assigned test");
+    }
+
+    @Test
+    void anUncoveredMutantIsAttributedToItsClassTestContext() {
+        // spec: P7.3#O11 — a NO_COVERAGE mutant's own covering set is empty, but
+        // the class is exercised: its untested block is attributed to the class's test context
+        // (the union of the class's covering tests) rather than dropped to (no domain).
+        AnnotationCoordinator coordinator = new AnnotationCoordinator(
+                List.of(new DomainHandler(new DomainPackageReader(name -> null))),
+                className -> classWithMethodDomain("m", "cart"));
+        ResultCollector collector = new ResultCollector(ResultCollectorTest::keyer, coordinator);
+        collector.handleMutationResult(classOf(
+                // a killed sibling: the 3-arg pair carries its killing test as the covering set
+                new MutationResult(mutant(10),
+                        new MutationStatusTestPair(1, DetectionStatus.KILLED,
+                                "com.example.T.[engine:junit-jupiter]/[class:com.example.T]/[method:m()]")),
+                // the untested block: empty covering set
                 new MutationResult(mutant(20), MutationStatusTestPair.notAnalysed(0,
                         DetectionStatus.NO_COVERAGE, List.of()))));
 
         List<MutationFinding> findings = collector.getFindings();
-        assertEquals(Set.of("warehouse"), findings.get(0).getDomains(),
-                "the timed-out mutant is owned by its assigned test");
-        assertTrue(findings.get(1).getDomains().isEmpty(),
-                "an untested mutant with no covering tests stays ungrouped");
+        assertEquals(Set.of("cart"), findings.get(0).getDomains(),
+                "the killed mutant keeps its own killing test's domain");
+        assertEquals(Set.of("cart"), findings.get(1).getDomains(),
+                "the untested block is attributed to the class's test context");
+    }
+
+    @Test
+    void anUncoveredMutantWithNoClassContextStaysUngrouped() {
+        // spec: P7.3#O12 — the fallback is the class's test context; a class with
+        // no covering tests anywhere has nothing to attribute, and stays ungrouped.
+        AnnotationCoordinator coordinator = new AnnotationCoordinator(
+                List.of(new DomainHandler(new DomainPackageReader(name -> null))),
+                className -> classWithMethodDomain("m", "cart"));
+        ResultCollector collector = new ResultCollector(ResultCollectorTest::keyer, coordinator);
+        collector.handleMutationResult(classOf(
+                new MutationResult(mutant(10), MutationStatusTestPair.notAnalysed(0,
+                        DetectionStatus.NO_COVERAGE, List.of()))));
+
+        assertTrue(collector.getFindings().get(0).getDomains().isEmpty(),
+                "an entirely untested class confers no domain");
     }
 
     /** A class whose method {@code m()} carries {@code @Domain("warehouse")}. */
