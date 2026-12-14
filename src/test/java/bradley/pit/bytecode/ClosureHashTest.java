@@ -1143,4 +1143,174 @@ class ClosureHashTest {
         cw.visitEnd();
         return cw.toByteArray();
     }
+
+    // ===== Tests for package-private inner classes =====
+
+    @Test
+    void annotationCollectorRendersArrayElements() {
+        // spec: P6.3#O1 — AnnotationCollector.renderValue:833,835,837 (REMOVE_CHAINED_CALL) —
+        // the array rendering path. This kills the NO_COVERAGE mutants on renderValue.
+        // An annotation with an array member must have a different hash when the array changes.
+        byte[] before = annotationWithArrayMember("com.example.T", "test", "com.example.A", "com.example.B");
+        byte[] after = annotationWithArrayMember("com.example.T", "test", "com.example.C", "com.example.D");
+
+        String hashBefore = compute(classes(mapOf("com.example.T", before)),
+                emptyJars(), names("com.example.T"), "com.example.T", "test", "()I");
+        String hashAfter = compute(classes(mapOf("com.example.T", after)),
+                emptyJars(), names("com.example.T"), "com.example.T", "test", "()I");
+
+        assertNotEquals(hashBefore, hashAfter,
+                "different array members change the hash (renderValue renders the array)");
+    }
+
+    @Test
+    void annotationCollectorVisitsNestedAnnotations() {
+        // spec: P6.3#O1 — AnnotationCollector.visitAnnotation:813 (SCREENING_NULL) —
+        // nested annotations. This kills the SURVIVED mutant on visitAnnotation.
+        // A method with a nested annotation must have a different hash when the nested annotation changes.
+        byte[] before = annotationWithNestedMember("com.example.T", "test", "nested-value-1");
+        byte[] after = annotationWithNestedMember("com.example.T", "test", "nested-value-2");
+
+        String hashBefore = compute(classes(mapOf("com.example.T", before)),
+                emptyJars(), names("com.example.T"), "com.example.T", "test", "()I");
+        String hashAfter = compute(classes(mapOf("com.example.T", after)),
+                emptyJars(), names("com.example.T"), "com.example.T", "test", "()I");
+
+        assertNotEquals(hashBefore, hashAfter,
+                "different nested annotation members change the hash (visitAnnotation is called)");
+    }
+
+    @Test
+    void refCollectorVisitsParameterAnnotations() {
+        // spec: P6.3#O1 — RefCollector.visitParameterAnnotation:717 (SCREENING_NULL) —
+        // parameter annotations. This kills the SURVIVED mutant on visitParameterAnnotation.
+        // A method with a parameter annotation must have a different hash when the annotation changes.
+        byte[] before = methodWithParamAnnotation("com.example.T", "test", "param-value-1");
+        byte[] after = methodWithParamAnnotation("com.example.T", "test", "param-value-2");
+
+        String hashBefore = compute(classes(mapOf("com.example.T", before)),
+                emptyJars(), names("com.example.T"), "com.example.T", "test", "(I)I");
+        String hashAfter = compute(classes(mapOf("com.example.T", after)),
+                emptyJars(), names("com.example.T"), "com.example.T", "test", "(I)I");
+
+        assertNotEquals(hashBefore, hashAfter,
+                "different parameter annotation members change the hash (visitParameterAnnotation is called)");
+    }
+
+    @Test
+    void refCollectorVisitsClassAnnotations() {
+        // spec: P6.3#O1 — RefCollector.annotation:707 (SCREENING_NULL) —
+        // class-level annotations. This kills the SURVIVED mutant on annotation().
+        // A class with a class-level annotation must have a different hash when the annotation changes.
+        byte[] before = classWithAnnotation("com.example.T", "Lcom/example/ClassAnno;", "class-value-1");
+        byte[] after = classWithAnnotation("com.example.T", "Lcom/example/ClassAnno;", "class-value-2");
+
+        String hashBefore = compute(classes(mapOf("com.example.T", before)),
+                emptyJars(), names("com.example.T"), "com.example.T", "test", "()I");
+        String hashAfter = compute(classes(mapOf("com.example.T", after)),
+                emptyJars(), names("com.example.T"), "com.example.T", "test", "()I");
+
+        assertNotEquals(hashBefore, hashAfter,
+                "different class-level annotation members change the hash (annotation() is called)");
+    }
+
+    @Test
+    void refCollectorVisitFieldInsnCreatesCorrectReference() {
+        // spec: P6.2 — ClosureHash$RefCollector.visitFieldInsn:735 (SWAP_PARAMS) —
+        // the last two arguments of Reference.<init> are swapped. This kills the SURVIVED mutant.
+        // The Reference constructor takes (opcode, owner, name, desc). If name and desc are swapped,
+        // the hash would change because the name/desc are part of the reference identity.
+        // Kill: a method that reads a static field must have a different hash when the field name changes.
+        byte[] before = staticFieldReadClass("com.example.M", "run", "com.example.Config", "FOO", "I");
+        byte[] configBefore = staticFieldClass("com.example.Config", "FOO", Opcodes.ICONST_1);
+        byte[] configAfter = staticFieldClass("com.example.Config", "BAR", Opcodes.ICONST_1);
+
+        String hashBefore = compute(classes(mapOf("com.example.M", before, "com.example.Config", configBefore)),
+                emptyJars(), names("com.example.M", "com.example.Config"), "com.example.M", "run", "()I");
+        String hashAfter = compute(classes(mapOf("com.example.M", before, "com.example.Config", configAfter)),
+                emptyJars(), names("com.example.M", "com.example.Config"), "com.example.M", "run", "()I");
+
+        assertNotEquals(hashBefore, hashAfter,
+                "a different field name changes the hash (Reference is created with the correct name/desc)");
+    }
+
+    // ===== Helper methods for the new tests =====
+
+    /** An annotation with an array member containing two strings. */
+    private static byte[] annotationWithArrayMember(
+            String className, String methodName, String element1, String element2) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, methodName, "()I", null, null);
+        AnnotationVisitor av = mv.visitAnnotation("Lcom/example/ValueSource;", true);
+        AnnotationVisitor arr = av.visitArray("classes");
+        arr.visit(null, element1);
+        arr.visit(null, element2);
+        arr.visitEnd();
+        av.visitEnd();
+        mv.visitCode();
+        mv.visitInsn(Opcodes.ICONST_1);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(1, 1);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** An annotation with a nested annotation member. */
+    private static byte[] annotationWithNestedMember(String className, String methodName, String nestedValue) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, methodName, "()I", null, null);
+        AnnotationVisitor outer = mv.visitAnnotation("Lcom/example/Outer;", true);
+        AnnotationVisitor nested = outer.visitAnnotation("inner", "Lcom/example/Inner;");
+        nested.visit("value", nestedValue);
+        nested.visitEnd();
+        outer.visitEnd();
+        mv.visitCode();
+        mv.visitInsn(Opcodes.ICONST_1);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(1, 1);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** A method with a parameter annotation. */
+    private static byte[] methodWithParamAnnotation(String className, String methodName, String paramValue) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, methodName, "(I)I", null, null);
+        AnnotationVisitor paramAnno = mv.visitParameterAnnotation(0, "Lcom/example/ParamAnno;", true);
+        paramAnno.visit("value", paramValue);
+        paramAnno.visitEnd();
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ILOAD, 1);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(1, 1);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** A class with a class-level annotation. */
+    private static byte[] classWithAnnotation(String className, String annotationDesc, String annoValue) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                "java/lang/Object", null);
+        AnnotationVisitor classAnno = cw.visitAnnotation(annotationDesc, true);
+        classAnno.visit("value", annoValue);
+        classAnno.visitEnd();
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, "test", "()I", null, null);
+        mv.visitCode();
+        mv.visitInsn(Opcodes.ICONST_1);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(1, 1);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
 }

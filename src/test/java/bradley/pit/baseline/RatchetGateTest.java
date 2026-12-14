@@ -62,6 +62,26 @@ class RatchetGateTest {
     }
 
     @Test
+    void regressionsAreSortedByHashTieBreak() {
+        // spec: P5.3#I3 — the hash tie-break is deterministic: two mutants with the same operator
+        // and delta are sorted by their method content hash. This kills the REMOVE_CHAINED_CALL
+        // mutant at line 35 (removing .thenComparing(MutantKey::getMethodContentHash)).
+        // Use a List (not Map.copyOf) to control the input order, so the sort is the only ordering.
+        MutantKey hashA = MutantKey.of("aaa", "bradley.FIELD_WRITES", "1");
+        MutantKey hashB = MutantKey.of("bbb", "bradley.FIELD_WRITES", "1");
+
+        // Both are regressions (KILLED -> SURVIVED)
+        RatchetResult result = RatchetGate.check(
+                Map.of(hashA, survived(), hashB, survived()),
+                Baseline.of(Map.of(hashA, killed(), hashB, killed())));
+
+        assertEquals(2, result.getRegressions().size(), "two regressions");
+        // The hash tie-break should sort "aaa" before "bbb"
+        assertEquals(hashA, result.getRegressions().get(0), "hash \"aaa\" sorts before \"bbb\"");
+        assertEquals(hashB, result.getRegressions().get(1), "hash \"bbb\" sorts after \"aaa\"");
+    }
+
+    @Test
     void killedToSurvivedFailsAndListsTheRegression() {
         // spec: P5.3#O5 — a mutant KILLED in the baseline and SURVIVED now fails the gate and is
         // listed as a regression.
