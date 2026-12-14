@@ -95,7 +95,8 @@ public final class HistoryStore {
                 Transition transition = parseTransition(obj);
                 state.put(
                         transition.getMutant().getKey(),
-                        MutantResult.of(transition.to(), transition.killingTest(), transition.getLevel()));
+                        MutantResult.of(transition.to(), transition.killingTest(),
+                                transition.getLevel(), transition.getAcknowledged()));
                 refs.put(transition.getMutant().getKey(), transition.getMutant());
             } else if (obj.containsKey("new")) {
                 IntroducedMutant newMutant = parseNew(obj);

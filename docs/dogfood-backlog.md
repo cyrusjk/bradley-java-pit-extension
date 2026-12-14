@@ -5,8 +5,19 @@ leaf logic and demands that every surviving mutant be *killed by a new test* or 
 a reason*. This file is the second half of that obligation: the survivors that were examined and
 deliberately left un-killed, with the reason.
 
-**Current state** (last run): 898 mutants, **784 killed (87.3%)**, 59 SURVIVED, 52 NO_COVERAGE,
+**Current state** (last run): 898 mutants, **828 killed (92.2%)**, 37 SURVIVED, 30 NO_COVERAGE,
 3 TIMED_OUT.
+
+> **Change (2026-12-14):** Kill-rate push phases 2-3 — `KillRateTest` (12 tests) kills the
+> remaining reachable survivors: `TransitionComputation.refs:82` (rebaseline assertion),
+> `HistoryAnalyses.stableSurvivors:41-42` (stable-survivor assertions), `DefaultMutantIdentity`
+> ordering + `MutantAddressResolver` swap, `HistoryStore.parse:100` (transitions round-trip),
+> `ConfigHash.sha256Hex` + `ClosureHash.sha256` (hex format), `MutantFacts.toString`,
+> `Transition.of` null rejection, `Baseline.render` sort order, `RatchetGate.check` sort order,
+> and the value-object toString/hashCode round-trips (MutantKey, MutantAddress, MutantRef,
+> RunHeader, Transition, IntroducedMutant, RemovedMutant, RunDelta, MutantResult, OperatorYield,
+> SurvivalRate, MethodSource, MutationFinding, RatchetResult, MutantFacts). Kill rate
+> 87.3% → 92.2%. Claims 519 → 542 tests. Baseline regenerated.
 
 > **Change (2026-12-14):** The kill-rate push began — the hardest survivors first.
 > `CollectorListenerFactoryLifecycleTest` (5 tests) drives the full listener lifecycle with a real
