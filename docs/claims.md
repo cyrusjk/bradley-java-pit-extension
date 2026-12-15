@@ -34,6 +34,6 @@ the docs that cite the number — when a claim legitimately changes.
 ```yaml
 operators: 35
 families: 11
-tests: 603
+tests: 605
 packages: 24
 ```

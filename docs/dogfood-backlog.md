@@ -5,8 +5,16 @@ leaf logic and demands that every surviving mutant be *killed by a new test* or 
 a reason*. This file is the second half of that obligation: the survivors that were examined and
 deliberately left un-killed, with the reason.
 
-**Current state** (last run): 898 mutants, **828 killed (92.2%)**, 37 SURVIVED, 30 NO_COVERAGE,
+**Current state** (last run): 899 mutants, **862 killed (95.9%)**, 30 SURVIVED, 4 NO_COVERAGE,
 3 TIMED_OUT.
+
+> **Change (2026-12-15):** R1 — SarifWriter sorts results by a total key (P5.2 Amendment 2). The
+> closure hash renames six already-triaged survivors (`SWAP_PARAMS` d=80/129/190/211,
+> `REMOVE_CHAINED_CALL` d=24/238) — same mutants, new keys — and the new `sortKey` mutants are
+> all killed by the new status/order tests. The two flaky tie-breaks already triaged below
+> (`RatchetGate.check:35`, `HistoryAnalyses.stableSurvivors:42`) now record as SURVIVED instead
+> of a lucky KILLED, so the gate no longer depends on `Map.copyOf`'s salt. No new untriaged
+> survivor. Baseline regenerated.
 
 > **Change (2026-12-14):** Kill-rate push phases 2-3 — `KillRateTest` (12 tests) kills the
 > remaining reachable survivors: `TransitionComputation.refs:82` (rebaseline assertion),

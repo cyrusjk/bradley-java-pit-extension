@@ -326,6 +326,44 @@ class SarifWriterContractTest {
     // ---------------------------------------------------------------- I3
 
     @Test
+    void everyStatusIsPreservedAndDistinguishable() {
+        // spec: P5.2 Amendment 2 — every non-KILLED status is a result whose properties carry the
+        // Bradley status verbatim, so a consumer can tell SURVIVED from EQUIVALENT from TIMED_OUT;
+        // KILLED stays absent (O2). Looping over values() fails if a new status is not handled.
+        List<MutationFinding> findings = new java.util.ArrayList<>();
+        int line = 1;
+        for (MutantStatus status : MutantStatus.values()) {
+            findings.add(finding("OP", "Foo.java", line++, status, "d-" + status));
+        }
+        List<Object> results = results(run(parse(SarifWriter.write(findings, TOOL_NAME))));
+
+        assertEquals(MutantStatus.values().length - 1, results.size(),
+                "every non-KILLED status yields exactly one result");
+        for (Object r : results) {
+            Map<String, Object> result = object(r);
+            String status = (String) object(result.get("properties")).get("bradley/status");
+            assertEquals("d-" + status, object(result.get("message")).get("text"),
+                    "each result's status property matches the finding it was emitted for");
+            assertEquals("note", result.get("level"), "level is significance-driven (NORMAL -> note)");
+        }
+    }
+
+    @Test
+    void outputIsIndependentOfInputOrder() {
+        // spec: P5.2#I3 (as amended by Amendment 2) — the document is a pure function of the finding
+        // set: reversing the input list leaves the JSON byte-identical (same as ReportWriterTest).
+        List<MutationFinding> findings = List.of(
+                finding("OP_B", "B.java", 20, MutantStatus.SURVIVED, "b"),
+                finding("OP_A", "A.java", 5, MutantStatus.TIMED_OUT, "a"),
+                finding("OP_B", "B.java", 10, MutantStatus.NO_COVERAGE, "c"));
+        List<MutationFinding> reversed = List.of(findings.get(2), findings.get(1), findings.get(0));
+
+        assertEquals(SarifWriter.write(findings, TOOL_NAME),
+                SarifWriter.write(reversed, TOOL_NAME),
+                "input order must not change the emitted SARIF document");
+    }
+
+    @Test
     void outputIsDeterministic() {
         // spec: P5.2#I3 — the same findings and tool name yield byte-identical JSON on every call.
         List<MutationFinding> findings = List.of(
