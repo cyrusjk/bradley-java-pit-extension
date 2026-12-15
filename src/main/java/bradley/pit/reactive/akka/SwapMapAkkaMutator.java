@@ -6,8 +6,8 @@ package bradley.pit.reactive.akka;
 
 import java.util.Locale;
 import java.util.function.Consumer;
-import java.util.logging.Logger;
 
+import lombok.extern.slf4j.Slf4j;
 import org.pitest.mutationtest.engine.MutationIdentifier;
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
@@ -86,9 +86,8 @@ public final class SwapMapAkkaMutator implements MethodMutatorFactory {
      * Streams with a bounded window: locates the leading {@code int} argument's extent to insert or
      * drop it, then flushes inline at the site, never buffering the whole method.
      */
+    @Slf4j
     private static final class SwapMapAkkaVisitor extends AbstractFrameMutator {
-
-        private static final Logger LOG = Logger.getLogger("bradley.pit.reactive.akka");
 
         /** Upper bound on the argument window held before it must flush. */
         private static final int WINDOW = 256;
@@ -144,7 +143,7 @@ public final class SwapMapAkkaMutator implements MethodMutatorFactory {
             }
             final int intStart = dir < 0 ? argStart(eventIndex, 2) : -1;
             if (dir < 0 && (intStart < 0 || jumpsInto(intStart, funcStart))) {
-                LOG.warning(String.format(Locale.ROOT,
+                log.warn(String.format(Locale.ROOT,
                         "bradley.pit: %s.%s — the parallelism argument spans a jump target, so it"
                                 + " cannot be dropped cleanly; the site is left unmutated",
                         context.getClassInfo().getName(), methodInfo.getName()));

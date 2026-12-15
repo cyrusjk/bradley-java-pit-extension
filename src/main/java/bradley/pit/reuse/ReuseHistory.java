@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import lombok.extern.slf4j.Slf4j;
 import org.pitest.classinfo.ClassName;
 import org.pitest.coverage.CoverageDatabase;
 import org.pitest.coverage.TestInfo;
@@ -41,6 +42,7 @@ import org.pitest.mutationtest.engine.MutationDetails;
  * (P6.5), a deterministic sample of reused mutants is re-run anyway and its fresh verdict compared
  * to the reused one, reporting any disagreement.
  */
+@Slf4j
 public final class ReuseHistory implements History {
 
     private final Function<MutationDetails, MutantKey> keyer;
@@ -102,6 +104,8 @@ public final class ReuseHistory implements History {
             Optional<MutantResult> reused =
                     decider.decide(prior.get(key), priorFingerprint, currentFingerprint);
             if (reused.isPresent()) {
+                log.debug("Reuse verdict for {}.{}: {}", className, mutant.getMethod(),
+                        reused.get().getStatus());
                 if (VerificationSampler.sample(key, verifyRate)) {
                     // Sample the reuse assumption: re-run and compare the fresh verdict (P6.5).
                     sampled.put(key, reused.get());
@@ -114,6 +118,7 @@ public final class ReuseHistory implements History {
                     results.add(new MutationResult(mutant, statusPair(reused.get())));
                 }
             } else {
+                log.debug("Reuse verdict for {}.{}: re-run", className, mutant.getMethod());
                 results.add(notAnalysed(mutant));
             }
         }
@@ -139,6 +144,7 @@ public final class ReuseHistory implements History {
 
     @Override
     public void close() {
+        log.debug("Verification sample: {} of {} mutants", sampledCount, current.size());
         if (mismatchCount > 0) {
             reportSink.println("bradley-reuse: " + mismatchCount + " of " + sampledCount
                     + " sampled mutants changed verdict — the reuse history may be stale; "

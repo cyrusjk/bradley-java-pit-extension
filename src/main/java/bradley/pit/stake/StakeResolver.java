@@ -14,7 +14,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Function;
-import java.util.logging.Logger;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Reads {@code @Stake} from test bytecode and resolves a finding's significance (contract P7.1).
@@ -24,11 +24,10 @@ import java.util.logging.Logger;
  * interpretation — method-over-class, the omitted/empty convention, and the warning — which
  * {@link StakeHandler} exposes to the annotation coordinator.
  */
+@Slf4j
 public final class StakeResolver {
 
     private static final AnnotationScanner SCANNER = AnnotationScanner.of(new StakeReader());
-
-    private static final Logger LOG = Logger.getLogger("bradley.pit.stake");
 
     private StakeResolver() {}
 
@@ -88,9 +87,9 @@ public final class StakeResolver {
             // Ruled 2026-12-11: an explicitly empty mutators array means NONE — the annotation
             // applies to no operator. Treated as absent (omitted stays the blanket form), and
             // the likely user error is warned about.
-            LOG.warning(location + " @Stake: mutators array is empty — no mutators set, so the "
+            log.warn("{} @Stake: mutators array is empty — no mutators set, so the "
                     + "annotation applies to no operator and is treated as absent; omit mutators "
-                    + "to apply to all operators");
+                    + "to apply to all operators", location);
             return null;
         }
         return declaration;

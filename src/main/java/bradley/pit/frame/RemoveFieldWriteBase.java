@@ -6,7 +6,7 @@ package bradley.pit.frame;
 
 import java.util.Locale;
 import java.util.function.Consumer;
-import java.util.logging.Logger;
+import lombok.extern.slf4j.Slf4j;
 import org.pitest.mutationtest.engine.MutationIdentifier;
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
@@ -27,12 +27,11 @@ import org.pitest.reloc.asm.Type;
  * STRICT holds only a bounded window of the current value expression — everything older streams — and
  * flushes it at the {@code PUTFIELD} site, deleting the value when the site is the rewrite target.
  */
+@Slf4j
 public class RemoveFieldWriteBase extends AbstractFrameMutator {
 
     /** How much of the original write is removed. */
     public enum Mode { SWAP, STRICT }
-
-    private static final Logger LOG = Logger.getLogger("bradley.pit.frame");
 
     /** Upper bound on the value-expression window STRICT holds before it must flush. */
     private static final int WINDOW = 256;
@@ -121,7 +120,7 @@ public class RemoveFieldWriteBase extends AbstractFrameMutator {
         if (site && mode == Mode.STRICT && shapeKnown && !unknown) {
             final int from = argStart(eventIndex, valueSlots);
             if (from < 0 || jumpsInto(from, eventIndex)) {
-                LOG.warning(String.format(Locale.ROOT,
+                log.warn(String.format(Locale.ROOT,
                         "bradley.pit: %s.%s — the value of the write to %s spans a jump target, so"
                                 + " deleting it would break the method; the site is left unmutated",
                         context.getClassInfo().getName(), methodInfo.getName(), name));
@@ -129,7 +128,7 @@ public class RemoveFieldWriteBase extends AbstractFrameMutator {
                 return;
             }
             if (sharedValueStart(from) || containsNestedWrite(from, eventIndex)) {
-                LOG.warning(String.format(Locale.ROOT,
+                log.warn(String.format(Locale.ROOT,
                         "bradley.pit: %s.%s — the value of the write to %s is shared by a chained"
                                 + " assignment, so deleting it would break the sibling write;"
                                 + " the site is left unmutated",

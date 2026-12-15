@@ -10,6 +10,7 @@ import bradley.pit.annotation.ScannedClass;
 import bradley.pit.annotation.TestAnnotationHandler;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * {@code @Stake}'s handler in the annotation pipeline: the effective stake declaration per test
@@ -18,6 +19,7 @@ import java.util.List;
  * owning tests that apply to the operator). The effect is the resolved {@link Stake}; conclusions
  * (fails the build, SARIF level) are derived by consumers from it.
  */
+@Slf4j
 public final class StakeHandler implements TestAnnotationHandler<StakeDeclaration> {
 
     private static final StakeReader READER = new StakeReader();
@@ -30,7 +32,11 @@ public final class StakeHandler implements TestAnnotationHandler<StakeDeclaratio
     @Override
     public StakeDeclaration effective(
             ScannedClass classDeclarations, String className, String methodName, String paramDescriptor) {
-        return StakeResolver.declaration(classDeclarations, methodName, paramDescriptor);
+        StakeDeclaration declaration =
+                StakeResolver.declaration(classDeclarations, methodName, paramDescriptor);
+        log.debug("Resolved @Stake for {}#{}: {}", className, methodName,
+                null == declaration ? "none" : declaration.getLevel());
+        return declaration;
     }
 
     @Override
