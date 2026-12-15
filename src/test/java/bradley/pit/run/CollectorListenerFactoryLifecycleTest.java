@@ -69,6 +69,7 @@ class CollectorListenerFactoryLifecycleTest {
         Path reportDir = tempDir.resolve("report");
         Files.createDirectories(reportDir);
         Path historyPath = tempDir.resolve("history.jsonl");
+        Path metricsPath = tempDir.resolve("metrics.jsonl");
         Path coveragePath = tempDir.resolve("coverage.jsonl");
 
         // The test class's own code source is the test classes dir. The MAIN classes dir is a
@@ -88,6 +89,7 @@ class CollectorListenerFactoryLifecycleTest {
 
         FeatureSetting setting = new FeatureSetting("bradley", ToggleStatus.ACTIVATE,
                 Map.of(
+                        "metricsPath", List.of(metricsPath.toString()),
                         "coveragePath", List.of(coveragePath.toString()),
                         "historyPath", List.of(historyPath.toString()),
                         "domainFailThreshold", List.of("payments=0")));
@@ -129,8 +131,78 @@ class CollectorListenerFactoryLifecycleTest {
                 "bradley-report.html was written");
         assertTrue(Files.exists(historyPath),
                 "history.jsonl was written (historyPath setting was read)");
+        assertTrue(Files.exists(metricsPath),
+                "metrics.jsonl was written at run end (metricsPath setting was read)");
+        assertTrue(Files.readString(metricsPath).contains("\"mutantTotal\":1"),
+                "the metrics line carries the run's mutant total");
         assertTrue(Files.exists(coveragePath),
                 "coverage.jsonl was written (coveragePath setting was read)");
+        // The coverage event carries the real counts, not swapped ones: the stub covers one line
+        // of three (coveredLines=1, totalLines=3) for every class it is asked about.
+        for (String line : Files.readAllLines(coveragePath)) {
+            assertTrue(line.contains("\"coveredLines\":1") && line.contains("\"totalLines\":3"),
+                    "the coverage event carries coveredLines=1 and totalLines=3: " + line);
+        }
+    }
+
+    /**
+     * The explain trace path (P3.2): the explainPath parameter reaches the listener through the
+     * feature, the trace is written at the parameter's path — creating the parent directory when
+     * absent — and leads with the policy record, then one mutant record per finding.
+     */
+    @Test
+    void explainTraceIsWrittenAtTheParameterPath(@TempDir Path tempDir) throws Exception {
+        // spec: P3.2#O2, P3.2#O3, P3.2#I2 — the parameter path wins, the trace lands there, and
+        // every finding carries exactly one record after the policy record.
+        Path reportDir = tempDir.resolve("report");
+        Files.createDirectories(reportDir);
+        Path tracePath = tempDir.resolve("traces/nested/run.jsonl"); // parent absent on purpose
+
+        URL testClassesUrl = CollectorListenerFactoryLifecycleTest.class
+                .getProtectionDomain().getCodeSource().getLocation();
+        Path testClassesDir = Path.of(testClassesUrl.toURI());
+        Path mainClassesDir = testClassesDir.getParent().resolve("main");
+
+        ReportOptions options = new ReportOptions();
+        options.setClassPathElements(List.of(mainClassesDir.toString(), testClassesDir.toString()));
+        options.setReportDir(reportDir.toString());
+        options.setMutators(List.of("bradley.SCREENING_ZERO"));
+        options.setFeatures(List.of("+bradley"));
+        options.setTargetClasses(List.of("bradley.pit.run.*"));
+
+        FeatureSetting setting = new FeatureSetting("bradley", ToggleStatus.ACTIVATE,
+                Map.of("explainPath", List.of(tracePath.toString())));
+
+        ListenerArguments args = new ListenerArguments(
+                null, emptyCoverage(), null, null, 0L, false, options, List.of())
+                .withSetting(setting);
+
+        MutationResultListener listener =
+                new CollectorListenerFactory().getListener(new Properties(), args);
+
+        listener.runStart();
+
+        Location loc = Location.location(
+                ClassName.fromString("bradley/pit/run/ClassPathIndex"),
+                "getProjectClassNames", "()Ljava/util/Set;");
+        MutationIdentifier id = new MutationIdentifier(loc, 0, "bradley.SCREENING_ZERO");
+        MutationDetails details = new MutationDetails(
+                id, "ClassPathIndex.java", "replaced 0 with 1", 10, 0);
+        MutationStatusTestPair pair = new MutationStatusTestPair(
+                1, DetectionStatus.KILLED, "SomeTest#someMethod");
+        MutationResult result = new MutationResult(details, pair);
+        ClassMutationResults classResults = new ClassMutationResults(List.of(result));
+
+        listener.handleMutationResult(classResults);
+        listener.runEnd();
+
+        assertTrue(Files.exists(tracePath), "the trace was written at the explainPath");
+        List<String> lines = Files.readAllLines(tracePath);
+        assertEquals(2, lines.size(), "the policy record plus one mutant record for the finding");
+        assertTrue(lines.get(0).startsWith("{\"kind\":\"policy\","),
+                "the trace leads with the policy record");
+        assertTrue(lines.get(1).startsWith("{\"kind\":\"mutant\",\"h\":"),
+                "the mutant record carries the finding's key triple");
     }
 
     /**
@@ -269,13 +341,20 @@ class CollectorListenerFactoryLifecycleTest {
      */
     @Test
     void providesDeclaresAllParametersWithDescriptions() {
-        // spec: P6.6#O8 — the feature declares all four parameters (coveragePath,
-        // coverageRetention, historyPath, domainFailThreshold) with non-empty descriptions.
+        // spec: P6.6#O8, P8.2, P3.2, P3.5 surface — the feature declares all eleven parameters
+        // (metricsPath, metricsRetention, coveragePath, coverageRetention, historyPath,
+        // domainFailThreshold, configPath, explainConsole, explainPath, explainDisabled,
+        // excludeGlobs) with descriptions.
         var feature = new CollectorListenerFactory().provides();
         assertEquals("bradley", feature.name());
+        assertEquals("bradley mutant result collector", feature.description(),
+                "the feature carries its description");
         assertTrue(feature.isOnByDefault());
-        assertEquals(4, feature.params().size(),
-                "four parameters: coveragePath, coverageRetention, historyPath, domainFailThreshold");
+        assertEquals(11, feature.params().size(),
+                "eleven parameters: metricsPath, metricsRetention, coveragePath, "
+                        + "coverageRetention, historyPath, "
+                        + "domainFailThreshold, configPath, explainConsole, explainPath, "
+                        + "explainDisabled, excludeGlobs");
         for (var param : feature.params()) {
             assertNotNull(param.description(),
                     "parameter " + param.name() + " has a description");
@@ -286,7 +365,7 @@ class CollectorListenerFactoryLifecycleTest {
 
     /**
      * The renderFindings path with a multi-domain finding. This kills the REMOVE_CHAINED_CALL on
-     * renderFindings:191 — the sb.append(first ? "" : ",").append(...) chain.
+     * renderFindings — the sb.append(first ? "" : ",").append(...) chain.
      */
     @Test
     void renderFindingsWithMultiDomainFinding() {
@@ -471,6 +550,87 @@ class CollectorListenerFactoryLifecycleTest {
         assertTrue(Files.exists(coveragePath), "coverage.jsonl was written");
         List<String> lines = Files.readAllLines(coveragePath);
         assertTrue(lines.size() > 0, "coverage file has at least one line");
+    }
+
+    /**
+     * The exclusion channels through the full lifecycle (P3.5): the excluded mutant leaves the
+     * baseline and findings, the report renders the exclusions section with the pattern's count,
+     * and the trace carries the exclusion record with the origin of the channel that configured
+     * the pattern — parameter excludeGlobs or config exclusions.globs.
+     */
+    @Test
+    void excludedMutantLeavesTheBaselineAndRendersInReportAndTrace(@TempDir Path tempDir)
+            throws Exception {
+        // spec: P3.5#O9, P3.5#O10, P3.5#O11, P3.5#I2 — the parameter and config channels exclude
+        // identically; the excluded mutant leaves the baseline and the report/trace record it
+        // with the pattern and the channel's origin.
+        // spec: P3.5#O10 — the exclusion record reaches the trace and report through the lifecycle.
+        URL testClassesUrl = CollectorListenerFactoryLifecycleTest.class
+                .getProtectionDomain().getCodeSource().getLocation();
+        Path testClassesDir = Path.of(testClassesUrl.toURI());
+        Path mainClassesDir = testClassesDir.getParent().resolve("main");
+
+        for (String channel : List.of("parameter", "config")) {
+            Path reportDir = tempDir.resolve(channel + "-report");
+            Files.createDirectories(reportDir);
+            Path tracePath = tempDir.resolve(channel + "-trace.jsonl");
+            ReportOptions options = new ReportOptions();
+            options.setClassPathElements(
+                    List.of(mainClassesDir.toString(), testClassesDir.toString()));
+            options.setReportDir(reportDir.toString());
+            options.setMutators(List.of("bradley.SCREENING_ZERO"));
+            options.setFeatures(List.of("+bradley"));
+            options.setTargetClasses(List.of("bradley.pit.run.*"));
+
+            String pattern = "bradley.pit.run.ClassPathIndex";
+            Map<String, List<String>> settings = channel.equals("parameter")
+                    ? Map.of("excludeGlobs", List.of(pattern),
+                            "explainPath", List.of(tracePath.toString()))
+                    : Map.of("configPath", List.of(writeConfig(tempDir, pattern)),
+                            "explainPath", List.of(tracePath.toString()));
+            ListenerArguments args = new ListenerArguments(
+                    null, emptyCoverage(), null, null, 0L, false, options, List.of())
+                    .withSetting(new FeatureSetting("bradley", ToggleStatus.ACTIVATE, settings));
+
+            MutationResultListener listener =
+                    new CollectorListenerFactory().getListener(new Properties(), args);
+            listener.runStart();
+
+            Location loc = Location.location(
+                    ClassName.fromString("bradley/pit/run/ClassPathIndex"),
+                    "getProjectClassNames", "()Ljava/util/Set;");
+            MutationIdentifier id = new MutationIdentifier(loc, 0, "bradley.SCREENING_ZERO");
+            MutationDetails details = new MutationDetails(
+                    id, "ClassPathIndex.java", "replaced 0 with 1", 10, 0);
+            MutationResult result = new MutationResult(details,
+                    new MutationStatusTestPair(1, DetectionStatus.KILLED, "SomeTest#someMethod"));
+            listener.handleMutationResult(new ClassMutationResults(List.of(result)));
+            listener.runEnd();
+
+            assertTrue(Files.readAllLines(reportDir.resolve("baseline.jsonl")).isEmpty(),
+                    channel + ": the excluded mutant leaves the baseline");
+            String report = Files.readString(reportDir.resolve("bradley-report.html"));
+            assertTrue(report.contains(
+                    "<section id=\"exclusions\" data-excluded=\"1\">"), report);
+            assertTrue(report.contains("<li data-pattern=\"" + pattern
+                    + "\" data-count=\"1\">"), report);
+
+            List<String> lines = Files.readAllLines(tracePath);
+            assertEquals(2, lines.size(), channel + ": policy record plus one exclusion record");
+            assertTrue(lines.get(1).startsWith("{\"kind\":\"exclusion\""), lines.get(1));
+            assertTrue(lines.get(1).contains("\"pattern\":\"" + pattern + "\""), lines.get(1));
+            assertTrue(lines.get(1).contains(
+                    channel.equals("parameter")
+                            ? "\"originKind\":\"parameter\",\"originName\":\"excludeGlobs\""
+                            : "\"originKind\":\"config\",\"originName\":\"exclusions.globs\""),
+                    lines.get(1));
+        }
+    }
+
+    private static String writeConfig(Path tempDir, String pattern) throws Exception {
+        Path file = tempDir.resolve("exclusions-config.toml");
+        Files.write(file, List.of("[exclusions]", "globs = \"" + pattern + "\""));
+        return file.toString();
     }
 
     /** A ReportCoverage stub that returns coverage data for any class — the emitCoverage path
