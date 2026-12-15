@@ -8,8 +8,10 @@ import bradley.annotations.StakeLevel;
 import bradley.pit.history.MutantStatus;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import bradley.pit.history.Json;
 
@@ -33,8 +35,12 @@ public final class SarifWriter {
                 throw new IllegalArgumentException(
                         "finding has no source file (operator " + finding.getOperatorId() + ")");
             }
-            ruleIndex.putIfAbsent(finding.getOperatorId(), ruleIndex.size());
             nonKilled.add(finding);
+        }
+        // Total order over every emitted field, so input order cannot drift the document (P5.2#I3).
+        nonKilled.sort(Comparator.comparing(SarifWriter::sortKey));
+        for (MutationFinding finding : nonKilled) {
+            ruleIndex.putIfAbsent(finding.getOperatorId(), ruleIndex.size());
         }
 
         List<String> rules = new ArrayList<>();
@@ -76,6 +82,19 @@ public final class SarifWriter {
                 + "},\"region\":{\"startLine\":" + finding.getLine() + "}}}]"
                 + ",\"properties\":" + properties
                 + ",\"partialFingerprints\":" + fingerprints + "}";
+    }
+
+    /** A total sort key over every field a result renders, so input order cannot drift output. */
+    private static String sortKey(MutationFinding finding) {
+        return String.join("\u0000",
+                finding.getFile(),
+                String.format(Locale.ROOT, "%010d", finding.getLine()),
+                finding.getOperatorId(),
+                finding.getKey().getMethodContentHash(),
+                finding.getKey().getDeltaSignature(),
+                finding.getStatus().name(),
+                null == finding.getDescription() ? "" : finding.getDescription(),
+                finding.getStake().getLevel().name());
     }
 
     /** Maps a significance level onto SARIF's four-valued {@code level} field (Amendment 1). */

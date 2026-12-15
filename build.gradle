@@ -497,6 +497,18 @@ tasks.register('checkHistory', Exec) {
     commandLine(['python3', 'scripts/check_history.py', 'fixture-screening'])
 }
 
+tasks.register('checkSarif', Exec) {
+    description = 'P5.2 Amendment 2 end-to-end: a four-status run emits schema-valid SARIF with the full status preserved.'
+    group = 'verification'
+    dependsOn 'preparePitestRuntime'
+    inputs.file('scripts/check_sarif_status.py')
+    inputs.file('scripts/check_sarif.py')
+    inputs.file('scripts/corpus.py')
+    inputs.files(fileTree('corpus/fixture-sarif') { include 'src/**', 'pitest.conf' })
+    outputs.upToDateWhen { false }
+    commandLine(['python3', 'scripts/check_sarif_status.py', 'fixture-sarif'])
+}
+
 tasks.register('verify') {
     description = 'Architectural and guard checks.'
     group = 'verification'
@@ -507,7 +519,7 @@ tasks.register('verify') {
                       'checkReuse', 'checkCrossJdk', 'checkOperatorTable', 'checkClaims',
                       'checkStake', 'checkMetrics', 'checkHistory', 'checkSurvivable', 'checkDomain',
                       'checkMutate', 'checkReport', 'checkConfig', 'checkExplain', 'checkSets',
-                      'checkProfiles', 'checkExclusions', 'checkAccessPath']
+                      'checkProfiles', 'checkExclusions', 'checkAccessPath', 'checkSarif']
     if (pitestVersion == pinnedPitestVersion && (!targetJdk.present || targetJdk.get().asInt() >= 25)) {
         verifyDeps << 'checkDogfood'
     }
