@@ -486,10 +486,10 @@ annotation will be built with the feature that consumes it.
 | Work item | Deliverable |
 |---|---|
 | P3.1 | Identity (C3) incl. semantic anchors and ordinal-within-line; refactor survival test |
-| ~~P3.2~~ | `--explain` — **deferred**: provenance has nothing to resolve until annotation-driven policy exists; will ship as a report option (not a standalone command) with the first such policy feature |
-| ~~P3.3~~ | Config file — **deferred**: a policy file only adds value over PIT's `--mutators`/`excludedClasses` once it carries policy PIT cannot express; format decided (§13.7: TOML + YAML as two spellings of one IR) |
-| ~~P3.4~~ | Annotations — **deferred**: every candidate configures a feature that is not yet built; build each with its feature |
-| ~~P3.5~~ | Exclusions — **deferred** (dissolved on review: comment-scan and `SOURCE`-retention dropped, glob is a PIT pass-through) |
+| ~~P3.2~~ | `--explain` — **shipped** (2026-12-15, FULL): report option on the `bradley` feature; two switches (console logging, trace file) + effective policy with origins + per-mutant provenance (`decisions.md`; contract `P3.2.md`) |
+| ~~P3.3~~ | Config file — **shipped** (2026-12-15, FULL): the state and gating settings on P8.2's TOML surface — `history`, `coverage` and `domain` tables for `historyPath`/`coveragePath`/`coverageRetention`/`domainFailThreshold`, params > config > default, plus the enumeration of what can be configured (`decisions.md`; contract `P3.3.md`) |
+| ~~P3.4~~ | Annotations — **shipped** (`@Stake`, `@Survivable`, `@Domain` on the annotation resolution pipeline); precedence `config > annotation > default`; no live config/annotation overlap today |
+| ~~P3.5~~ | Exclusions — **shipped** (2026-12-15, FULL): glob-only exclusion surface (`excludeGlobs` parameter / `exclusions.globs` config key) at the collection seam; every excluded mutant records the matching pattern, surfaced in the report's exclusions section and the explain trace; PIT's `excludedClasses`/`excludedMethods` stay engine-level selection (`decisions.md`; contract `P3.5.md`) |
 
 **DoD:** extract-method a fixture class and mutant identity survives; ordinal-within-line is stable
 across two runs and two JDK versions; `check-corpus` stays green.
@@ -590,6 +590,14 @@ is not worth the maintenance.
 
 Gate: only if the project is being used on Kotlin code. SMAP rewriting, synthetic classification,
 name reconstruction. Everything here is an implementation of an interface that already exists.
+
+The config-vision follow-ons ship on this line too: the TOML surface (P8.2, extended by P3.3), the
+canned mutation sets (P8.4, 2026-12-15 — user sets files selected through PIT's `--mutators`), and
+the env-specific profiles (P8.5, 2026-12-15 — profiles file named by `-Dbradley.profiles`,
+selected through PIT's `--mutators`). P8.6 (2026-12-15) ships the DESIGN §5 access-path model —
+typeRole inference, the applicability matrix with recorded reasons, relocation targets and the
+derived reporting taxonomy (`checkAccessPath`; contract `P8.6.md`) — the substrate D3's
+access-path-derived remediation consumes.
 
 ### Phase 9 — Open-source readiness (2–4 S, triggered)
 

@@ -28,7 +28,7 @@ operators alike), not just Bradley's own.
 | **Base PIT** | the `History` SPI invalidates at class granularity — a changed class re-runs *every* mutant in it. |
 | **Bradley** | `MutantKey` = method content hash + operator + delta signature, keying individual mutants, so only the mutants whose own code changed re-run. |
 | **Gap closed** | speed — the dominant lever on large code bases: re-run the changed slice, not the whole class. |
-| **Status** | shipped (P5.5–P5.6 keyer, reuse P6.1–P6.5). Upstream candidate — `PLAN.md` follow-up: mutant-level filtering/prioritisation hooks on the `History` SPI. |
+| **Status** | shipped (P5.5–P5.6 keyer, reuse P6.1–P6.5). Upstream candidate — `PLAN.md` follow-up: mutant-level filtering/prioritisation hooks on the `History` SPI. Use cases and gaps in PIT 1.30.2's SPI: `upstream-history-spi.md`. |
 
 The keying is operator-agnostic: every mutant — PIT's standard mutators and Bradley's own alike — is
 keyed the same way, so this is not scoped to Bradley's operators. It does not, however, change PIT's

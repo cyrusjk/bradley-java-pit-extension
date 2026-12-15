@@ -4,7 +4,7 @@
 implementation plan, not a contract. The open questions in §4 are the decisions to settle before
 any contract (FULL pipeline) is written.
 **Author:** Project maintainer
-**Last updated:** 2026-12-11
+**Last updated:** 2026-12-15
 
 Three cross-cutting gaps, found by reading the code rather than the design. They share one theme:
 **the data model is richer than anything a human can see.** Each section states the current state
@@ -30,6 +30,20 @@ The only thing a run emits end to end is `baseline.jsonl` — one JSON line per 
 - **No remediation anywhere.** `MutationFinding.description` is the *mutation's* description (what
   the operator did), not guidance. There is no "reviewer action", no access-path role, no suggested
   fix.
+
+### `findings.jsonl` schema (P5.4 Amendment 1)
+
+One JSON line per mutant in `<reportDir>/findings.jsonl`:
+
+| key | value |
+|---|---|
+| `h`, `op`, `d` | the stable key triple (method content hash, operator id, delta signature) |
+| `file`, `line` | source location |
+| `desc` | the mutation's own description |
+| `domains` | `string[]`, union of the owning tests' `@Domain` labels, `[]` when ungrouped |
+| `acknowledgement.element` | the `@Survivable` declaring test element (`Class` or `Class#method`), or `null` |
+| `acknowledgement.text` | the annotation's `text`, `""` when absent |
+| `acknowledgement.domains` | `string[]`, the declaring element's `@Domain` labels, `[]` when none |
 
 ### The gap
 
@@ -60,13 +74,35 @@ the `EQUIVALENT`/`NO_COVERAGE`/`DEAD`/etc. signal.
 3. Is SARIF still the sole output (the `C13` decision), or does "better than PIT's HTML" mean a
    first-class human-facing render? These are not mutually exclusive — see §4.
 
+**Shipped in P8.6 (2026-12-15): the access-path model and the taxonomy** (contract `P8.6.md`).
+Every finding now carries its access-path facts — the mutated type's inferred **typeRole** (plain
+service, framework bean, config holder, entity / DTO / serialised record, generated, test double /
+wiring, or unclassified), the operator's matrix column (`fieldWrite`, `screening`, plus the
+`contractRemoval` / `declarative` columns no shipped operator emits yet), the matrix's **policy**
+(mutate / suppress / relocate) with a recorded reason, the relocation target when one exists, and
+whether the mutated state is read directly in analysed code. Inference is heuristic over class
+bytes (annotation simple names, superclass, synthetic members), defaults to mutate on uncertainty,
+and never suppresses without a reason. The report grows a `<section id="taxonomy">` — the four §5
+classifications derived downstream (SURVIVED test gap, UNFALSIFIABLE reflectively accessed or
+generated, INEFFECTIVE by C5 delta equality, DEAD nothing reads the state) plus the suppression
+and relocation counts per type role; the explain trace's mutant record gains `accessPath` and
+`classification`. No `MutantStatus` value is added. R2 can now consume `Taxonomy.reviewerAction()`
+and the facts; rendering the remediation text stays R2's work.
+
 ---
 
 ## 2. Observability of a mutation scenario (logging / explain)
 
 ### Current state
 
-`java.util.logging` (JUL) under `bradley.pit.*` loggers, plus a few `System.err` writes.
+SLF4J (`slf4j-api`; Lombok `@Slf4j` generates the field) under `bradley.pit.*` logger names,
+plus a few `System.err` writes. Level convention, matching PIT's own pattern: INFO for
+lifecycle, DEBUG/FINE for detailed flow, WARNING for recoverable issues. The critical
+flow-point inventory is in `logging.md`. The plugin ships the facade only — the host JVM
+supplies the binding (none found → SLF4J's documented NOP default),
+so a run that wants the console warnings puts a binding on PIT's classpath; `slf4j-jdk14` is
+test-scoped, bridging the facade to JUL so the warning-capturing tests keep working. Migrated
+from JUL 2026-12-15.
 
 - **Generation-time skip reasons** (why a mutant was *not* produced): `AbstractFrameMutator`
   `warnSkipped()` (stack shape not established); per-operator warnings in `RemoveCallBase`,
@@ -94,7 +130,23 @@ skipped, and nothing if it survived.
    written alongside the baseline, or both?
 3. Does `--explain`'s deferral still hold, or does this gap reopen it? (Its stated trigger — "the
    first annotation-driven policy feature" — has not shipped, so by the existing decision it stays
-   deferred; this write-up is the place to re-litigate that if wanted.)
+   deferred; this write-up is the place to re-litigate that if wanted.) Re-litigated 2026-12-15
+   and built — see the P3.2 note below.
+
+**Shipped in P3.2 (2026-12-15): the explain surface.** `--explain` ships as a report option on the
+`bradley` feature (contract `P3.2.md`), carrying the axis-4 ruling. Console logging is on by
+default, disableable via the `explainConsole` parameter or the `report.explain.console` key; the
+trace file is off unless a path is specified — the `explainPath` parameter or the
+`report.explain.path` key — with a separate disable key (`explainDisabled` parameter /
+`report.explain.disabled`) so a run can skip writing, leaving a previous trace file untouched,
+without removing the path. Resolution is params > config > default. The console block prints the
+effective policy — every explain switch and every P8.2 report key — with the origin of every rule
+(shipped default / config key / feature parameter); the trace file (JSONL) leads with the same
+policy record and then carries one provenance record per mutant: why it exists (operator,
+description, location, status, killing test) and which rule decided its handling — the stake,
+acknowledgement and domain rules with annotation origins, the acknowledgement naming its declaring
+element. Generation-time skip reasons stay on the run-log channel: a skipped mutant produces no
+result and carries no key, so the trace — keyed on results — does not recapture them.
 
 ---
 
@@ -224,6 +276,186 @@ are the remaining choices inside it):**
 - The `--configDir` hook: use it for the Bradley config file, define our own location, or
   propose a consumer upstream (the worklog's existing upstream-follow-up item).
 
+**Shipped in P8.2 (2026-12-15): the TOML config surface.** A run points the `bradley` feature at a
+TOML file with `configPath` (`--features +bradley(configPath[/path/to/bradley.toml])`); absent
+`configPath` and absent keys take the shipped defaults (a key-with-defaults model). The file
+controls the report switches and output selection, with keys identical to their feature-parameter
+spelling where one exists:
+
+| key | type | default | effect |
+|---|---|---|---|
+| `report.sections.totals` | bool | `true` | render `<section id="totals">` in `bradley-report.html` |
+| `report.sections.survivable` | bool | `true` | render `<section id="survivable">` in `bradley-report.html` |
+| `report.sections.history_bars` | bool | `true` | render the P8.3 history-bar cells |
+| `report.output.path` | string | the run's `reportDir` | directory for `baseline.jsonl`, `bradley.sarif`, `findings.jsonl`, `bradley-report.html` |
+| `report.output.sarif` | bool | `true` | write `bradley.sarif` |
+| `report.output.report_file` | string | `bradley-report.html` | HTML report file name (P8.5) |
+| `report.output.baseline_file` | string | `baseline.jsonl` | baseline file name (P8.5) |
+| `report.output.findings_file` | string | `findings.jsonl` | findings file name (P8.5) |
+| `report.output.sarif_file` | string | `bradley.sarif` | SARIF file name (P8.5) |
+
+Table headers (`[report.sections]`, `[report.output]`) and dotted keys are both accepted; `#`
+comments, booleans and quoted strings are supported. The parser refuses unknown keys/tables,
+duplicates, wrong types, negative integers and blank/unusable paths before any mutation work
+(`IllegalArgumentException` naming the key or line), and a missing `configPath` file fails loudly.
+Keys unnamed in the file merge with the defaults, so a one-key file changes only that key. The
+directory named by `report.output.path` is created if absent. The shipped default config in
+resources and the YAML spelling stay deferred — the 2026-12-15 ruling keeps both out of P3.3.
+
+**Shipped in P3.3 (2026-12-15): the state and gating settings.** The same TOML file extends to the
+four non-report `bradley` feature parameters, grouped by concern in human-readable tables and
+resolved params > config > default, the chain P3.2 established for the explain switches:
+
+| setting | feature parameter | config key | default when absent |
+|---|---|---|---|
+| delta log path | `historyPath` | `history.path` | no delta log |
+| coverage series path | `coveragePath` | `coverage.path` | no coverage series |
+| coverage retention | `coverageRetention` | `coverage.retention` | unbounded |
+| domain survivor threshold | `domainFailThreshold` | `domain.fail_threshold` | no domain gating |
+| exclusion globs | `excludeGlobs` | `exclusions.globs` | no exclusions |
+
+A feature parameter wins over the config key; the config key wins over the shipped default. The key
+set is closed: a key or table no shipped parameter backs is unknown and fails, naming it. The
+explain policy block (P3.2) is unchanged — these are state and gating settings, not mutation
+policy — and the keys stay nameable through the config surface's explicit-key tracking. An example
+file:
+
+```toml
+# bradley.toml — a run's configuration; --features +bradley(configPath[/path/to/bradley.toml])
+
+[report.sections]                    # the report's blocks (P8.2)
+totals = true
+survivable = true
+
+[report.output]
+sarif = true
+
+[history]                            # the delta log (P3.3; the historyPath parameter)
+path = "build/bradley/history.jsonl"
+
+[coverage]                           # the coverage series (P3.3; coveragePath/coverageRetention)
+path = "build/bradley/coverage.jsonl"
+retention = "30"
+
+[domain]                             # per-domain survivor gating (P3.3; domainFailThreshold)
+fail_threshold = "payments=2"
+
+[exclusions]                         # glob exclusions (P3.5; excludeGlobs)
+globs = "com.foo.Legacy*,com.foo.Bar#toString"
+```
+
+**Shipped in P3.5 (2026-12-15): glob exclusions.** A comma-separated list of PIT `Glob` patterns
+(the class-glob vocabulary PIT's `targetClasses`/`excludedClasses` use; `**.` package prefix,
+literal `$`, leading `~` for raw regex) excludes matching mutation targets at Bradley's collection
+seam: a pattern matches the mutant's dotted class name or its `ClassName#methodName` address. Every
+excluded mutant leaves every derived record — findings, results, baseline, delta, SARIF, totals,
+the domain threshold and the CRITICAL stake gate — and records the first configured pattern that
+matched (the reason), the address, the operator and the status. The report gains
+`<section id="exclusions" data-excluded="N">`: a `By pattern` list with every configured pattern's
+match count in configured order — including zero-match patterns marked `matched nothing` — then the
+excluded mutants grouped by pattern. The explain trace gains one `{"kind":"exclusion", …}` record
+per excluded mutant, after the mutant records, carrying the pattern and the channel origin
+(`parameter excludeGlobs` or `config exclusions.globs`). An invalid pattern fails at listener
+creation naming the pattern and position. PIT's `excludedClasses`/`excludedMethods` remain the
+engine-level selection flags (mutants never generated, bare method names, no per-mutant reason);
+Bradley's surface fills the gap those leave with the class-qualified method lane, the recorded
+reason and the visible counts. PIT's own totals stay unfiltered (the 2026-12-11 ruling).
+
+**Enumeration of what can be configured.** Every configurable thing on the `bradley` surface, its
+delivery channels, and its default. A feature parameter (the `--features +bradley(name[value])`
+channel) wins over a config key, which wins over the shipped default. This is the whole surface —
+a key or parameter beyond it is unknown:
+
+| concern | feature parameter | config key | default |
+|---|---|---|---|
+| config file location | `configPath` | — (names the file) | no config file |
+| report totals section | — | `report.sections.totals` | `true` |
+| report survivable section | — | `report.sections.survivable` | `true` |
+| report history bars | — | `report.sections.history_bars` | `true` |
+| report output directory | — | `report.output.path` | the run's `reportDir` |
+| report SARIF artifact | — | `report.output.sarif` | `true` |
+| report HTML filename | — | `report.output.report_file` | `bradley-report.html` |
+| baseline filename | — | `report.output.baseline_file` | `baseline.jsonl` |
+| findings filename | — | `report.output.findings_file` | `findings.jsonl` |
+| SARIF filename | — | `report.output.sarif_file` | `bradley.sarif` |
+| explain console logging | `explainConsole` | `report.explain.console` | `true` |
+| explain trace path | `explainPath` | `report.explain.path` | unset — trace off |
+| explain trace disable | `explainDisabled` | `report.explain.disabled` | `false` |
+| delta log path | `historyPath` | `history.path` | unset — no delta log |
+| coverage series path | `coveragePath` | `coverage.path` | unset — no coverage series |
+| coverage retention | `coverageRetention` | `coverage.retention` | unbounded |
+| domain survivor threshold | `domainFailThreshold` | `domain.fail_threshold` | unset — no domain gating |
+| exclusion globs | `excludeGlobs` | `exclusions.globs` | unset — no exclusions |
+
+**Shipped in P8.4 (2026-12-15): canned mutation sets.** PIT resolves `--mutators` names against one
+registry — every mutator service grouped by name, plus every `MutatorGroup` service's named groups
+(`DEFAULTS`, `STRONGER`, `ALL`, and Bradley's family aliases). Those names are registered in code,
+so a user could not define their own set without writing Java. P8.4 closes that gap with a user
+sets file, loaded into the same registry through the same `MutatorGroup` mechanism — selection
+stays PIT's own flag and PIT's own semantics (`-NAME` exclusion, `ALL`, dedup by globally unique
+id, an unknown name failing with PIT's unknown-mutator error), from every launcher:
+
+```toml
+# bradley-mutator-sets.toml — named by -Dbradley.mutatorSets=<path>
+[sets]
+FAST = "MATH,INVERT_NEGS"                 # PIT's own mutators
+VETTING = "bradley.SCREENING,DEFAULTS"    # a family alias and a PIT group compose
+```
+
+The file path is the `bradley.mutatorSets` **system property** — the only channel readable when
+PIT resolves mutators (engine creation precedes listener creation, so neither the `configPath`
+file nor a feature parameter exists yet). The sets file is deliberately not a `configPath` key:
+the closed key set above stays closed. Absent the property, nothing is registered and behaviour is
+exactly as before. A member is any name in the registry — a mutator id, a PIT group, a Bradley
+family alias, or another set (composition resolves at first use, so ServiceLoader ordering does
+not matter; cycles and unknown members fail loudly naming the set and the member). The grammar is
+the P8.2 TOML subset: a `[sets]` table or dotted `sets.` keys, quoted comma-separated values,
+strict validation naming the offending line. The annotation sweep (P7.2) validates against the
+expanded universe — a set name, group alias or `ALL` stands for the operators it resolves to — so
+`@Survivable(mutators = {...})` naming a set member passes under set selection.
+
+**Shipped in P8.5 (2026-12-15): env-specific run profiles.** A profile is one named run for an
+environment (developer, pre-merge, CI/CD, staging): a set of mutations — mutator ids, PIT groups,
+Bradley family aliases, P8.4 set names or other profiles — plus the P8.2/P3.3 report
+configuration (output directory, artifact filenames, section switches, explain/state/gating keys).
+Maven's POM profiles specialise the build model rather than PIT's runtime mutators and report
+keys; Gradle has no profile concept; neither supplies a PIT-runtime profile, so P8.5 builds on
+PIT's mutator registry and Bradley's config layers instead:
+
+```toml
+# bradley-profiles.toml — named by -Dbradley.profiles=<path>
+[profiles.dev]
+mutators = "FAST"                       # a P8.4 set (or mutator ids / groups / other profiles)
+report.sections.totals = false
+history.path = "build/bradley/dev-history.jsonl"
+
+[profiles.ci]
+mutators = "FAST,bradley.SCREENING"
+report.output.path = "build/bradley/ci"
+report.output.report_file = "ci-report.html"
+report.output.sarif_file = "ci.sarif"
+report.output.sarif = true
+
+[profiles.staging]
+mutators = "bradley.SCREENING"
+[profiles.staging.report.sections]
+survivable = false
+history_bars = false
+```
+
+A profile is selected through PIT's own `--mutators PROFILE` (e.g. `--mutators ci`): the profile
+name joins the mutator registry through the same `MutatorGroup` mechanism as the P8.4 sets, so
+PIT's exclusion, `ALL`, dedup and unknown-name error apply unchanged from CLI, Gradle and Maven.
+The profiles file path is the `bradley.profiles` **system property** — the only channel readable
+at engine creation, where `--mutators` resolves. At most one profile may be selected; two fail
+loudly naming both before any mutation work. Precedence is **params > profile > `configPath` >
+default**: the selected profile overlays only the config keys it names, unnamed keys fall through
+to the `configPath` file and the shipped default, and a feature parameter still wins over both.
+The grammar is the P8.2 TOML subset (`[profiles.<name>]`, optional `[profiles.<name>.<table>]`,
+dotted keys inside a profile, `mutators` required and non-blank); unknown keys/tables, duplicate
+keys, empty members, missing `mutators`, a missing/malformed file and a name colliding with a
+registered mutator/set all fail loudly before mutation work.
+
 ## 5. Tentative decomposition
 
 For the implementation plan, once §4 is settled. Each is small enough to contract separately; none
@@ -235,9 +467,15 @@ is ordered until D1–D5 are decided.
   *Done:* the wiring and identity (`partialFingerprints`, Amendment 1). *Open:* preserving the full
   status (not just `error`/`warning`).
 - **R2 — per-status remediation.** Extend the finding with a reviewer action (canned or derived per
-  D3) and surface it in whatever R1 emits.
-- **R3 — minimal `--explain`/provenance.** Per D4.
+  D3) and surface it in whatever R1 emits. *Substrate shipped:* P8.6 (2026-12-15) — contract
+  `P8.6.md` — the access-path facts, the applicability matrix and the derived taxonomy with its
+  reviewer action.
+- **R3 — minimal `--explain`/provenance.** Per D4. *Done:* shipped as P3.2 (2026-12-15), at full
+  scope per the 2026-12-15 ruling — contract `P3.2.md`.
 - **R4 — aggregate event series (P6.6).** As written in `PLAN.md`, or merged with R5 per D5.
+  *Done:* shipped as the P6.6 mutation series (contract `P6.6.md`, restored per D5): one aggregate
+  line per run (`metricsPath`/`metrics.retention`, config keys `metrics.path`/`metrics.retention`)
+  beside the coverage series; collection only, `:checkMetrics` proves it end-to-end.
 - **R5 — human-facing render.** A first report that surfaces the delta, the status taxonomy, and the
   metric set chosen in §3 — the actual "better than PIT's HTML" deliverable.
 

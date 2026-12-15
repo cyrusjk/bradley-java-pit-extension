@@ -11,20 +11,24 @@ Two check kinds:
   deliberate (reviewed) update of the register and the doc that cites it.
 - **manual** — audited by hand at the gate; the evidence column names where to look.
 
-Last audited: 2026-12-10.
+Last audited: 2026-12-15.
 
 | ID | Claim | Evidence | Check |
 |---|---|---|---|
 | C-01 | Eleven operator families, 35 operators shipped and regression-locked by the corpus | `docs/operators.md` (generated) | `:checkOperatorTable` + script |
 | C-02 | Identity, history, and incremental reuse — dependency-closure keys, coverage fingerprints, cross-JDK stability, statistical self-verification — are done | contracts `P3.x`–`P6.5`; `:checkReuse`, `:checkCrossJdk` | gate |
-| C-03 | 549 unit tests | `src/test/java` | script |
-| C-04 | 24 packages under `bradley.pit` | `src/main/java/bradley/pit` | script |
-| C-05 | SPDX header on every source file | every `src/**/*.java` | script |
+| C-03 | 785 unit tests | `src/test/java` | script |
+| C-04 | 27 packages under `bradley.pit` | `src/main/java/bradley/pit` | script |
+| C-05 | SPDX header on every source file under `src/` (corpus fixtures carry none — they are test inputs, not distributed source) | every `src/**/*.java` | script |
 | C-06 | A suite of PIT plugins (operators, scoping, storage, reporting); no engine written or forked | git history; `DESIGN.md` §1, §10 | manual |
 | C-07 | Clean-room derivation: public sources only, no vendor binaries or source inspected | `DESIGN.md` §1; git history | manual |
 | C-08 | One flat single-module build | `settings.gradle` | manual |
 | C-09 | Phase 6 complete | `PLAN.md` §5 | manual |
-| C-10 | Eight guards wired into `verify` | `build.gradle` `verify` task | manual |
+| C-10 | Every architectural and guard check registered on `verify` in `build.gradle` (22 tasks, plus `checkDogfood` on the pinned-PIT, JDK-25 leg only) | `build.gradle` `verify` task | manual |
+| C-11 | Defects4J Math evaluation: 106/106 bugs, 56,727 mutants, 28,983 killed (51.1%; 76.3% of covered), viability 99.80% | `docs/results-math.json`; `docs/G4-evaluation.md` | manual |
+| C-12 | G4 external evaluation viability 1.000 on jsoup.nodes, commons-lang3.math and jimfs | `docs/G4-evaluation.md` | manual |
+| C-13 | Equivalent-mutant rate ≈15% on jsoup.nodes and ≥54% on commons-lang3.math before the commutative skip list | `docs/G4-evaluation.md` | manual |
+| C-14 | The access-path model infers each mutated type's §5 typeRole, applies the applicability matrix with a recorded reason for every suppression/relocation, and derives the SURVIVED / UNFALSIFIABLE / INEFFECTIVE / DEAD taxonomy downstream | `docs/contracts/P8.6.md`; `:checkAccessPath` | script |
 
 ## Machine-checked values
 
@@ -34,6 +38,6 @@ the docs that cite the number — when a claim legitimately changes.
 ```yaml
 operators: 35
 families: 11
-tests: 603
-packages: 24
+tests: 785
+packages: 27
 ```
