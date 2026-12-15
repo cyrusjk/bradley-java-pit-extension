@@ -1,0 +1,5652 @@
+{
+  "project": "Math",
+  "bugs": [
+    {
+      "bug_id": 1,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.fraction"
+      ],
+      "total": 329,
+      "killed": 274,
+      "survived": 26,
+      "no_coverage": 29,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.8328267477203647,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 274,
+        "SURVIVED": 26,
+        "NO_COVERAGE": 29
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 28
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 28
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 79,
+          "SURVIVED": 5,
+          "NO_COVERAGE": 8
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 48,
+          "NO_COVERAGE": 2,
+          "SURVIVED": 19
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 71,
+          "NO_COVERAGE": 15
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 19,
+          "SURVIVED": 2,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 3,
+          "KILLED": 1
+        }
+      },
+      "elapsed_s": 25.2
+    },
+    {
+      "bug_id": 2,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.distribution"
+      ],
+      "total": 579,
+      "killed": 419,
+      "survived": 112,
+      "no_coverage": 40,
+      "timed_out": 5,
+      "non_viable": 3,
+      "kill_rate": 0.7236614853195165,
+      "viability": 0.9948186528497409,
+      "statuses": {
+        "KILLED": 419,
+        "SURVIVED": 112,
+        "TIMED_OUT": 5,
+        "NO_COVERAGE": 40,
+        "NON_VIABLE": 3
+      },
+      "by_mutator": {
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 11,
+          "SURVIVED": 24,
+          "TIMED_OUT": 2,
+          "NO_COVERAGE": 9
+        },
+        "bradley.FIELD_WRITES": {
+          "SURVIVED": 33,
+          "KILLED": 85,
+          "NO_COVERAGE": 3,
+          "TIMED_OUT": 1
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "SURVIVED": 33,
+          "KILLED": 85,
+          "NO_COVERAGE": 5,
+          "TIMED_OUT": 1
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 214,
+          "NO_COVERAGE": 17,
+          "SURVIVED": 17,
+          "TIMED_OUT": 1
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 14,
+          "NO_COVERAGE": 2
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 10,
+          "SURVIVED": 5,
+          "NO_COVERAGE": 4
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 3
+        }
+      },
+      "elapsed_s": 68.2
+    },
+    {
+      "bug_id": 3,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.util"
+      ],
+      "total": 830,
+      "killed": 549,
+      "survived": 156,
+      "no_coverage": 115,
+      "timed_out": 8,
+      "non_viable": 2,
+      "kill_rate": 0.6614457831325301,
+      "viability": 0.9975903614457832,
+      "statuses": {
+        "SURVIVED": 156,
+        "KILLED": 549,
+        "NO_COVERAGE": 115,
+        "TIMED_OUT": 8,
+        "NON_VIABLE": 2
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "SURVIVED": 63,
+          "KILLED": 104,
+          "NO_COVERAGE": 9,
+          "TIMED_OUT": 3
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "SURVIVED": 60,
+          "KILLED": 91,
+          "NO_COVERAGE": 9,
+          "TIMED_OUT": 2
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 64,
+          "SURVIVED": 24,
+          "NO_COVERAGE": 36
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 13,
+          "TIMED_OUT": 1,
+          "NO_COVERAGE": 20
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 111,
+          "NO_COVERAGE": 13
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 166,
+          "SURVIVED": 9,
+          "NO_COVERAGE": 25,
+          "TIMED_OUT": 2
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 3,
+          "NON_VIABLE": 2
+        }
+      },
+      "elapsed_s": 48.5
+    },
+    {
+      "bug_id": 4,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.geometry.euclidean.threed",
+        "org.apache.commons.math3.geometry.euclidean.twod"
+      ],
+      "total": 1020,
+      "killed": 781,
+      "survived": 83,
+      "no_coverage": 152,
+      "timed_out": 1,
+      "non_viable": 3,
+      "kill_rate": 0.765686274509804,
+      "viability": 0.9970588235294118,
+      "statuses": {
+        "KILLED": 781,
+        "SURVIVED": 83,
+        "NO_COVERAGE": 152,
+        "TIMED_OUT": 1,
+        "NON_VIABLE": 3
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 203,
+          "SURVIVED": 18,
+          "NO_COVERAGE": 48
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 202,
+          "SURVIVED": 18,
+          "NO_COVERAGE": 46
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 26,
+          "KILLED": 74,
+          "NO_COVERAGE": 12
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 199,
+          "NO_COVERAGE": 27,
+          "SURVIVED": 3
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 52,
+          "SURVIVED": 16,
+          "NO_COVERAGE": 4,
+          "TIMED_OUT": 1
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 46,
+          "SURVIVED": 2,
+          "NO_COVERAGE": 13
+        },
+        "bradley.SCREENING_EMPTY": {
+          "KILLED": 5,
+          "NO_COVERAGE": 2,
+          "NON_VIABLE": 3
+        }
+      },
+      "elapsed_s": 100.7
+    },
+    {
+      "bug_id": 5,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.complex"
+      ],
+      "total": 239,
+      "killed": 201,
+      "survived": 15,
+      "no_coverage": 22,
+      "timed_out": 0,
+      "non_viable": 1,
+      "kill_rate": 0.8410041841004184,
+      "viability": 0.99581589958159,
+      "statuses": {
+        "KILLED": 201,
+        "NO_COVERAGE": 22,
+        "NON_VIABLE": 1,
+        "SURVIVED": 15
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 25,
+          "NO_COVERAGE": 3,
+          "SURVIVED": 6
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 23,
+          "NO_COVERAGE": 3,
+          "SURVIVED": 5
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 16,
+          "NO_COVERAGE": 1
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 76,
+          "NO_COVERAGE": 6
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 56,
+          "NO_COVERAGE": 6
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 1,
+          "NO_COVERAGE": 1,
+          "KILLED": 4
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 4,
+          "KILLED": 1,
+          "NO_COVERAGE": 2
+        }
+      },
+      "elapsed_s": 11.3
+    },
+    {
+      "bug_id": 6,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.optim",
+        "org.apache.commons.math3.optim.nonlinear.scalar.gradient",
+        "org.apache.commons.math3.optim.nonlinear.scalar.noderiv",
+        "org.apache.commons.math3.optim.nonlinear.vector.jacobian"
+      ],
+      "total": 1194,
+      "killed": 891,
+      "survived": 186,
+      "no_coverage": 98,
+      "timed_out": 6,
+      "non_viable": 13,
+      "kill_rate": 0.7462311557788944,
+      "viability": 0.9891122278056952,
+      "statuses": {
+        "SURVIVED": 186,
+        "KILLED": 891,
+        "NO_COVERAGE": 98,
+        "TIMED_OUT": 6,
+        "NON_VIABLE": 13
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "SURVIVED": 67,
+          "KILLED": 247,
+          "NO_COVERAGE": 19,
+          "TIMED_OUT": 1,
+          "NON_VIABLE": 4
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "SURVIVED": 68,
+          "KILLED": 238,
+          "NO_COVERAGE": 19,
+          "TIMED_OUT": 4,
+          "NON_VIABLE": 4
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 22,
+          "KILLED": 166,
+          "NO_COVERAGE": 24
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 107,
+          "NO_COVERAGE": 4,
+          "NON_VIABLE": 2
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 61,
+          "NO_COVERAGE": 15,
+          "SURVIVED": 23
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 6,
+          "NON_VIABLE": 3
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 72,
+          "NO_COVERAGE": 11,
+          "SURVIVED": 6,
+          "TIMED_OUT": 1
+        }
+      },
+      "elapsed_s": 950.4
+    },
+    {
+      "bug_id": 7,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.ode"
+      ],
+      "total": 1160,
+      "killed": 771,
+      "survived": 255,
+      "no_coverage": 75,
+      "timed_out": 57,
+      "non_viable": 2,
+      "kill_rate": 0.6646551724137931,
+      "viability": 0.9982758620689656,
+      "statuses": {
+        "KILLED": 771,
+        "SURVIVED": 255,
+        "NO_COVERAGE": 75,
+        "TIMED_OUT": 57,
+        "NON_VIABLE": 2
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 321,
+          "SURVIVED": 108,
+          "NO_COVERAGE": 20,
+          "TIMED_OUT": 22
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 311,
+          "SURVIVED": 101,
+          "NO_COVERAGE": 20,
+          "TIMED_OUT": 22
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 27,
+          "NO_COVERAGE": 9
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 34,
+          "TIMED_OUT": 7,
+          "NO_COVERAGE": 10,
+          "SURVIVED": 4
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 74,
+          "NO_COVERAGE": 12,
+          "SURVIVED": 41,
+          "TIMED_OUT": 6
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "SURVIVED": 1,
+          "KILLED": 2
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 2,
+          "KILLED": 2,
+          "NO_COVERAGE": 4
+        }
+      },
+      "elapsed_s": 470.8
+    },
+    {
+      "bug_id": 8,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.distribution"
+      ],
+      "total": 495,
+      "killed": 345,
+      "survived": 102,
+      "no_coverage": 31,
+      "timed_out": 5,
+      "non_viable": 12,
+      "kill_rate": 0.696969696969697,
+      "viability": 0.9757575757575757,
+      "statuses": {
+        "KILLED": 345,
+        "SURVIVED": 102,
+        "TIMED_OUT": 5,
+        "NO_COVERAGE": 31,
+        "NON_VIABLE": 12
+      },
+      "by_mutator": {
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 8,
+          "SURVIVED": 18,
+          "TIMED_OUT": 2,
+          "NO_COVERAGE": 7,
+          "NON_VIABLE": 1
+        },
+        "bradley.FIELD_WRITES": {
+          "SURVIVED": 31,
+          "KILLED": 68,
+          "NO_COVERAGE": 3,
+          "TIMED_OUT": 1,
+          "NON_VIABLE": 3
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "SURVIVED": 31,
+          "KILLED": 68,
+          "NO_COVERAGE": 5,
+          "TIMED_OUT": 1,
+          "NON_VIABLE": 3
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 187,
+          "NO_COVERAGE": 12,
+          "SURVIVED": 17,
+          "TIMED_OUT": 1,
+          "NON_VIABLE": 1
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 9,
+          "NO_COVERAGE": 1,
+          "NON_VIABLE": 2
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 5,
+          "SURVIVED": 5,
+          "NO_COVERAGE": 3
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 2
+        }
+      },
+      "elapsed_s": 31.0
+    },
+    {
+      "bug_id": 9,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.geometry.euclidean.threed"
+      ],
+      "total": 752,
+      "killed": 644,
+      "survived": 59,
+      "no_coverage": 48,
+      "timed_out": 0,
+      "non_viable": 1,
+      "kill_rate": 0.8563829787234043,
+      "viability": 0.9986702127659575,
+      "statuses": {
+        "KILLED": 644,
+        "SURVIVED": 59,
+        "NO_COVERAGE": 48,
+        "NON_VIABLE": 1
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 162,
+          "SURVIVED": 12,
+          "NO_COVERAGE": 16
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 162,
+          "SURVIVED": 12,
+          "NO_COVERAGE": 16
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 25,
+          "KILLED": 66,
+          "NO_COVERAGE": 5
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 168,
+          "NO_COVERAGE": 8
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 45,
+          "SURVIVED": 9,
+          "NO_COVERAGE": 3
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 36,
+          "SURVIVED": 1
+        },
+        "bradley.SCREENING_EMPTY": {
+          "KILLED": 5,
+          "NON_VIABLE": 1
+        }
+      },
+      "elapsed_s": 45.2
+    },
+    {
+      "bug_id": 10,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.analysis.differentiation"
+      ],
+      "total": 196,
+      "killed": 186,
+      "survived": 8,
+      "no_coverage": 2,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.9489795918367347,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 186,
+        "SURVIVED": 8,
+        "NO_COVERAGE": 2
+      },
+      "by_mutator": {
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 26,
+          "SURVIVED": 6
+        },
+        "bradley.FIELD_WRITES": {
+          "KILLED": 28
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 28
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 16,
+          "NO_COVERAGE": 2
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 73
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 15,
+          "SURVIVED": 2
+        }
+      },
+      "elapsed_s": 13.7
+    },
+    {
+      "bug_id": 11,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.distribution"
+      ],
+      "total": 460,
+      "killed": 323,
+      "survived": 100,
+      "no_coverage": 31,
+      "timed_out": 5,
+      "non_viable": 1,
+      "kill_rate": 0.7021739130434783,
+      "viability": 0.9978260869565218,
+      "statuses": {
+        "KILLED": 323,
+        "SURVIVED": 100,
+        "TIMED_OUT": 5,
+        "NO_COVERAGE": 31,
+        "NON_VIABLE": 1
+      },
+      "by_mutator": {
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 5,
+          "SURVIVED": 16,
+          "TIMED_OUT": 2,
+          "NO_COVERAGE": 7
+        },
+        "bradley.FIELD_WRITES": {
+          "SURVIVED": 31,
+          "KILLED": 66,
+          "NO_COVERAGE": 3,
+          "TIMED_OUT": 1
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "SURVIVED": 31,
+          "KILLED": 66,
+          "NO_COVERAGE": 5,
+          "TIMED_OUT": 1
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 172,
+          "NO_COVERAGE": 12,
+          "SURVIVED": 17,
+          "TIMED_OUT": 1
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 9,
+          "NO_COVERAGE": 1
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 5,
+          "SURVIVED": 5,
+          "NO_COVERAGE": 3
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 1
+        }
+      },
+      "elapsed_s": 30.7
+    },
+    {
+      "bug_id": 12,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.random"
+      ],
+      "total": 471,
+      "killed": 308,
+      "survived": 92,
+      "no_coverage": 61,
+      "timed_out": 9,
+      "non_viable": 1,
+      "kill_rate": 0.6539278131634819,
+      "viability": 0.9978768577494692,
+      "statuses": {
+        "SURVIVED": 92,
+        "KILLED": 308,
+        "NO_COVERAGE": 61,
+        "TIMED_OUT": 9,
+        "NON_VIABLE": 1
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "SURVIVED": 32,
+          "KILLED": 100,
+          "NO_COVERAGE": 22,
+          "TIMED_OUT": 4
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "SURVIVED": 31,
+          "KILLED": 83,
+          "NO_COVERAGE": 23,
+          "TIMED_OUT": 4
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 20,
+          "NO_COVERAGE": 2
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 82,
+          "SURVIVED": 14,
+          "TIMED_OUT": 1,
+          "NO_COVERAGE": 5
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 12,
+          "SURVIVED": 14,
+          "NO_COVERAGE": 9
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 1,
+          "KILLED": 4
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 7,
+          "SURVIVED": 1
+        }
+      },
+      "elapsed_s": 272.8
+    },
+    {
+      "bug_id": 13,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.optimization.general"
+      ],
+      "total": 163,
+      "killed": 96,
+      "survived": 30,
+      "no_coverage": 35,
+      "timed_out": 2,
+      "non_viable": 0,
+      "kill_rate": 0.588957055214724,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 96,
+        "SURVIVED": 30,
+        "NO_COVERAGE": 35,
+        "TIMED_OUT": 2
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 33,
+          "SURVIVED": 12,
+          "NO_COVERAGE": 13,
+          "TIMED_OUT": 1
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 31,
+          "SURVIVED": 11,
+          "NO_COVERAGE": 13,
+          "TIMED_OUT": 1
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 7,
+          "SURVIVED": 5,
+          "NO_COVERAGE": 2
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 16,
+          "NO_COVERAGE": 6
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 4,
+          "SURVIVED": 1,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 5,
+          "SURVIVED": 1
+        }
+      },
+      "elapsed_s": 23.3
+    },
+    {
+      "bug_id": 14,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.optim.nonlinear.vector",
+        "org.apache.commons.math3.optim.nonlinear.vector.jacobian"
+      ],
+      "total": 140,
+      "killed": 102,
+      "survived": 23,
+      "no_coverage": 15,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.7285714285714285,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 102,
+        "SURVIVED": 23,
+        "NO_COVERAGE": 15
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 35,
+          "SURVIVED": 6,
+          "NO_COVERAGE": 6
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 33,
+          "SURVIVED": 6,
+          "NO_COVERAGE": 6
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 5,
+          "SURVIVED": 5,
+          "NO_COVERAGE": 2
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 21
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 4,
+          "SURVIVED": 4,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 4,
+          "SURVIVED": 2
+        }
+      },
+      "elapsed_s": 19.2
+    },
+    {
+      "bug_id": 15,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.util"
+      ],
+      "total": 765,
+      "killed": 488,
+      "survived": 149,
+      "no_coverage": 118,
+      "timed_out": 8,
+      "non_viable": 2,
+      "kill_rate": 0.6379084967320261,
+      "viability": 0.9973856209150327,
+      "statuses": {
+        "SURVIVED": 149,
+        "KILLED": 488,
+        "NO_COVERAGE": 118,
+        "TIMED_OUT": 8,
+        "NON_VIABLE": 2
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "SURVIVED": 63,
+          "KILLED": 105,
+          "NO_COVERAGE": 9,
+          "TIMED_OUT": 3
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "SURVIVED": 60,
+          "KILLED": 92,
+          "NO_COVERAGE": 9,
+          "TIMED_OUT": 2
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 64,
+          "SURVIVED": 17,
+          "NO_COVERAGE": 34
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 13,
+          "TIMED_OUT": 1,
+          "NO_COVERAGE": 20
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 52,
+          "NO_COVERAGE": 17
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 162,
+          "SURVIVED": 9,
+          "NO_COVERAGE": 26,
+          "TIMED_OUT": 2
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 3,
+          "NON_VIABLE": 2
+        }
+      },
+      "elapsed_s": 47.8
+    },
+    {
+      "bug_id": 16,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.util"
+      ],
+      "total": 765,
+      "killed": 487,
+      "survived": 149,
+      "no_coverage": 118,
+      "timed_out": 9,
+      "non_viable": 2,
+      "kill_rate": 0.6366013071895424,
+      "viability": 0.9973856209150327,
+      "statuses": {
+        "SURVIVED": 149,
+        "KILLED": 487,
+        "NO_COVERAGE": 118,
+        "TIMED_OUT": 9,
+        "NON_VIABLE": 2
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "SURVIVED": 63,
+          "KILLED": 105,
+          "NO_COVERAGE": 9,
+          "TIMED_OUT": 3
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "SURVIVED": 60,
+          "KILLED": 91,
+          "NO_COVERAGE": 9,
+          "TIMED_OUT": 3
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 64,
+          "SURVIVED": 17,
+          "NO_COVERAGE": 34
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 13,
+          "TIMED_OUT": 1,
+          "NO_COVERAGE": 20
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 52,
+          "NO_COVERAGE": 17
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 162,
+          "SURVIVED": 9,
+          "NO_COVERAGE": 26,
+          "TIMED_OUT": 2
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 3,
+          "NON_VIABLE": 2
+        }
+      },
+      "elapsed_s": 51.2
+    },
+    {
+      "bug_id": 17,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.dfp"
+      ],
+      "total": 1046,
+      "killed": 565,
+      "survived": 290,
+      "no_coverage": 190,
+      "timed_out": 1,
+      "non_viable": 0,
+      "kill_rate": 0.5401529636711281,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 565,
+        "SURVIVED": 290,
+        "NO_COVERAGE": 190,
+        "TIMED_OUT": 1
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 85,
+          "SURVIVED": 58,
+          "NO_COVERAGE": 26
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 78,
+          "SURVIVED": 58,
+          "NO_COVERAGE": 26
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 277,
+          "NO_COVERAGE": 85,
+          "SURVIVED": 140,
+          "TIMED_OUT": 1
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 38,
+          "NO_COVERAGE": 21,
+          "SURVIVED": 31
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 69,
+          "NO_COVERAGE": 29,
+          "SURVIVED": 3
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 15,
+          "NO_COVERAGE": 3
+        },
+        "bradley.SCREENING_EMPTY": {
+          "KILLED": 3
+        }
+      },
+      "elapsed_s": 415.9
+    },
+    {
+      "bug_id": 18,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.optimization.direct"
+      ],
+      "total": 684,
+      "killed": 468,
+      "survived": 124,
+      "no_coverage": 92,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.6842105263157895,
+      "viability": 1.0,
+      "statuses": {
+        "SURVIVED": 124,
+        "KILLED": 468,
+        "NO_COVERAGE": 92
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "SURVIVED": 45,
+          "KILLED": 116,
+          "NO_COVERAGE": 16
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "SURVIVED": 44,
+          "KILLED": 113,
+          "NO_COVERAGE": 16
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 15,
+          "KILLED": 133,
+          "NO_COVERAGE": 21
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 45,
+          "NO_COVERAGE": 9
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 37,
+          "NO_COVERAGE": 22,
+          "SURVIVED": 17
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 5
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 24,
+          "SURVIVED": 3,
+          "NO_COVERAGE": 3
+        }
+      },
+      "elapsed_s": 446.3
+    },
+    {
+      "bug_id": 19,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.optimization.direct"
+      ],
+      "total": 684,
+      "killed": 472,
+      "survived": 119,
+      "no_coverage": 93,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.6900584795321637,
+      "viability": 1.0,
+      "statuses": {
+        "SURVIVED": 119,
+        "KILLED": 472,
+        "NO_COVERAGE": 93
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "SURVIVED": 43,
+          "KILLED": 118,
+          "NO_COVERAGE": 16
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "SURVIVED": 42,
+          "KILLED": 115,
+          "NO_COVERAGE": 16
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 15,
+          "KILLED": 133,
+          "NO_COVERAGE": 21
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 44,
+          "NO_COVERAGE": 10
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 38,
+          "NO_COVERAGE": 22,
+          "SURVIVED": 16
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 5
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 24,
+          "SURVIVED": 3,
+          "NO_COVERAGE": 3
+        }
+      },
+      "elapsed_s": 456.0
+    },
+    {
+      "bug_id": 20,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.optimization.direct"
+      ],
+      "total": 684,
+      "killed": 471,
+      "survived": 120,
+      "no_coverage": 93,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.6885964912280702,
+      "viability": 1.0,
+      "statuses": {
+        "SURVIVED": 120,
+        "KILLED": 471,
+        "NO_COVERAGE": 93
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "SURVIVED": 43,
+          "KILLED": 118,
+          "NO_COVERAGE": 16
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "SURVIVED": 42,
+          "KILLED": 115,
+          "NO_COVERAGE": 16
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 15,
+          "KILLED": 133,
+          "NO_COVERAGE": 21
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 44,
+          "NO_COVERAGE": 10
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 37,
+          "NO_COVERAGE": 22,
+          "SURVIVED": 17
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 5
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 24,
+          "SURVIVED": 3,
+          "NO_COVERAGE": 3
+        }
+      },
+      "elapsed_s": 457.3
+    },
+    {
+      "bug_id": 21,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.linear"
+      ],
+      "total": 2241,
+      "killed": 1535,
+      "survived": 479,
+      "no_coverage": 226,
+      "timed_out": 1,
+      "non_viable": 0,
+      "kill_rate": 0.6849620705042392,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 1535,
+        "SURVIVED": 479,
+        "NO_COVERAGE": 226,
+        "TIMED_OUT": 1
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 316,
+          "NO_COVERAGE": 33,
+          "SURVIVED": 80,
+          "TIMED_OUT": 1
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 296,
+          "NO_COVERAGE": 33,
+          "SURVIVED": 77
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 285,
+          "KILLED": 278,
+          "NO_COVERAGE": 84
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 400,
+          "NO_COVERAGE": 40,
+          "SURVIVED": 6
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 110,
+          "SURVIVED": 22,
+          "NO_COVERAGE": 7
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 131,
+          "NO_COVERAGE": 19,
+          "SURVIVED": 9
+        },
+        "bradley.SCREENING_EMPTY": {
+          "KILLED": 4,
+          "NO_COVERAGE": 10
+        }
+      },
+      "elapsed_s": 321.5
+    },
+    {
+      "bug_id": 22,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.distribution"
+      ],
+      "total": 454,
+      "killed": 315,
+      "survived": 100,
+      "no_coverage": 34,
+      "timed_out": 5,
+      "non_viable": 0,
+      "kill_rate": 0.6938325991189427,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 315,
+        "SURVIVED": 100,
+        "TIMED_OUT": 5,
+        "NO_COVERAGE": 34
+      },
+      "by_mutator": {
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 4,
+          "SURVIVED": 16,
+          "TIMED_OUT": 2,
+          "NO_COVERAGE": 6
+        },
+        "bradley.FIELD_WRITES": {
+          "SURVIVED": 31,
+          "KILLED": 64,
+          "NO_COVERAGE": 3,
+          "TIMED_OUT": 1
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "SURVIVED": 31,
+          "KILLED": 64,
+          "NO_COVERAGE": 5,
+          "TIMED_OUT": 1
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 170,
+          "NO_COVERAGE": 16,
+          "SURVIVED": 17,
+          "TIMED_OUT": 1
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 8,
+          "NO_COVERAGE": 1
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 5,
+          "SURVIVED": 5,
+          "NO_COVERAGE": 3
+        }
+      },
+      "elapsed_s": 41.3
+    },
+    {
+      "bug_id": 23,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.optimization.univariate"
+      ],
+      "total": 92,
+      "killed": 65,
+      "survived": 20,
+      "no_coverage": 7,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.7065217391304348,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 65,
+        "SURVIVED": 20,
+        "NO_COVERAGE": 7
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 22,
+          "SURVIVED": 9
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 21,
+          "SURVIVED": 9
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 14,
+          "NO_COVERAGE": 6
+        },
+        "bradley.SCREENING_NULL": {
+          "SURVIVED": 1,
+          "KILLED": 8,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 1
+        }
+      },
+      "elapsed_s": 18.0
+    },
+    {
+      "bug_id": 24,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.optimization.univariate"
+      ],
+      "total": 92,
+      "killed": 65,
+      "survived": 20,
+      "no_coverage": 7,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.7065217391304348,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 65,
+        "SURVIVED": 20,
+        "NO_COVERAGE": 7
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 22,
+          "SURVIVED": 9
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 21,
+          "SURVIVED": 9
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 14,
+          "NO_COVERAGE": 6
+        },
+        "bradley.SCREENING_NULL": {
+          "SURVIVED": 1,
+          "KILLED": 8,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 1
+        }
+      },
+      "elapsed_s": 19.1
+    },
+    {
+      "bug_id": 25,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.optimization.fitting"
+      ],
+      "total": 68,
+      "killed": 50,
+      "survived": 14,
+      "no_coverage": 4,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.7352941176470589,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 50,
+        "SURVIVED": 14,
+        "NO_COVERAGE": 4
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 13,
+          "SURVIVED": 6,
+          "NO_COVERAGE": 1
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 13,
+          "SURVIVED": 6,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 17,
+          "NO_COVERAGE": 2
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 6,
+          "SURVIVED": 1
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 1,
+          "KILLED": 1
+        }
+      },
+      "elapsed_s": 22.1
+    },
+    {
+      "bug_id": 26,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.fraction"
+      ],
+      "total": 329,
+      "killed": 274,
+      "survived": 26,
+      "no_coverage": 29,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.8328267477203647,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 274,
+        "SURVIVED": 26,
+        "NO_COVERAGE": 29
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 28
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 28
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 79,
+          "SURVIVED": 5,
+          "NO_COVERAGE": 8
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 48,
+          "NO_COVERAGE": 2,
+          "SURVIVED": 19
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 71,
+          "NO_COVERAGE": 15
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 19,
+          "SURVIVED": 2,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 3,
+          "KILLED": 1
+        }
+      },
+      "elapsed_s": 29.1
+    },
+    {
+      "bug_id": 27,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.fraction"
+      ],
+      "total": 329,
+      "killed": 274,
+      "survived": 26,
+      "no_coverage": 29,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.8328267477203647,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 274,
+        "SURVIVED": 26,
+        "NO_COVERAGE": 29
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 28
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 28
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 79,
+          "SURVIVED": 5,
+          "NO_COVERAGE": 8
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 48,
+          "NO_COVERAGE": 2,
+          "SURVIVED": 19
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 71,
+          "NO_COVERAGE": 15
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 19,
+          "SURVIVED": 2,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 3,
+          "KILLED": 1
+        }
+      },
+      "elapsed_s": 30.2
+    },
+    {
+      "bug_id": 28,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.optimization.linear"
+      ],
+      "total": 135,
+      "killed": 99,
+      "survived": 14,
+      "no_coverage": 19,
+      "timed_out": 1,
+      "non_viable": 2,
+      "kill_rate": 0.7333333333333333,
+      "viability": 0.9851851851851852,
+      "statuses": {
+        "KILLED": 99,
+        "SURVIVED": 14,
+        "NO_COVERAGE": 19,
+        "NON_VIABLE": 2,
+        "TIMED_OUT": 1
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 21,
+          "SURVIVED": 4,
+          "NO_COVERAGE": 6,
+          "TIMED_OUT": 1
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 19,
+          "SURVIVED": 4,
+          "NO_COVERAGE": 6
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 21
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 8,
+          "SURVIVED": 4,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 12
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 18,
+          "NO_COVERAGE": 5,
+          "SURVIVED": 2
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 2,
+          "NO_COVERAGE": 1
+        }
+      },
+      "elapsed_s": 29.2
+    },
+    {
+      "bug_id": 29,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.linear"
+      ],
+      "total": 2213,
+      "killed": 1523,
+      "survived": 472,
+      "no_coverage": 218,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.6882060551287844,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 1523,
+        "SURVIVED": 472,
+        "NO_COVERAGE": 218
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 310,
+          "NO_COVERAGE": 35,
+          "SURVIVED": 81
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 290,
+          "NO_COVERAGE": 35,
+          "SURVIVED": 77
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 285,
+          "KILLED": 277,
+          "NO_COVERAGE": 80
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 399,
+          "NO_COVERAGE": 40,
+          "SURVIVED": 3
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 110,
+          "SURVIVED": 16,
+          "NO_COVERAGE": 9
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 133,
+          "NO_COVERAGE": 16,
+          "SURVIVED": 10
+        },
+        "bradley.SCREENING_EMPTY": {
+          "KILLED": 4,
+          "NO_COVERAGE": 3
+        }
+      },
+      "elapsed_s": 311.0
+    },
+    {
+      "bug_id": 30,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.stat.inference"
+      ],
+      "total": 122,
+      "killed": 74,
+      "survived": 31,
+      "no_coverage": 17,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.6065573770491803,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 74,
+        "NO_COVERAGE": 17,
+        "SURVIVED": 31
+      },
+      "by_mutator": {
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 53,
+          "NO_COVERAGE": 5
+        },
+        "bradley.SWAP_PARAMS": {
+          "NO_COVERAGE": 8,
+          "KILLED": 7,
+          "SURVIVED": 31
+        },
+        "bradley.FIELD_WRITES": {
+          "KILLED": 5,
+          "NO_COVERAGE": 2
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 5,
+          "NO_COVERAGE": 2
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 4
+        }
+      },
+      "elapsed_s": 19.8
+    },
+    {
+      "bug_id": 31,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.util"
+      ],
+      "total": 819,
+      "killed": 497,
+      "survived": 199,
+      "no_coverage": 113,
+      "timed_out": 8,
+      "non_viable": 2,
+      "kill_rate": 0.6068376068376068,
+      "viability": 0.9975579975579976,
+      "statuses": {
+        "KILLED": 497,
+        "SURVIVED": 199,
+        "NO_COVERAGE": 113,
+        "TIMED_OUT": 8,
+        "NON_VIABLE": 2
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 116,
+          "SURVIVED": 90,
+          "NO_COVERAGE": 7,
+          "TIMED_OUT": 3
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 103,
+          "SURVIVED": 87,
+          "NO_COVERAGE": 7,
+          "TIMED_OUT": 2
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 62,
+          "SURVIVED": 14,
+          "NO_COVERAGE": 34
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 154,
+          "NO_COVERAGE": 25,
+          "SURVIVED": 8,
+          "TIMED_OUT": 2
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 49,
+          "NO_COVERAGE": 17
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 13,
+          "TIMED_OUT": 1,
+          "NO_COVERAGE": 20
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 3,
+          "NON_VIABLE": 2
+        }
+      },
+      "elapsed_s": 60.7
+    },
+    {
+      "bug_id": 32,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.geometry.euclidean.twod"
+      ],
+      "total": 223,
+      "killed": 86,
+      "survived": 26,
+      "no_coverage": 108,
+      "timed_out": 1,
+      "non_viable": 2,
+      "kill_rate": 0.38565022421524664,
+      "viability": 0.9910313901345291,
+      "statuses": {
+        "KILLED": 86,
+        "SURVIVED": 26,
+        "NO_COVERAGE": 108,
+        "NON_VIABLE": 2,
+        "TIMED_OUT": 1
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 25,
+          "SURVIVED": 9,
+          "NO_COVERAGE": 32
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 24,
+          "SURVIVED": 9,
+          "NO_COVERAGE": 30
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 7,
+          "NO_COVERAGE": 7,
+          "SURVIVED": 1
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 20,
+          "SURVIVED": 1,
+          "NO_COVERAGE": 22
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 7,
+          "NO_COVERAGE": 14,
+          "SURVIVED": 1
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "NO_COVERAGE": 1,
+          "KILLED": 3,
+          "SURVIVED": 5,
+          "TIMED_OUT": 1
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 2,
+          "NON_VIABLE": 2
+        }
+      },
+      "elapsed_s": 25.8
+    },
+    {
+      "bug_id": 33,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.optimization.linear"
+      ],
+      "total": 135,
+      "killed": 100,
+      "survived": 12,
+      "no_coverage": 21,
+      "timed_out": 0,
+      "non_viable": 2,
+      "kill_rate": 0.7407407407407407,
+      "viability": 0.9851851851851852,
+      "statuses": {
+        "KILLED": 100,
+        "SURVIVED": 12,
+        "NO_COVERAGE": 21,
+        "NON_VIABLE": 2
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 22,
+          "SURVIVED": 4,
+          "NO_COVERAGE": 6
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 20,
+          "SURVIVED": 3,
+          "NO_COVERAGE": 6
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 19
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 10,
+          "SURVIVED": 4,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 12
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 17,
+          "NO_COVERAGE": 7,
+          "SURVIVED": 1
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 2,
+          "NO_COVERAGE": 1
+        }
+      },
+      "elapsed_s": 23.2
+    },
+    {
+      "bug_id": 34,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.genetics"
+      ],
+      "total": 124,
+      "killed": 68,
+      "survived": 31,
+      "no_coverage": 13,
+      "timed_out": 1,
+      "non_viable": 11,
+      "kill_rate": 0.5483870967741935,
+      "viability": 0.9112903225806451,
+      "statuses": {
+        "SURVIVED": 31,
+        "KILLED": 68,
+        "NO_COVERAGE": 13,
+        "NON_VIABLE": 11,
+        "TIMED_OUT": 1
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "SURVIVED": 9,
+          "KILLED": 20,
+          "NO_COVERAGE": 1,
+          "TIMED_OUT": 1
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "SURVIVED": 8,
+          "KILLED": 20,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SWAP_PARAMS": {
+          "NO_COVERAGE": 5,
+          "SURVIVED": 6,
+          "KILLED": 4
+        },
+        "bradley.SCREENING_NULL": {
+          "SURVIVED": 2,
+          "KILLED": 16,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_ZERO": {
+          "SURVIVED": 2,
+          "NO_COVERAGE": 3,
+          "KILLED": 6
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "SURVIVED": 3,
+          "KILLED": 1
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 11,
+          "NO_COVERAGE": 2,
+          "KILLED": 1,
+          "SURVIVED": 1
+        }
+      },
+      "elapsed_s": 28.0
+    },
+    {
+      "bug_id": 35,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math3.genetics"
+      ],
+      "total": 129,
+      "killed": 69,
+      "survived": 30,
+      "no_coverage": 19,
+      "timed_out": 1,
+      "non_viable": 10,
+      "kill_rate": 0.5348837209302325,
+      "viability": 0.9224806201550387,
+      "statuses": {
+        "SURVIVED": 30,
+        "KILLED": 69,
+        "NO_COVERAGE": 19,
+        "NON_VIABLE": 10,
+        "TIMED_OUT": 1
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "SURVIVED": 9,
+          "KILLED": 21,
+          "NO_COVERAGE": 3,
+          "TIMED_OUT": 1
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "SURVIVED": 8,
+          "KILLED": 21,
+          "NO_COVERAGE": 3
+        },
+        "bradley.SWAP_PARAMS": {
+          "NO_COVERAGE": 5,
+          "SURVIVED": 6,
+          "KILLED": 4
+        },
+        "bradley.SCREENING_NULL": {
+          "SURVIVED": 2,
+          "KILLED": 16,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_ZERO": {
+          "SURVIVED": 2,
+          "NO_COVERAGE": 3,
+          "KILLED": 6
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "SURVIVED": 3,
+          "KILLED": 1
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 10,
+          "NO_COVERAGE": 4
+        }
+      },
+      "elapsed_s": 26.5
+    },
+    {
+      "bug_id": 36,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.fraction"
+      ],
+      "total": 330,
+      "killed": 275,
+      "survived": 26,
+      "no_coverage": 29,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.8333333333333334,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 275,
+        "SURVIVED": 26,
+        "NO_COVERAGE": 29
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 28
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 28
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 80,
+          "SURVIVED": 5,
+          "NO_COVERAGE": 8
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 48,
+          "NO_COVERAGE": 2,
+          "SURVIVED": 19
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 71,
+          "NO_COVERAGE": 15
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 19,
+          "SURVIVED": 2,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 3,
+          "KILLED": 1
+        }
+      },
+      "elapsed_s": 26.8
+    },
+    {
+      "bug_id": 37,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.complex"
+      ],
+      "total": 143,
+      "killed": 128,
+      "survived": 0,
+      "no_coverage": 14,
+      "timed_out": 0,
+      "non_viable": 1,
+      "kill_rate": 0.8951048951048951,
+      "viability": 0.993006993006993,
+      "statuses": {
+        "KILLED": 128,
+        "NO_COVERAGE": 14,
+        "NON_VIABLE": 1
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 7
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 5
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 5
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 65,
+          "NO_COVERAGE": 6
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 43,
+          "NO_COVERAGE": 6
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 1,
+          "NO_COVERAGE": 1,
+          "KILLED": 3
+        },
+        "bradley.SWAP_PARAMS": {
+          "NO_COVERAGE": 1
+        }
+      },
+      "elapsed_s": 21.5
+    },
+    {
+      "bug_id": 38,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.optimization.direct"
+      ],
+      "total": 684,
+      "killed": 469,
+      "survived": 117,
+      "no_coverage": 96,
+      "timed_out": 2,
+      "non_viable": 0,
+      "kill_rate": 0.685672514619883,
+      "viability": 1.0,
+      "statuses": {
+        "SURVIVED": 117,
+        "KILLED": 469,
+        "NO_COVERAGE": 96,
+        "TIMED_OUT": 2
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "SURVIVED": 41,
+          "KILLED": 117,
+          "TIMED_OUT": 2,
+          "NO_COVERAGE": 17
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "SURVIVED": 41,
+          "KILLED": 115,
+          "NO_COVERAGE": 17
+        },
+        "bradley.SWAP_PARAMS": {
+          "NO_COVERAGE": 23,
+          "SURVIVED": 16,
+          "KILLED": 133
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 42,
+          "NO_COVERAGE": 9
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 37,
+          "NO_COVERAGE": 22,
+          "SURVIVED": 17
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 5
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 25,
+          "SURVIVED": 2,
+          "NO_COVERAGE": 3
+        }
+      },
+      "elapsed_s": 694.7
+    },
+    {
+      "bug_id": 39,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.ode.nonstiff"
+      ],
+      "total": 473,
+      "killed": 235,
+      "survived": 167,
+      "no_coverage": 31,
+      "timed_out": 40,
+      "non_viable": 0,
+      "kill_rate": 0.49682875264270615,
+      "viability": 1.0,
+      "statuses": {
+        "SURVIVED": 167,
+        "KILLED": 235,
+        "TIMED_OUT": 40,
+        "NO_COVERAGE": 31
+      },
+      "by_mutator": {
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 31,
+          "TIMED_OUT": 7,
+          "KILLED": 31,
+          "NO_COVERAGE": 2
+        },
+        "bradley.FIELD_WRITES": {
+          "KILLED": 91,
+          "TIMED_OUT": 14,
+          "SURVIVED": 68,
+          "NO_COVERAGE": 14
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 86,
+          "TIMED_OUT": 15,
+          "SURVIVED": 67,
+          "NO_COVERAGE": 14
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 11,
+          "TIMED_OUT": 4,
+          "SURVIVED": 1,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 15
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 1
+        }
+      },
+      "elapsed_s": 168.5
+    },
+    {
+      "bug_id": 40,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.analysis.solvers"
+      ],
+      "total": 133,
+      "killed": 97,
+      "survived": 22,
+      "no_coverage": 14,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.7293233082706767,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 97,
+        "SURVIVED": 22,
+        "NO_COVERAGE": 14
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 20,
+          "SURVIVED": 5,
+          "NO_COVERAGE": 4
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 20,
+          "SURVIVED": 5,
+          "NO_COVERAGE": 4
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 33,
+          "SURVIVED": 4,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 8,
+          "NO_COVERAGE": 1
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "SURVIVED": 8,
+          "KILLED": 12,
+          "NO_COVERAGE": 3
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 4,
+          "NO_COVERAGE": 1
+        }
+      },
+      "elapsed_s": 31.5
+    },
+    {
+      "bug_id": 41,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.stat.descriptive.moment"
+      ],
+      "total": 378,
+      "killed": 209,
+      "survived": 103,
+      "no_coverage": 66,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.5529100529100529,
+      "viability": 1.0,
+      "statuses": {
+        "SURVIVED": 103,
+        "KILLED": 209,
+        "NO_COVERAGE": 66
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "SURVIVED": 41,
+          "KILLED": 69,
+          "NO_COVERAGE": 20
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "SURVIVED": 39,
+          "KILLED": 62,
+          "NO_COVERAGE": 20
+        },
+        "bradley.SWAP_PARAMS": {
+          "NO_COVERAGE": 15,
+          "SURVIVED": 17,
+          "KILLED": 29
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 12,
+          "NO_COVERAGE": 3
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "SURVIVED": 6
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 37,
+          "NO_COVERAGE": 8
+        }
+      },
+      "elapsed_s": 82.2
+    },
+    {
+      "bug_id": 42,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.optimization.linear"
+      ],
+      "total": 132,
+      "killed": 98,
+      "survived": 12,
+      "no_coverage": 21,
+      "timed_out": 0,
+      "non_viable": 1,
+      "kill_rate": 0.7424242424242424,
+      "viability": 0.9924242424242424,
+      "statuses": {
+        "KILLED": 98,
+        "SURVIVED": 12,
+        "NO_COVERAGE": 21,
+        "NON_VIABLE": 1
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 22,
+          "SURVIVED": 4,
+          "NO_COVERAGE": 6
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 20,
+          "SURVIVED": 3,
+          "NO_COVERAGE": 6
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 19
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 10,
+          "SURVIVED": 4,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 10
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 17,
+          "NO_COVERAGE": 7,
+          "SURVIVED": 1
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 1,
+          "NO_COVERAGE": 1
+        }
+      },
+      "elapsed_s": 73.9
+    },
+    {
+      "bug_id": 43,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.stat.descriptive"
+      ],
+      "total": 1188,
+      "killed": 739,
+      "survived": 262,
+      "no_coverage": 186,
+      "timed_out": 1,
+      "non_viable": 0,
+      "kill_rate": 0.6220538720538721,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 739,
+        "SURVIVED": 262,
+        "NO_COVERAGE": 186,
+        "TIMED_OUT": 1
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 208,
+          "SURVIVED": 100,
+          "NO_COVERAGE": 41
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 187,
+          "SURVIVED": 97,
+          "NO_COVERAGE": 41
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 61,
+          "SURVIVED": 44,
+          "NO_COVERAGE": 39
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 130,
+          "NO_COVERAGE": 19,
+          "SURVIVED": 2,
+          "TIMED_OUT": 1
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 82,
+          "NO_COVERAGE": 12,
+          "SURVIVED": 1
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "SURVIVED": 18,
+          "KILLED": 66,
+          "NO_COVERAGE": 32
+        },
+        "bradley.SCREENING_EMPTY": {
+          "KILLED": 5,
+          "NO_COVERAGE": 2
+        }
+      },
+      "elapsed_s": 259.7
+    },
+    {
+      "bug_id": 44,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.ode"
+      ],
+      "total": 1117,
+      "killed": 759,
+      "survived": 221,
+      "no_coverage": 84,
+      "timed_out": 51,
+      "non_viable": 2,
+      "kill_rate": 0.6794986571172784,
+      "viability": 0.9982094897045658,
+      "statuses": {
+        "KILLED": 759,
+        "SURVIVED": 221,
+        "NO_COVERAGE": 84,
+        "TIMED_OUT": 51,
+        "NON_VIABLE": 2
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 315,
+          "SURVIVED": 90,
+          "NO_COVERAGE": 26,
+          "TIMED_OUT": 20
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 304,
+          "SURVIVED": 86,
+          "NO_COVERAGE": 26,
+          "TIMED_OUT": 19
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 26,
+          "NO_COVERAGE": 8,
+          "SURVIVED": 1
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 34,
+          "TIMED_OUT": 7,
+          "NO_COVERAGE": 10,
+          "SURVIVED": 4
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 76,
+          "NO_COVERAGE": 11,
+          "SURVIVED": 39,
+          "TIMED_OUT": 5
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "SURVIVED": 1,
+          "KILLED": 2
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 2,
+          "KILLED": 2,
+          "NO_COVERAGE": 3
+        }
+      },
+      "elapsed_s": 448.6
+    },
+    {
+      "bug_id": 45,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.linear"
+      ],
+      "total": 1982,
+      "killed": 1360,
+      "survived": 418,
+      "no_coverage": 204,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.686175580221998,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 1360,
+        "SURVIVED": 418,
+        "NO_COVERAGE": 204
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 246,
+          "NO_COVERAGE": 32,
+          "SURVIVED": 57
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 237,
+          "NO_COVERAGE": 32,
+          "SURVIVED": 57
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 282,
+          "KILLED": 263,
+          "NO_COVERAGE": 75
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 390,
+          "NO_COVERAGE": 38,
+          "SURVIVED": 3
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 102,
+          "SURVIVED": 14,
+          "NO_COVERAGE": 9
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 118,
+          "NO_COVERAGE": 15,
+          "SURVIVED": 5
+        },
+        "bradley.SCREENING_EMPTY": {
+          "KILLED": 4,
+          "NO_COVERAGE": 3
+        }
+      },
+      "elapsed_s": 335.9
+    },
+    {
+      "bug_id": 46,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.complex"
+      ],
+      "total": 134,
+      "killed": 118,
+      "survived": 1,
+      "no_coverage": 14,
+      "timed_out": 0,
+      "non_viable": 1,
+      "kill_rate": 0.8805970149253731,
+      "viability": 0.9925373134328358,
+      "statuses": {
+        "KILLED": 118,
+        "SURVIVED": 1,
+        "NO_COVERAGE": 14,
+        "NON_VIABLE": 1
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 7,
+          "SURVIVED": 1
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 5
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 5
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 58,
+          "NO_COVERAGE": 6
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 40,
+          "NO_COVERAGE": 6
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 1,
+          "NO_COVERAGE": 1,
+          "KILLED": 3
+        },
+        "bradley.SWAP_PARAMS": {
+          "NO_COVERAGE": 1
+        }
+      },
+      "elapsed_s": 12.8
+    },
+    {
+      "bug_id": 47,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.complex"
+      ],
+      "total": 134,
+      "killed": 125,
+      "survived": 0,
+      "no_coverage": 8,
+      "timed_out": 0,
+      "non_viable": 1,
+      "kill_rate": 0.9328358208955224,
+      "viability": 0.9925373134328358,
+      "statuses": {
+        "KILLED": 125,
+        "NO_COVERAGE": 8,
+        "NON_VIABLE": 1
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 8
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 5
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 5
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 63,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 40,
+          "NO_COVERAGE": 6
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 1,
+          "KILLED": 4
+        },
+        "bradley.SWAP_PARAMS": {
+          "NO_COVERAGE": 1
+        }
+      },
+      "elapsed_s": 12.2
+    },
+    {
+      "bug_id": 48,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.analysis.solvers"
+      ],
+      "total": 133,
+      "killed": 97,
+      "survived": 22,
+      "no_coverage": 14,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.7293233082706767,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 97,
+        "SURVIVED": 22,
+        "NO_COVERAGE": 14
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 20,
+          "SURVIVED": 5,
+          "NO_COVERAGE": 4
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 20,
+          "SURVIVED": 5,
+          "NO_COVERAGE": 4
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 33,
+          "SURVIVED": 4,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 8,
+          "NO_COVERAGE": 1
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "SURVIVED": 8,
+          "KILLED": 12,
+          "NO_COVERAGE": 3
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 4,
+          "NO_COVERAGE": 1
+        }
+      },
+      "elapsed_s": 22.5
+    },
+    {
+      "bug_id": 49,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.linear"
+      ],
+      "total": 1869,
+      "killed": 1239,
+      "survived": 398,
+      "no_coverage": 232,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.6629213483146067,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 1239,
+        "SURVIVED": 398,
+        "NO_COVERAGE": 232
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 216,
+          "NO_COVERAGE": 30,
+          "SURVIVED": 52
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 207,
+          "NO_COVERAGE": 30,
+          "SURVIVED": 52
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 274,
+          "KILLED": 250,
+          "NO_COVERAGE": 76
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 376,
+          "NO_COVERAGE": 62,
+          "SURVIVED": 5
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 72,
+          "SURVIVED": 10,
+          "NO_COVERAGE": 10
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 114,
+          "NO_COVERAGE": 21,
+          "SURVIVED": 5
+        },
+        "bradley.SCREENING_EMPTY": {
+          "KILLED": 4,
+          "NO_COVERAGE": 3
+        }
+      },
+      "elapsed_s": 241.0
+    },
+    {
+      "bug_id": 50,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.analysis.solvers"
+      ],
+      "total": 133,
+      "killed": 97,
+      "survived": 22,
+      "no_coverage": 14,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.7293233082706767,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 97,
+        "SURVIVED": 22,
+        "NO_COVERAGE": 14
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 20,
+          "SURVIVED": 5,
+          "NO_COVERAGE": 4
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 20,
+          "SURVIVED": 5,
+          "NO_COVERAGE": 4
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 33,
+          "SURVIVED": 4,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 8,
+          "NO_COVERAGE": 1
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "SURVIVED": 8,
+          "KILLED": 12,
+          "NO_COVERAGE": 3
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 4,
+          "NO_COVERAGE": 1
+        }
+      },
+      "elapsed_s": 18.9
+    },
+    {
+      "bug_id": 51,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.analysis.solvers"
+      ],
+      "total": 133,
+      "killed": 97,
+      "survived": 22,
+      "no_coverage": 14,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.7293233082706767,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 97,
+        "SURVIVED": 22,
+        "NO_COVERAGE": 14
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 20,
+          "SURVIVED": 5,
+          "NO_COVERAGE": 4
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 20,
+          "SURVIVED": 5,
+          "NO_COVERAGE": 4
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 33,
+          "SURVIVED": 4,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 8,
+          "NO_COVERAGE": 1
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "SURVIVED": 8,
+          "KILLED": 12,
+          "NO_COVERAGE": 3
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 4,
+          "NO_COVERAGE": 1
+        }
+      },
+      "elapsed_s": 20.8
+    },
+    {
+      "bug_id": 52,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.geometry.euclidean.threed"
+      ],
+      "total": 404,
+      "killed": 288,
+      "survived": 46,
+      "no_coverage": 70,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.7128712871287128,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 288,
+        "SURVIVED": 46,
+        "NO_COVERAGE": 70
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 76,
+          "SURVIVED": 11,
+          "NO_COVERAGE": 16
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 76,
+          "SURVIVED": 11,
+          "NO_COVERAGE": 16
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 28,
+          "SURVIVED": 5,
+          "NO_COVERAGE": 5
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 23,
+          "SURVIVED": 18,
+          "NO_COVERAGE": 13
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 55,
+          "NO_COVERAGE": 16
+        },
+        "bradley.SCREENING_ZERO": {
+          "SURVIVED": 1,
+          "KILLED": 29,
+          "NO_COVERAGE": 2
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 2,
+          "KILLED": 1
+        }
+      },
+      "elapsed_s": 24.8
+    },
+    {
+      "bug_id": 53,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.complex"
+      ],
+      "total": 118,
+      "killed": 105,
+      "survived": 0,
+      "no_coverage": 12,
+      "timed_out": 0,
+      "non_viable": 1,
+      "kill_rate": 0.8898305084745762,
+      "viability": 0.9915254237288136,
+      "statuses": {
+        "KILLED": 105,
+        "NO_COVERAGE": 12,
+        "NON_VIABLE": 1
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 7
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 5
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 5
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 50,
+          "NO_COVERAGE": 6
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 35,
+          "NO_COVERAGE": 4
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 1,
+          "NO_COVERAGE": 1,
+          "KILLED": 3
+        },
+        "bradley.SWAP_PARAMS": {
+          "NO_COVERAGE": 1
+        }
+      },
+      "elapsed_s": 15.4
+    },
+    {
+      "bug_id": 54,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.dfp"
+      ],
+      "total": 956,
+      "killed": 493,
+      "survived": 266,
+      "no_coverage": 196,
+      "timed_out": 1,
+      "non_viable": 0,
+      "kill_rate": 0.5156903765690377,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 493,
+        "SURVIVED": 266,
+        "NO_COVERAGE": 196,
+        "TIMED_OUT": 1
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 78,
+          "SURVIVED": 57,
+          "NO_COVERAGE": 28
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 71,
+          "SURVIVED": 57,
+          "NO_COVERAGE": 28
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "NO_COVERAGE": 91,
+          "KILLED": 237,
+          "SURVIVED": 123,
+          "TIMED_OUT": 1
+        },
+        "bradley.SWAP_PARAMS": {
+          "NO_COVERAGE": 20,
+          "KILLED": 30,
+          "SURVIVED": 26
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 60,
+          "NO_COVERAGE": 28,
+          "SURVIVED": 3
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 14,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_EMPTY": {
+          "KILLED": 3
+        }
+      },
+      "elapsed_s": 477.3
+    },
+    {
+      "bug_id": 55,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.geometry"
+      ],
+      "total": 214,
+      "killed": 179,
+      "survived": 29,
+      "no_coverage": 6,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.8364485981308412,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 179,
+        "SURVIVED": 29,
+        "NO_COVERAGE": 6
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 60,
+          "SURVIVED": 9
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 60,
+          "SURVIVED": 9
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 9,
+          "SURVIVED": 3
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 6,
+          "KILLED": 2
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 26,
+          "NO_COVERAGE": 1,
+          "SURVIVED": 1
+        },
+        "bradley.SCREENING_ZERO": {
+          "SURVIVED": 1,
+          "KILLED": 20,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 4,
+          "KILLED": 2
+        }
+      },
+      "elapsed_s": 25.0
+    },
+    {
+      "bug_id": 56,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.util"
+      ],
+      "total": 730,
+      "killed": 476,
+      "survived": 194,
+      "no_coverage": 51,
+      "timed_out": 7,
+      "non_viable": 2,
+      "kill_rate": 0.6520547945205479,
+      "viability": 0.9972602739726028,
+      "statuses": {
+        "KILLED": 476,
+        "SURVIVED": 194,
+        "NO_COVERAGE": 51,
+        "TIMED_OUT": 7,
+        "NON_VIABLE": 2
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 114,
+          "SURVIVED": 89,
+          "NO_COVERAGE": 6,
+          "TIMED_OUT": 2
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 100,
+          "SURVIVED": 86,
+          "NO_COVERAGE": 6,
+          "TIMED_OUT": 2
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 60,
+          "SURVIVED": 13,
+          "NO_COVERAGE": 6
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 157,
+          "NO_COVERAGE": 12,
+          "SURVIVED": 6,
+          "TIMED_OUT": 2
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 35,
+          "NO_COVERAGE": 9
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 10,
+          "TIMED_OUT": 1,
+          "NO_COVERAGE": 11
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 1,
+          "NON_VIABLE": 2
+        }
+      },
+      "elapsed_s": 52.9
+    },
+    {
+      "bug_id": 57,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.stat.clustering"
+      ],
+      "total": 29,
+      "killed": 20,
+      "survived": 1,
+      "no_coverage": 5,
+      "timed_out": 0,
+      "non_viable": 3,
+      "kill_rate": 0.6896551724137931,
+      "viability": 0.896551724137931,
+      "statuses": {
+        "KILLED": 20,
+        "NON_VIABLE": 3,
+        "SURVIVED": 1,
+        "NO_COVERAGE": 5
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 5
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 5
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 3,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 2,
+          "SURVIVED": 1
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 7
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 1,
+          "NO_COVERAGE": 1
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "NO_COVERAGE": 3
+        }
+      },
+      "elapsed_s": 16.4
+    },
+    {
+      "bug_id": 58,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.optimization.fitting"
+      ],
+      "total": 70,
+      "killed": 58,
+      "survived": 8,
+      "no_coverage": 4,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.8285714285714286,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 58,
+        "NO_COVERAGE": 4,
+        "SURVIVED": 8
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 16,
+          "NO_COVERAGE": 2,
+          "SURVIVED": 3
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 16,
+          "NO_COVERAGE": 2,
+          "SURVIVED": 3
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 18
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 7,
+          "SURVIVED": 1
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 1,
+          "KILLED": 1
+        }
+      },
+      "elapsed_s": 19.7
+    },
+    {
+      "bug_id": 59,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.util"
+      ],
+      "total": 712,
+      "killed": 444,
+      "survived": 194,
+      "no_coverage": 65,
+      "timed_out": 7,
+      "non_viable": 2,
+      "kill_rate": 0.6235955056179775,
+      "viability": 0.9971910112359551,
+      "statuses": {
+        "KILLED": 444,
+        "SURVIVED": 194,
+        "NO_COVERAGE": 65,
+        "TIMED_OUT": 7,
+        "NON_VIABLE": 2
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 113,
+          "SURVIVED": 90,
+          "NO_COVERAGE": 6,
+          "TIMED_OUT": 2
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 99,
+          "SURVIVED": 87,
+          "NO_COVERAGE": 6,
+          "TIMED_OUT": 2
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 59,
+          "SURVIVED": 11,
+          "NO_COVERAGE": 6
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 139,
+          "NO_COVERAGE": 18,
+          "SURVIVED": 6,
+          "TIMED_OUT": 2
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 28,
+          "NO_COVERAGE": 13
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "NO_COVERAGE": 15,
+          "KILLED": 6,
+          "TIMED_OUT": 1
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 1,
+          "NON_VIABLE": 2
+        }
+      },
+      "elapsed_s": 51.5
+    },
+    {
+      "bug_id": 60,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.distribution"
+      ],
+      "total": 253,
+      "killed": 178,
+      "survived": 50,
+      "no_coverage": 24,
+      "timed_out": 1,
+      "non_viable": 0,
+      "kill_rate": 0.7035573122529645,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 178,
+        "SURVIVED": 50,
+        "NO_COVERAGE": 24,
+        "TIMED_OUT": 1
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 34,
+          "SURVIVED": 9,
+          "TIMED_OUT": 1
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 34,
+          "SURVIVED": 10
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 99,
+          "SURVIVED": 15,
+          "NO_COVERAGE": 22
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 16,
+          "KILLED": 8,
+          "NO_COVERAGE": 2
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 3
+        }
+      },
+      "elapsed_s": 29.4
+    },
+    {
+      "bug_id": 61,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.distribution"
+      ],
+      "total": 276,
+      "killed": 172,
+      "survived": 65,
+      "no_coverage": 37,
+      "timed_out": 2,
+      "non_viable": 0,
+      "kill_rate": 0.6231884057971014,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 172,
+        "SURVIVED": 65,
+        "NO_COVERAGE": 37,
+        "TIMED_OUT": 2
+      },
+      "by_mutator": {
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 97,
+          "SURVIVED": 18,
+          "NO_COVERAGE": 25,
+          "TIMED_OUT": 2
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 11,
+          "KILLED": 8
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 3
+        },
+        "bradley.FIELD_WRITES": {
+          "KILLED": 32,
+          "SURVIVED": 18,
+          "NO_COVERAGE": 6
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 32,
+          "SURVIVED": 18,
+          "NO_COVERAGE": 6
+        }
+      },
+      "elapsed_s": 32.6
+    },
+    {
+      "bug_id": 62,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.optimization.univariate"
+      ],
+      "total": 93,
+      "killed": 64,
+      "survived": 17,
+      "no_coverage": 12,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.6881720430107527,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 64,
+        "SURVIVED": 17,
+        "NO_COVERAGE": 12
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 22,
+          "SURVIVED": 8,
+          "NO_COVERAGE": 2
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 21,
+          "SURVIVED": 8,
+          "NO_COVERAGE": 2
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 14,
+          "NO_COVERAGE": 6
+        },
+        "bradley.SCREENING_NULL": {
+          "SURVIVED": 1,
+          "KILLED": 7,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SWAP_PARAMS": {
+          "NO_COVERAGE": 1
+        }
+      },
+      "elapsed_s": 18.7
+    },
+    {
+      "bug_id": 63,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.util"
+      ],
+      "total": 662,
+      "killed": 392,
+      "survived": 175,
+      "no_coverage": 86,
+      "timed_out": 7,
+      "non_viable": 2,
+      "kill_rate": 0.5921450151057401,
+      "viability": 0.9969788519637462,
+      "statuses": {
+        "KILLED": 392,
+        "SURVIVED": 175,
+        "NO_COVERAGE": 86,
+        "TIMED_OUT": 7,
+        "NON_VIABLE": 2
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 106,
+          "SURVIVED": 81,
+          "NO_COVERAGE": 4,
+          "TIMED_OUT": 2
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 93,
+          "SURVIVED": 78,
+          "NO_COVERAGE": 4,
+          "TIMED_OUT": 2
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 54,
+          "SURVIVED": 10,
+          "NO_COVERAGE": 2
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 108,
+          "NO_COVERAGE": 46,
+          "SURVIVED": 6,
+          "TIMED_OUT": 2
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 25,
+          "NO_COVERAGE": 14
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "NO_COVERAGE": 15,
+          "KILLED": 6,
+          "TIMED_OUT": 1
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 1,
+          "NON_VIABLE": 2
+        }
+      },
+      "elapsed_s": 43.1
+    },
+    {
+      "bug_id": 64,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.optimization.general"
+      ],
+      "total": 237,
+      "killed": 146,
+      "survived": 71,
+      "no_coverage": 17,
+      "timed_out": 3,
+      "non_viable": 0,
+      "kill_rate": 0.6160337552742616,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 146,
+        "SURVIVED": 71,
+        "NO_COVERAGE": 17,
+        "TIMED_OUT": 3
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 59,
+          "SURVIVED": 32,
+          "TIMED_OUT": 2,
+          "NO_COVERAGE": 4
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 55,
+          "SURVIVED": 28,
+          "NO_COVERAGE": 4,
+          "TIMED_OUT": 1
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 9,
+          "SURVIVED": 7,
+          "NO_COVERAGE": 2
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 15,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 8,
+          "SURVIVED": 4,
+          "NO_COVERAGE": 6
+        }
+      },
+      "elapsed_s": 33.2
+    },
+    {
+      "bug_id": 65,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.optimization.general"
+      ],
+      "total": 227,
+      "killed": 148,
+      "survived": 59,
+      "no_coverage": 17,
+      "timed_out": 3,
+      "non_viable": 0,
+      "kill_rate": 0.6519823788546255,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 148,
+        "NO_COVERAGE": 17,
+        "SURVIVED": 59,
+        "TIMED_OUT": 3
+      },
+      "by_mutator": {
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 8,
+          "SURVIVED": 4,
+          "NO_COVERAGE": 6
+        },
+        "bradley.SCREENING_NULL": {
+          "NO_COVERAGE": 1,
+          "KILLED": 14
+        },
+        "bradley.FIELD_WRITES": {
+          "TIMED_OUT": 2,
+          "SURVIVED": 26,
+          "KILLED": 61,
+          "NO_COVERAGE": 4
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "SURVIVED": 22,
+          "KILLED": 57,
+          "NO_COVERAGE": 4,
+          "TIMED_OUT": 1
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 8,
+          "SURVIVED": 7,
+          "NO_COVERAGE": 2
+        }
+      },
+      "elapsed_s": 36.6
+    },
+    {
+      "bug_id": 66,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.optimization.univariate"
+      ],
+      "total": 82,
+      "killed": 38,
+      "survived": 24,
+      "no_coverage": 20,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.4634146341463415,
+      "viability": 1.0,
+      "statuses": {
+        "NO_COVERAGE": 20,
+        "KILLED": 38,
+        "SURVIVED": 24
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "NO_COVERAGE": 9,
+          "KILLED": 12,
+          "SURVIVED": 12
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "NO_COVERAGE": 7,
+          "SURVIVED": 11,
+          "KILLED": 11
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 14,
+          "NO_COVERAGE": 4,
+          "SURVIVED": 1
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 1
+        }
+      },
+      "elapsed_s": 17.8
+    },
+    {
+      "bug_id": 67,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.optimization"
+      ],
+      "total": 727,
+      "killed": 493,
+      "survived": 171,
+      "no_coverage": 59,
+      "timed_out": 3,
+      "non_viable": 1,
+      "kill_rate": 0.6781292984869326,
+      "viability": 0.9986244841815681,
+      "statuses": {
+        "KILLED": 493,
+        "NO_COVERAGE": 59,
+        "SURVIVED": 171,
+        "NON_VIABLE": 1,
+        "TIMED_OUT": 3
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 178,
+          "TIMED_OUT": 2,
+          "SURVIVED": 72,
+          "NO_COVERAGE": 15
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 151,
+          "SURVIVED": 75,
+          "TIMED_OUT": 1,
+          "NO_COVERAGE": 13
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 41,
+          "SURVIVED": 9,
+          "NO_COVERAGE": 2
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 10,
+          "SURVIVED": 5,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 48,
+          "NO_COVERAGE": 6
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 65,
+          "NO_COVERAGE": 21,
+          "SURVIVED": 10
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 1,
+          "NO_COVERAGE": 1
+        }
+      },
+      "elapsed_s": 63.8
+    },
+    {
+      "bug_id": 68,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.optimization.general"
+      ],
+      "total": 173,
+      "killed": 117,
+      "survived": 41,
+      "no_coverage": 12,
+      "timed_out": 3,
+      "non_viable": 0,
+      "kill_rate": 0.6763005780346821,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 117,
+        "NO_COVERAGE": 12,
+        "SURVIVED": 41,
+        "TIMED_OUT": 3
+      },
+      "by_mutator": {
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 6,
+          "SURVIVED": 3,
+          "NO_COVERAGE": 6
+        },
+        "bradley.SCREENING_NULL": {
+          "NO_COVERAGE": 2,
+          "KILLED": 9
+        },
+        "bradley.FIELD_WRITES": {
+          "TIMED_OUT": 2,
+          "SURVIVED": 19,
+          "KILLED": 50,
+          "NO_COVERAGE": 2
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "SURVIVED": 15,
+          "KILLED": 46,
+          "TIMED_OUT": 1,
+          "NO_COVERAGE": 2
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 6,
+          "SURVIVED": 4
+        }
+      },
+      "elapsed_s": 31.8
+    },
+    {
+      "bug_id": 69,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.stat.correlation"
+      ],
+      "total": 60,
+      "killed": 42,
+      "survived": 16,
+      "no_coverage": 2,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.7,
+      "viability": 1.0,
+      "statuses": {
+        "SURVIVED": 16,
+        "KILLED": 42,
+        "NO_COVERAGE": 2
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "SURVIVED": 2,
+          "KILLED": 12
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "SURVIVED": 6,
+          "KILLED": 12
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 13,
+          "NO_COVERAGE": 2
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 6
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 5
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "SURVIVED": 2
+        }
+      },
+      "elapsed_s": 17.4
+    },
+    {
+      "bug_id": 70,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.analysis.solvers"
+      ],
+      "total": 124,
+      "killed": 68,
+      "survived": 35,
+      "no_coverage": 21,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.5483870967741935,
+      "viability": 1.0,
+      "statuses": {
+        "SURVIVED": 35,
+        "KILLED": 68,
+        "NO_COVERAGE": 21
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES_STRICT": {
+          "SURVIVED": 15,
+          "KILLED": 7,
+          "NO_COVERAGE": 4
+        },
+        "bradley.FIELD_WRITES": {
+          "KILLED": 7,
+          "SURVIVED": 14,
+          "NO_COVERAGE": 4
+        },
+        "bradley.SCREENING_NULL": {
+          "NO_COVERAGE": 1,
+          "KILLED": 11
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 24,
+          "NO_COVERAGE": 12,
+          "SURVIVED": 1
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "SURVIVED": 5,
+          "KILLED": 18
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 1
+        }
+      },
+      "elapsed_s": 20.8
+    },
+    {
+      "bug_id": 71,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.ode.nonstiff"
+      ],
+      "total": 479,
+      "killed": 239,
+      "survived": 160,
+      "no_coverage": 35,
+      "timed_out": 45,
+      "non_viable": 0,
+      "kill_rate": 0.4989561586638831,
+      "viability": 1.0,
+      "statuses": {
+        "SURVIVED": 160,
+        "KILLED": 239,
+        "TIMED_OUT": 45,
+        "NO_COVERAGE": 35
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "SURVIVED": 66,
+          "KILLED": 88,
+          "TIMED_OUT": 17,
+          "NO_COVERAGE": 15
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 24,
+          "KILLED": 38,
+          "TIMED_OUT": 7,
+          "NO_COVERAGE": 4
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 82,
+          "TIMED_OUT": 16,
+          "NO_COVERAGE": 15,
+          "SURVIVED": 66
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 14,
+          "TIMED_OUT": 5,
+          "SURVIVED": 2,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 15,
+          "SURVIVED": 1
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 2,
+          "SURVIVED": 1
+        }
+      },
+      "elapsed_s": 139.6
+    },
+    {
+      "bug_id": 72,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.analysis.solvers"
+      ],
+      "total": 123,
+      "killed": 67,
+      "survived": 34,
+      "no_coverage": 22,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.5447154471544715,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 67,
+        "NO_COVERAGE": 22,
+        "SURVIVED": 34
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 7,
+          "SURVIVED": 14,
+          "NO_COVERAGE": 4
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 7,
+          "SURVIVED": 14,
+          "NO_COVERAGE": 4
+        },
+        "bradley.SCREENING_NULL": {
+          "NO_COVERAGE": 1,
+          "KILLED": 11
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 23,
+          "NO_COVERAGE": 13,
+          "SURVIVED": 1
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "SURVIVED": 5,
+          "KILLED": 18
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 1
+        }
+      },
+      "elapsed_s": 20.7
+    },
+    {
+      "bug_id": 73,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.analysis.solvers"
+      ],
+      "total": 123,
+      "killed": 67,
+      "survived": 34,
+      "no_coverage": 22,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.5447154471544715,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 67,
+        "NO_COVERAGE": 22,
+        "SURVIVED": 34
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 7,
+          "SURVIVED": 14,
+          "NO_COVERAGE": 4
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 7,
+          "SURVIVED": 14,
+          "NO_COVERAGE": 4
+        },
+        "bradley.SCREENING_NULL": {
+          "NO_COVERAGE": 1,
+          "KILLED": 11
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 23,
+          "NO_COVERAGE": 13,
+          "SURVIVED": 1
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "SURVIVED": 5,
+          "KILLED": 18
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 1
+        }
+      },
+      "elapsed_s": 18.2
+    },
+    {
+      "bug_id": 74,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.ode.nonstiff"
+      ],
+      "total": 467,
+      "killed": 219,
+      "survived": 160,
+      "no_coverage": 29,
+      "timed_out": 59,
+      "non_viable": 0,
+      "kill_rate": 0.4689507494646681,
+      "viability": 1.0,
+      "statuses": {
+        "SURVIVED": 160,
+        "KILLED": 219,
+        "TIMED_OUT": 59,
+        "NO_COVERAGE": 29
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "SURVIVED": 66,
+          "KILLED": 79,
+          "TIMED_OUT": 24,
+          "NO_COVERAGE": 13
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 24,
+          "KILLED": 35,
+          "TIMED_OUT": 8,
+          "NO_COVERAGE": 2
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 74,
+          "TIMED_OUT": 22,
+          "NO_COVERAGE": 13,
+          "SURVIVED": 66
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 14,
+          "TIMED_OUT": 5,
+          "SURVIVED": 2,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 15,
+          "SURVIVED": 1
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 2,
+          "SURVIVED": 1
+        }
+      },
+      "elapsed_s": 258.4
+    },
+    {
+      "bug_id": 75,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.stat"
+      ],
+      "total": 1474,
+      "killed": 342,
+      "survived": 201,
+      "no_coverage": 922,
+      "timed_out": 0,
+      "non_viable": 9,
+      "kill_rate": 0.23202170963364993,
+      "viability": 0.9938941655359566,
+      "statuses": {
+        "SURVIVED": 201,
+        "KILLED": 342,
+        "NO_COVERAGE": 922,
+        "NON_VIABLE": 9
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "SURVIVED": 89,
+          "KILLED": 119,
+          "NO_COVERAGE": 189,
+          "NON_VIABLE": 1
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "SURVIVED": 83,
+          "KILLED": 105,
+          "NO_COVERAGE": 176,
+          "NON_VIABLE": 1
+        },
+        "bradley.SWAP_PARAMS": {
+          "NO_COVERAGE": 138,
+          "KILLED": 21,
+          "SURVIVED": 18,
+          "NON_VIABLE": 2
+        },
+        "bradley.SCREENING_NULL": {
+          "NO_COVERAGE": 95,
+          "KILLED": 35,
+          "NON_VIABLE": 1
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "NO_COVERAGE": 102,
+          "KILLED": 8,
+          "SURVIVED": 10
+        },
+        "bradley.SCREENING_ZERO": {
+          "NO_COVERAGE": 214,
+          "KILLED": 54,
+          "SURVIVED": 1
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 8,
+          "NON_VIABLE": 4
+        }
+      },
+      "elapsed_s": 284.5
+    },
+    {
+      "bug_id": 76,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.linear"
+      ],
+      "total": 2288,
+      "killed": 288,
+      "survived": 85,
+      "no_coverage": 1914,
+      "timed_out": 0,
+      "non_viable": 1,
+      "kill_rate": 0.1258741258741259,
+      "viability": 0.9995629370629371,
+      "statuses": {
+        "NO_COVERAGE": 1914,
+        "KILLED": 288,
+        "SURVIVED": 85,
+        "NON_VIABLE": 1
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "NO_COVERAGE": 374,
+          "KILLED": 77,
+          "SURVIVED": 34
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "NO_COVERAGE": 361,
+          "KILLED": 74,
+          "SURVIVED": 34
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 1,
+          "NO_COVERAGE": 7,
+          "KILLED": 1
+        },
+        "bradley.SCREENING_ZERO": {
+          "NO_COVERAGE": 121,
+          "KILLED": 18,
+          "SURVIVED": 3
+        },
+        "bradley.SCREENING_NULL": {
+          "NO_COVERAGE": 487,
+          "KILLED": 79,
+          "SURVIVED": 1
+        },
+        "bradley.SWAP_PARAMS": {
+          "NO_COVERAGE": 419,
+          "KILLED": 18,
+          "SURVIVED": 9
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "NO_COVERAGE": 145,
+          "KILLED": 21,
+          "SURVIVED": 4
+        }
+      },
+      "elapsed_s": 314.6
+    },
+    {
+      "bug_id": 77,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.linear"
+      ],
+      "total": 2284,
+      "killed": 192,
+      "survived": 55,
+      "no_coverage": 2037,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.0840630472854641,
+      "viability": 1.0,
+      "statuses": {
+        "NO_COVERAGE": 2037,
+        "SURVIVED": 55,
+        "KILLED": 192
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "NO_COVERAGE": 417,
+          "SURVIVED": 19,
+          "KILLED": 51
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "NO_COVERAGE": 404,
+          "SURVIVED": 18,
+          "KILLED": 49
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 8,
+          "KILLED": 1
+        },
+        "bradley.SCREENING_ZERO": {
+          "NO_COVERAGE": 123,
+          "SURVIVED": 5,
+          "KILLED": 14
+        },
+        "bradley.SCREENING_NULL": {
+          "NO_COVERAGE": 512,
+          "KILLED": 54,
+          "SURVIVED": 1
+        },
+        "bradley.SWAP_PARAMS": {
+          "NO_COVERAGE": 423,
+          "KILLED": 10,
+          "SURVIVED": 9
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "NO_COVERAGE": 150,
+          "SURVIVED": 3,
+          "KILLED": 13
+        }
+      },
+      "elapsed_s": 379.3
+    },
+    {
+      "bug_id": 78,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.ode.events"
+      ],
+      "total": 85,
+      "killed": 25,
+      "survived": 24,
+      "no_coverage": 34,
+      "timed_out": 2,
+      "non_viable": 0,
+      "kill_rate": 0.29411764705882354,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 25,
+        "TIMED_OUT": 2,
+        "SURVIVED": 24,
+        "NO_COVERAGE": 34
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 12,
+          "TIMED_OUT": 1,
+          "SURVIVED": 13,
+          "NO_COVERAGE": 14
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 11,
+          "TIMED_OUT": 1,
+          "SURVIVED": 11,
+          "NO_COVERAGE": 13
+        },
+        "bradley.SCREENING_ZERO": {
+          "NO_COVERAGE": 4,
+          "KILLED": 2
+        },
+        "bradley.SCREENING_NULL": {
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 2
+        }
+      },
+      "elapsed_s": 16.6
+    },
+    {
+      "bug_id": 79,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.util"
+      ],
+      "total": 491,
+      "killed": 269,
+      "survived": 100,
+      "no_coverage": 114,
+      "timed_out": 6,
+      "non_viable": 2,
+      "kill_rate": 0.5478615071283096,
+      "viability": 0.9959266802443992,
+      "statuses": {
+        "KILLED": 269,
+        "SURVIVED": 100,
+        "NO_COVERAGE": 114,
+        "TIMED_OUT": 6,
+        "NON_VIABLE": 2
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 94,
+          "SURVIVED": 47,
+          "TIMED_OUT": 2,
+          "NO_COVERAGE": 2
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 83,
+          "SURVIVED": 44,
+          "TIMED_OUT": 2,
+          "NO_COVERAGE": 2
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 42,
+          "SURVIVED": 2,
+          "NO_COVERAGE": 18
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 32,
+          "NO_COVERAGE": 57,
+          "SURVIVED": 7,
+          "TIMED_OUT": 2
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 18,
+          "NO_COVERAGE": 16
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "NO_COVERAGE": 19
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 2
+        }
+      },
+      "elapsed_s": 47.7
+    },
+    {
+      "bug_id": 80,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.linear"
+      ],
+      "total": 2265,
+      "killed": 161,
+      "survived": 49,
+      "no_coverage": 2055,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.07108167770419425,
+      "viability": 1.0,
+      "statuses": {
+        "NO_COVERAGE": 2055,
+        "KILLED": 161,
+        "SURVIVED": 49
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "NO_COVERAGE": 411,
+          "KILLED": 39,
+          "SURVIVED": 17
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "NO_COVERAGE": 398,
+          "KILLED": 38,
+          "SURVIVED": 16
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 8,
+          "KILLED": 1
+        },
+        "bradley.SCREENING_ZERO": {
+          "NO_COVERAGE": 115,
+          "KILLED": 11,
+          "SURVIVED": 5
+        },
+        "bradley.SCREENING_NULL": {
+          "NO_COVERAGE": 527,
+          "KILLED": 49
+        },
+        "bradley.SWAP_PARAMS": {
+          "NO_COVERAGE": 421,
+          "KILLED": 10,
+          "SURVIVED": 9
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "NO_COVERAGE": 175,
+          "KILLED": 13,
+          "SURVIVED": 2
+        }
+      },
+      "elapsed_s": 255.8
+    },
+    {
+      "bug_id": 81,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.linear"
+      ],
+      "total": 2265,
+      "killed": 161,
+      "survived": 49,
+      "no_coverage": 2055,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.07108167770419425,
+      "viability": 1.0,
+      "statuses": {
+        "NO_COVERAGE": 2055,
+        "KILLED": 161,
+        "SURVIVED": 49
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "NO_COVERAGE": 411,
+          "KILLED": 39,
+          "SURVIVED": 17
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "NO_COVERAGE": 398,
+          "KILLED": 38,
+          "SURVIVED": 16
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 8,
+          "KILLED": 1
+        },
+        "bradley.SCREENING_ZERO": {
+          "NO_COVERAGE": 115,
+          "KILLED": 11,
+          "SURVIVED": 5
+        },
+        "bradley.SCREENING_NULL": {
+          "NO_COVERAGE": 527,
+          "KILLED": 49
+        },
+        "bradley.SWAP_PARAMS": {
+          "NO_COVERAGE": 421,
+          "KILLED": 10,
+          "SURVIVED": 9
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "NO_COVERAGE": 175,
+          "KILLED": 13,
+          "SURVIVED": 2
+        }
+      },
+      "elapsed_s": 186.0
+    },
+    {
+      "bug_id": 82,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.optimization.linear"
+      ],
+      "total": 120,
+      "killed": 88,
+      "survived": 6,
+      "no_coverage": 25,
+      "timed_out": 0,
+      "non_viable": 1,
+      "kill_rate": 0.7333333333333333,
+      "viability": 0.9916666666666667,
+      "statuses": {
+        "KILLED": 88,
+        "SURVIVED": 6,
+        "NON_VIABLE": 1,
+        "NO_COVERAGE": 25
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 20,
+          "SURVIVED": 3,
+          "NO_COVERAGE": 6
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 18,
+          "SURVIVED": 2,
+          "NO_COVERAGE": 6
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 20
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 1,
+          "NO_COVERAGE": 3
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 9,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 20,
+          "NO_COVERAGE": 8,
+          "SURVIVED": 1
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 1,
+          "NO_COVERAGE": 1
+        }
+      },
+      "elapsed_s": 20.1
+    },
+    {
+      "bug_id": 83,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.optimization.linear"
+      ],
+      "total": 121,
+      "killed": 89,
+      "survived": 6,
+      "no_coverage": 25,
+      "timed_out": 0,
+      "non_viable": 1,
+      "kill_rate": 0.7355371900826446,
+      "viability": 0.9917355371900827,
+      "statuses": {
+        "KILLED": 89,
+        "SURVIVED": 6,
+        "NON_VIABLE": 1,
+        "NO_COVERAGE": 25
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 20,
+          "SURVIVED": 3,
+          "NO_COVERAGE": 6
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 18,
+          "SURVIVED": 2,
+          "NO_COVERAGE": 6
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 21
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 1,
+          "NO_COVERAGE": 3
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 9,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 20,
+          "NO_COVERAGE": 8,
+          "SURVIVED": 1
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 1,
+          "NO_COVERAGE": 1
+        }
+      },
+      "elapsed_s": 19.8
+    },
+    {
+      "bug_id": 84,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.optimization.direct"
+      ],
+      "total": 76,
+      "killed": 56,
+      "survived": 18,
+      "no_coverage": 2,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.7368421052631579,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 56,
+        "SURVIVED": 18,
+        "NO_COVERAGE": 2
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 20,
+          "SURVIVED": 7
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 18,
+          "SURVIVED": 7
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 3,
+          "SURVIVED": 1,
+          "NO_COVERAGE": 2
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 3
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 3,
+          "KILLED": 12
+        }
+      },
+      "elapsed_s": 16.1
+    },
+    {
+      "bug_id": 85,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.analysis.solvers"
+      ],
+      "total": 123,
+      "killed": 59,
+      "survived": 38,
+      "no_coverage": 26,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.4796747967479675,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 59,
+        "NO_COVERAGE": 26,
+        "SURVIVED": 38
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 5,
+          "SURVIVED": 16,
+          "NO_COVERAGE": 4
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 5,
+          "SURVIVED": 16,
+          "NO_COVERAGE": 4
+        },
+        "bradley.SCREENING_NULL": {
+          "NO_COVERAGE": 1,
+          "KILLED": 11
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 19,
+          "NO_COVERAGE": 17,
+          "SURVIVED": 1
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "SURVIVED": 5,
+          "KILLED": 18
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 1
+        }
+      },
+      "elapsed_s": 18.4
+    },
+    {
+      "bug_id": 86,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.linear"
+      ],
+      "total": 2196,
+      "killed": 169,
+      "survived": 34,
+      "no_coverage": 1993,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.07695810564663023,
+      "viability": 1.0,
+      "statuses": {
+        "NO_COVERAGE": 1993,
+        "KILLED": 169,
+        "SURVIVED": 34
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "NO_COVERAGE": 406,
+          "KILLED": 43,
+          "SURVIVED": 10
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "NO_COVERAGE": 392,
+          "KILLED": 42,
+          "SURVIVED": 10
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 8,
+          "KILLED": 1
+        },
+        "bradley.SCREENING_ZERO": {
+          "NO_COVERAGE": 107,
+          "KILLED": 11,
+          "SURVIVED": 2
+        },
+        "bradley.SCREENING_NULL": {
+          "NO_COVERAGE": 513,
+          "KILLED": 49
+        },
+        "bradley.SWAP_PARAMS": {
+          "NO_COVERAGE": 397,
+          "SURVIVED": 10,
+          "KILLED": 10
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "NO_COVERAGE": 170,
+          "KILLED": 13,
+          "SURVIVED": 2
+        }
+      },
+      "elapsed_s": 171.5
+    },
+    {
+      "bug_id": 87,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.optimization.linear"
+      ],
+      "total": 119,
+      "killed": 86,
+      "survived": 6,
+      "no_coverage": 26,
+      "timed_out": 0,
+      "non_viable": 1,
+      "kill_rate": 0.7226890756302521,
+      "viability": 0.9915966386554622,
+      "statuses": {
+        "KILLED": 86,
+        "SURVIVED": 6,
+        "NON_VIABLE": 1,
+        "NO_COVERAGE": 26
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 20,
+          "SURVIVED": 3,
+          "NO_COVERAGE": 7
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 18,
+          "SURVIVED": 2,
+          "NO_COVERAGE": 6
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 21
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 1,
+          "NO_COVERAGE": 3
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 9,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 17,
+          "NO_COVERAGE": 8,
+          "SURVIVED": 1
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 1,
+          "NO_COVERAGE": 1
+        }
+      },
+      "elapsed_s": 25.2
+    },
+    {
+      "bug_id": 88,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.optimization.linear"
+      ],
+      "total": 118,
+      "killed": 85,
+      "survived": 6,
+      "no_coverage": 26,
+      "timed_out": 0,
+      "non_viable": 1,
+      "kill_rate": 0.7203389830508474,
+      "viability": 0.9915254237288136,
+      "statuses": {
+        "KILLED": 85,
+        "SURVIVED": 6,
+        "NON_VIABLE": 1,
+        "NO_COVERAGE": 26
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 20,
+          "SURVIVED": 3,
+          "NO_COVERAGE": 7
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 18,
+          "SURVIVED": 2,
+          "NO_COVERAGE": 6
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 20
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 1,
+          "NO_COVERAGE": 3
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 9,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 17,
+          "NO_COVERAGE": 8,
+          "SURVIVED": 1
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 1,
+          "NO_COVERAGE": 1
+        }
+      },
+      "elapsed_s": 77.5
+    },
+    {
+      "bug_id": 89,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.stat"
+      ],
+      "total": 1371,
+      "killed": 299,
+      "survived": 187,
+      "no_coverage": 885,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.21808898614150254,
+      "viability": 1.0,
+      "statuses": {
+        "SURVIVED": 187,
+        "KILLED": 299,
+        "NO_COVERAGE": 885
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "SURVIVED": 87,
+          "KILLED": 99,
+          "NO_COVERAGE": 183
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "SURVIVED": 77,
+          "KILLED": 85,
+          "NO_COVERAGE": 172
+        },
+        "bradley.SWAP_PARAMS": {
+          "NO_COVERAGE": 121,
+          "KILLED": 23,
+          "SURVIVED": 14
+        },
+        "bradley.SCREENING_NULL": {
+          "NO_COVERAGE": 89,
+          "KILLED": 28
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "NO_COVERAGE": 130,
+          "KILLED": 15,
+          "SURVIVED": 8
+        },
+        "bradley.SCREENING_ZERO": {
+          "NO_COVERAGE": 183,
+          "KILLED": 49,
+          "SURVIVED": 1
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 7
+        }
+      },
+      "elapsed_s": 192.6
+    },
+    {
+      "bug_id": 90,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.stat"
+      ],
+      "total": 1371,
+      "killed": 299,
+      "survived": 187,
+      "no_coverage": 885,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.21808898614150254,
+      "viability": 1.0,
+      "statuses": {
+        "SURVIVED": 187,
+        "KILLED": 299,
+        "NO_COVERAGE": 885
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "SURVIVED": 87,
+          "KILLED": 99,
+          "NO_COVERAGE": 183
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "SURVIVED": 77,
+          "KILLED": 85,
+          "NO_COVERAGE": 172
+        },
+        "bradley.SWAP_PARAMS": {
+          "NO_COVERAGE": 121,
+          "KILLED": 23,
+          "SURVIVED": 14
+        },
+        "bradley.SCREENING_NULL": {
+          "NO_COVERAGE": 89,
+          "KILLED": 28
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "NO_COVERAGE": 130,
+          "KILLED": 15,
+          "SURVIVED": 8
+        },
+        "bradley.SCREENING_ZERO": {
+          "NO_COVERAGE": 183,
+          "KILLED": 49,
+          "SURVIVED": 1
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 7
+        }
+      },
+      "elapsed_s": 167.5
+    },
+    {
+      "bug_id": 91,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.fraction"
+      ],
+      "total": 290,
+      "killed": 226,
+      "survived": 26,
+      "no_coverage": 38,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.7793103448275862,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 226,
+        "SURVIVED": 26,
+        "NO_COVERAGE": 38
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 28
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 28
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 64,
+          "SURVIVED": 5,
+          "NO_COVERAGE": 14
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 34,
+          "SURVIVED": 19,
+          "NO_COVERAGE": 4
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 55,
+          "NO_COVERAGE": 15
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 17,
+          "SURVIVED": 2,
+          "NO_COVERAGE": 2
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 3
+        }
+      },
+      "elapsed_s": 22.4
+    },
+    {
+      "bug_id": 92,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.util"
+      ],
+      "total": 327,
+      "killed": 159,
+      "survived": 86,
+      "no_coverage": 77,
+      "timed_out": 3,
+      "non_viable": 2,
+      "kill_rate": 0.48623853211009177,
+      "viability": 0.9938837920489296,
+      "statuses": {
+        "KILLED": 159,
+        "SURVIVED": 86,
+        "NO_COVERAGE": 77,
+        "TIMED_OUT": 3,
+        "NON_VIABLE": 2
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 56,
+          "SURVIVED": 40,
+          "TIMED_OUT": 1,
+          "NO_COVERAGE": 1
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 49,
+          "SURVIVED": 38,
+          "TIMED_OUT": 1,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 25,
+          "SURVIVED": 2,
+          "NO_COVERAGE": 14
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 23,
+          "NO_COVERAGE": 45,
+          "SURVIVED": 3,
+          "TIMED_OUT": 1
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 6,
+          "NO_COVERAGE": 7
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "SURVIVED": 3,
+          "NO_COVERAGE": 9
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 2
+        }
+      },
+      "elapsed_s": 31.1
+    },
+    {
+      "bug_id": 93,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.util"
+      ],
+      "total": 322,
+      "killed": 159,
+      "survived": 86,
+      "no_coverage": 72,
+      "timed_out": 3,
+      "non_viable": 2,
+      "kill_rate": 0.4937888198757764,
+      "viability": 0.9937888198757764,
+      "statuses": {
+        "KILLED": 159,
+        "SURVIVED": 86,
+        "NO_COVERAGE": 72,
+        "TIMED_OUT": 3,
+        "NON_VIABLE": 2
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 56,
+          "SURVIVED": 40,
+          "TIMED_OUT": 1,
+          "NO_COVERAGE": 1
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 49,
+          "SURVIVED": 38,
+          "TIMED_OUT": 1,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 25,
+          "SURVIVED": 2,
+          "NO_COVERAGE": 9
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 23,
+          "NO_COVERAGE": 45,
+          "SURVIVED": 3,
+          "TIMED_OUT": 1
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 6,
+          "NO_COVERAGE": 7
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "SURVIVED": 3,
+          "NO_COVERAGE": 9
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 2
+        }
+      },
+      "elapsed_s": 31.5
+    },
+    {
+      "bug_id": 94,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.util"
+      ],
+      "total": 320,
+      "killed": 159,
+      "survived": 86,
+      "no_coverage": 70,
+      "timed_out": 3,
+      "non_viable": 2,
+      "kill_rate": 0.496875,
+      "viability": 0.99375,
+      "statuses": {
+        "KILLED": 159,
+        "SURVIVED": 86,
+        "NO_COVERAGE": 70,
+        "TIMED_OUT": 3,
+        "NON_VIABLE": 2
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 56,
+          "SURVIVED": 40,
+          "TIMED_OUT": 1
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 49,
+          "SURVIVED": 38,
+          "TIMED_OUT": 1
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 25,
+          "SURVIVED": 2,
+          "NO_COVERAGE": 9
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 23,
+          "NO_COVERAGE": 45,
+          "SURVIVED": 3,
+          "TIMED_OUT": 1
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 6,
+          "NO_COVERAGE": 7
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "SURVIVED": 3,
+          "NO_COVERAGE": 9
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 2
+        }
+      },
+      "elapsed_s": 30.8
+    },
+    {
+      "bug_id": 95,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.distribution"
+      ],
+      "total": 199,
+      "killed": 148,
+      "survived": 28,
+      "no_coverage": 21,
+      "timed_out": 2,
+      "non_viable": 0,
+      "kill_rate": 0.7437185929648241,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 148,
+        "SURVIVED": 28,
+        "NO_COVERAGE": 21,
+        "TIMED_OUT": 2
+      },
+      "by_mutator": {
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 80,
+          "SURVIVED": 11,
+          "NO_COVERAGE": 13,
+          "TIMED_OUT": 2
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 9,
+          "KILLED": 10
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 2
+        },
+        "bradley.FIELD_WRITES": {
+          "KILLED": 28,
+          "NO_COVERAGE": 4,
+          "SURVIVED": 4
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 28,
+          "NO_COVERAGE": 4,
+          "SURVIVED": 4
+        }
+      },
+      "elapsed_s": 31.9
+    },
+    {
+      "bug_id": 96,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.complex"
+      ],
+      "total": 103,
+      "killed": 93,
+      "survived": 1,
+      "no_coverage": 9,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.9029126213592233,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 93,
+        "NO_COVERAGE": 9,
+        "SURVIVED": 1
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 5
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 5
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 4
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 47,
+          "NO_COVERAGE": 6
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 30,
+          "NO_COVERAGE": 2
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 1,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_EMPTY": {
+          "KILLED": 2
+        }
+      },
+      "elapsed_s": 19.0
+    },
+    {
+      "bug_id": 97,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.analysis"
+      ],
+      "total": 335,
+      "killed": 151,
+      "survived": 123,
+      "no_coverage": 55,
+      "timed_out": 6,
+      "non_viable": 0,
+      "kill_rate": 0.4507462686567164,
+      "viability": 1.0,
+      "statuses": {
+        "SURVIVED": 123,
+        "KILLED": 151,
+        "NO_COVERAGE": 55,
+        "TIMED_OUT": 6
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "SURVIVED": 32,
+          "KILLED": 28,
+          "TIMED_OUT": 3,
+          "NO_COVERAGE": 4
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "SURVIVED": 32,
+          "KILLED": 28,
+          "TIMED_OUT": 3,
+          "NO_COVERAGE": 4
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 32,
+          "SURVIVED": 2,
+          "NO_COVERAGE": 11
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "SURVIVED": 51,
+          "NO_COVERAGE": 26,
+          "KILLED": 21
+        },
+        "bradley.SCREENING_NULL": {
+          "NO_COVERAGE": 6,
+          "KILLED": 24
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 18,
+          "SURVIVED": 6,
+          "NO_COVERAGE": 4
+        }
+      },
+      "elapsed_s": 50.0
+    },
+    {
+      "bug_id": 98,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.linear"
+      ],
+      "total": 391,
+      "killed": 0,
+      "survived": 0,
+      "no_coverage": 391,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.0,
+      "viability": 1.0,
+      "statuses": {
+        "NO_COVERAGE": 391
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "NO_COVERAGE": 100
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "NO_COVERAGE": 100
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "NO_COVERAGE": 55
+        },
+        "bradley.SCREENING_NULL": {
+          "NO_COVERAGE": 81
+        },
+        "bradley.SWAP_PARAMS": {
+          "NO_COVERAGE": 40
+        },
+        "bradley.SCREENING_ZERO": {
+          "NO_COVERAGE": 13
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 2
+        }
+      },
+      "elapsed_s": 16.7
+    },
+    {
+      "bug_id": 99,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.util"
+      ],
+      "total": 328,
+      "killed": 159,
+      "survived": 86,
+      "no_coverage": 78,
+      "timed_out": 3,
+      "non_viable": 2,
+      "kill_rate": 0.4847560975609756,
+      "viability": 0.9939024390243902,
+      "statuses": {
+        "KILLED": 159,
+        "SURVIVED": 86,
+        "NO_COVERAGE": 78,
+        "TIMED_OUT": 3,
+        "NON_VIABLE": 2
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 56,
+          "SURVIVED": 40,
+          "TIMED_OUT": 1,
+          "NO_COVERAGE": 1
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 49,
+          "SURVIVED": 38,
+          "TIMED_OUT": 1,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 25,
+          "SURVIVED": 2,
+          "NO_COVERAGE": 15
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 23,
+          "NO_COVERAGE": 45,
+          "SURVIVED": 3,
+          "TIMED_OUT": 1
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 6,
+          "NO_COVERAGE": 7
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "SURVIVED": 3,
+          "NO_COVERAGE": 9
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NON_VIABLE": 2
+        }
+      },
+      "elapsed_s": 33.6
+    },
+    {
+      "bug_id": 100,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.estimation"
+      ],
+      "total": 137,
+      "killed": 111,
+      "survived": 25,
+      "no_coverage": 0,
+      "timed_out": 1,
+      "non_viable": 0,
+      "kill_rate": 0.8102189781021898,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 111,
+        "SURVIVED": 25,
+        "TIMED_OUT": 1
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 47,
+          "SURVIVED": 12,
+          "TIMED_OUT": 1
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 44,
+          "SURVIVED": 11
+        },
+        "bradley.SWAP_PARAMS": {
+          "KILLED": 4,
+          "SURVIVED": 1
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 7,
+          "SURVIVED": 1
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 5
+        },
+        "bradley.SCREENING_EMPTY": {
+          "KILLED": 1
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 3
+        }
+      },
+      "elapsed_s": 39.7
+    },
+    {
+      "bug_id": 101,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.complex"
+      ],
+      "total": 147,
+      "killed": 137,
+      "survived": 1,
+      "no_coverage": 9,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.9319727891156463,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 137,
+        "NO_COVERAGE": 9,
+        "SURVIVED": 1
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 5
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 5
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 5
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 69,
+          "NO_COVERAGE": 6
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 49,
+          "NO_COVERAGE": 2
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 1,
+          "NO_COVERAGE": 1,
+          "KILLED": 2
+        },
+        "bradley.SCREENING_EMPTY": {
+          "KILLED": 2
+        }
+      },
+      "elapsed_s": 26.7
+    },
+    {
+      "bug_id": 102,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.stat.inference"
+      ],
+      "total": 97,
+      "killed": 0,
+      "survived": 0,
+      "no_coverage": 97,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.0,
+      "viability": 1.0,
+      "statuses": {
+        "NO_COVERAGE": 97
+      },
+      "by_mutator": {
+        "bradley.SCREENING_ZERO": {
+          "NO_COVERAGE": 47
+        },
+        "bradley.SCREENING_NULL": {
+          "NO_COVERAGE": 8
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "NO_COVERAGE": 18
+        },
+        "bradley.SWAP_PARAMS": {
+          "NO_COVERAGE": 20
+        },
+        "bradley.FIELD_WRITES": {
+          "NO_COVERAGE": 2
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "NO_COVERAGE": 2
+        }
+      },
+      "elapsed_s": 16.0
+    },
+    {
+      "bug_id": 103,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.distribution"
+      ],
+      "total": 182,
+      "killed": 128,
+      "survived": 27,
+      "no_coverage": 25,
+      "timed_out": 2,
+      "non_viable": 0,
+      "kill_rate": 0.7032967032967034,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 128,
+        "SURVIVED": 27,
+        "NO_COVERAGE": 25,
+        "TIMED_OUT": 2
+      },
+      "by_mutator": {
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 70,
+          "SURVIVED": 10,
+          "NO_COVERAGE": 10,
+          "TIMED_OUT": 2
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 9,
+          "KILLED": 8,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 2,
+          "NO_COVERAGE": 14
+        },
+        "bradley.FIELD_WRITES": {
+          "KILLED": 24,
+          "SURVIVED": 4
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 24,
+          "SURVIVED": 4
+        }
+      },
+      "elapsed_s": 37.8
+    },
+    {
+      "bug_id": 104,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.special"
+      ],
+      "total": 22,
+      "killed": 19,
+      "survived": 1,
+      "no_coverage": 2,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.8636363636363636,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 19,
+        "NO_COVERAGE": 2,
+        "SURVIVED": 1
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 3
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 3
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 13,
+          "NO_COVERAGE": 2,
+          "SURVIVED": 1
+        }
+      },
+      "elapsed_s": 40.1
+    },
+    {
+      "bug_id": 105,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.stat.regression"
+      ],
+      "total": 58,
+      "killed": 0,
+      "survived": 0,
+      "no_coverage": 58,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.0,
+      "viability": 1.0,
+      "statuses": {
+        "NO_COVERAGE": 58
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "NO_COVERAGE": 24
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "NO_COVERAGE": 16
+        },
+        "bradley.SCREENING_ZERO": {
+          "NO_COVERAGE": 17
+        },
+        "bradley.SCREENING_NULL": {
+          "NO_COVERAGE": 1
+        }
+      },
+      "elapsed_s": 63.6
+    },
+    {
+      "bug_id": 106,
+      "status": "ok",
+      "packages": [
+        "org.apache.commons.math.fraction"
+      ],
+      "total": 106,
+      "killed": 76,
+      "survived": 20,
+      "no_coverage": 10,
+      "timed_out": 0,
+      "non_viable": 0,
+      "kill_rate": 0.7169811320754716,
+      "viability": 1.0,
+      "statuses": {
+        "KILLED": 76,
+        "NO_COVERAGE": 10,
+        "SURVIVED": 20
+      },
+      "by_mutator": {
+        "bradley.FIELD_WRITES": {
+          "KILLED": 13,
+          "NO_COVERAGE": 2
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "KILLED": 11
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "KILLED": 13,
+          "NO_COVERAGE": 1,
+          "SURVIVED": 4
+        },
+        "bradley.SCREENING_NULL": {
+          "KILLED": 21,
+          "NO_COVERAGE": 5
+        },
+        "bradley.SWAP_PARAMS": {
+          "SURVIVED": 15,
+          "KILLED": 10,
+          "NO_COVERAGE": 1
+        },
+        "bradley.SCREENING_ZERO": {
+          "KILLED": 8,
+          "SURVIVED": 1
+        },
+        "bradley.SCREENING_EMPTY": {
+          "NO_COVERAGE": 1
+        }
+      },
+      "elapsed_s": 54.7
+    }
+  ],
+  "aggregate": {
+    "bugs_total": 106,
+    "bugs_evaluated": 106,
+    "bugs_skipped": 0,
+    "total_mutants": 56727,
+    "total_killed": 28983,
+    "total_survived": 9008,
+    "total_no_coverage": 18223,
+    "total_timed_out": 400,
+    "total_non_viable": 113,
+    "kill_rate": 0.5109207255804115,
+    "viability": 0.9980080032436054
+  }
+}

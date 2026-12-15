@@ -216,7 +216,134 @@ user-defined commutative methods and default-value field writes, already documen
 deltas (−3 / −6 / −12) are the expected effect of the correctness fixes; they were not individually
 attributed (mutations.xml before/after diff was judged not worth it — impact is small).
 
+## Defects4J evaluation — Math (106/106 bugs, 2026-12-15)
 
+Defects4J v3.0.1 provides labelled real bugs with verified triggering tests. All 106 bugs of the
+`Math` project (commons-math) were evaluated: each fixed revision checked out with `defects4j
+checkout`, compiled with Defects4J's own build (`defects4j compile`, JDK 11; Math's D4J build is
+Ant-based and ignores the pom.xml, so Math-3/Math-4's `<source>5</source>` is not an issue), and
+run through `eval_external.py` with the full 18-mutator Bradley set over the packages the bug's
+fix modified. Full per-bug data: `docs/results-math.json`.
 
+### Aggregate
 
+| Mutants | Killed | Kill% | Survived | NoCov | TimeOut | NonViable | Viability |
+|---|---|---|---|---|---|---|---|
+| 56,727 | 28,983 | 51.1% | 9,008 | 18,223 | 400 | 113 | 99.80% |
 
+- Kill rate over covered mutants (KILLED / (KILLED + SURVIVED)): **76.3%**.
+- Mean per-bug kill rate 61.9%, median 68.5%, range 0%–94.9%.
+- Excluding the 11 JUnit-3-era bugs whose tests PIT did not execute (see below): 40,667 mutants,
+  27,072 killed (66.6% overall, 76.8% of covered), viability 99.75%.
+
+### Kill-rate distribution (per bug, 106 bugs)
+
+| Kill rate | Bugs |
+|---|---|
+| < 30% | 12 |
+| 30–50% | 11 |
+| 50–70% | 39 |
+| 70–90% | 40 |
+| ≥ 90% | 4 |
+
+### Failure modes
+
+1. **Non-viable mutants: 113 / 56,727 (0.20%).** Viability is ≥ 0.98 on 102 bugs; the four
+   exceptions are Math-8 (0.976, 12 non-viable), Math-34 (0.911, 11), Math-35 (0.922, 10) and
+   Math-57 (0.897, 3/29). Non-viable mutants are concentrated: Math-6 (13), Math-8 (12),
+   Math-34 (11), Math-35 (10), Math-75 (9). `SCREENING_EMPTY` accounts for 88 of the 113 — the
+   empty-collection operator is the only systematic bytecode-validity hazard (generics/overload
+   resolution after the call is replaced). `FIELD_WRITES`/`FIELD_WRITES_STRICT` add 8 each,
+   `SCREENING_NULL` 5, `SWAP_PARAMS` 3, `SCREENING_ZERO` 1.
+2. **No coverage: 18,223 (32.1%)**, concentrated in the older JUnit 3 codebase. Eleven bugs have
+   >50% NO_COVERAGE (Math-75, 76, 77, 80, 81, 86, 89, 90, 98, 102, 105) and three (Math-98,
+   Math-102, Math-105) have zero killed mutants — their tests are `junit.framework.TestCase`
+   classes, which the PIT runtime's JUnit 5 plugin does not execute, so coverage is empty. Those
+   three kill rates are *unmeasured*, not 0%: their mutants are generated and viable, and the
+   suite needs a JUnit 3/4 test runner (or `defects4j test` to pick tests) to score them.
+3. **Timeouts: 400 (0.7%)**, concentrated in slow numerical tests: Math-74 (59), Math-7 (57),
+   Math-44 (51), Math-71 (45), Math-39 (40). PIT's per-test timeout, not a tool failure.
+4. **Slowest bugs** (rebuild + 2k+ mutants): Math-6 950 s, Math-38 695 s, Math-54 477 s,
+   Math-7 471 s, Math-20 457 s. Whole sweep: ~194 min of bug time.
+
+### Per-mutator results (all 106 bugs)
+
+| Mutator | Mutants | Killed | Kill% | Survived | NoCov | TimeOut | NonViable |
+|---|---|---|---|---|---|---|---|
+| FIELD_WRITES | 13,582 | 7,004 | 51.6% | 2,928 | 3,491 | 151 | 8 |
+| FIELD_WRITES_STRICT | 12,909 | 6,565 | 50.9% | 2,822 | 3,378 | 136 | 8 |
+| REMOVE_CHAINED_CALL | 5,250 | 2,581 | 49.2% | 715 | 1,943 | 11 | 0 |
+| SCREENING_EMPTY | 348 | 80 | 23.0% | 1 | 179 | 0 | 88 |
+| SCREENING_NULL | 8,278 | 4,597 | 55.5% | 41 | 3,635 | 0 | 5 |
+| SCREENING_ZERO | 7,076 | 4,467 | 63.1% | 375 | 2,172 | 61 | 1 |
+| SWAP_PARAMS | 9,284 | 3,689 | 39.7% | 2,126 | 3,425 | 41 | 3 |
+
+`SWAP_PARAMS` has the highest survivor count (2,126) — the known commutative-method and
+call-site-equivalence problem on numeric code. `SCREENING_NULL` is the most effective operator by
+kill rate among those with real reach.
+
+### Bug-site coverage (spot check, Math 1–4)
+
+| Bug | Method | Bradley mutants | Killed |
+|---|---|---|---|
+| Math-1 | `Fraction.<init>` | 67 | 61 (91%) |
+| Math-1 | `BigFraction.<init>` | 45 | 43 (96%) |
+| Math-2 | `HypergeometricDistribution.getNumericalMean` | 1 | 1 (100%) |
+| Math-3 | `MathArrays.convolve` | 2 | 1 (50%) |
+| Math-4 | `SubLine.intersection` (3D) | 2 | 2 (100%) |
+
+Bradley produces mutants in the methods containing real bugs. The mutants are not the same
+mutation as the bug (Bradley mutates existing calls/fields; the bugs are missing breaks,
+arithmetic reordering, missing special cases, missing null checks), but the test suite detects
+them at a high rate.
+
+### Stock-PIT comparison (Math-2, distribution package)
+
+| | Bradley | Stock PIT (DEFAULTS) |
+|---|---|---|
+| Mutants | 579 | 1718 |
+| Killed | 419 (72.4%) | 1238 (72.1%) |
+| Survived | 112 | 263 |
+| Viability | 0.995 | 1.000 |
+
+Similar kill rates. Stock PIT produces 3× more mutants (its MathMutator and
+RemoveConditionalMutator are very productive on numeric code). At the bug site, stock PIT's
+MathMutator directly targets the arithmetic operations the bug reorders (3 mutants, all killed);
+Bradley's SCREENING_ZERO targets the return value (1 mutant, killed). Complementary, not
+competing.
+
+### Survivor patterns
+
+The 9,008 survivors are dominated by:
+- **FIELD_WRITES on field initializers** — fields whose initial values are never read in the
+  tested code paths. Some are default-value writes (`numElements = 0`, `startIndex = 0`) that are
+  potential equivalent mutants; others are non-default writes (`roundingMode = HALF_UP`,
+  `scale = 64`, `expansionFactor = 2.0`) that represent genuine test gaps.
+- **SWAP_PARAMS on commutative methods** (ArithmeticUtils, Fraction) — the known commutative
+  problem, partially addressed by the configurable skip list.
+- **REMOVE_CHAINED_CALL** on `StringBuilder.append` chains where the remaining substring still
+  satisfies the assertion.
+
+### Reproducing
+
+```bash
+# Install Defects4J (one-time)
+git clone --depth 1 https://github.com/rjust/defects4j /tmp/defects4j
+cd /tmp/defects4j && ./init.sh   # downloads repos, Major, test-gen tools
+
+# Set up JDK 11 (required by Defects4J)
+export JAVA_HOME=~/.local/jdk11
+export PATH=$JAVA_HOME/bin:/tmp/defects4j/framework/bin:$PATH
+export PERL5LIB=/tmp/perl5/lib/perl5
+export TZ=America/Los_Angeles
+
+# Resumable sweep (incremental: writes docs/results-math.json after every bug)
+python3 scripts/d4j_evaluate.py --project Math --bugs 1-106 \
+    --work-dir /tmp/d4j-sweep --out docs/results-math.json --threads 8
+```
+
+`d4j_evaluate.py` compiles each bug's fixed revision with `defects4j compile`, runs Bradley's
+mutators via `eval_external.py`, and merges the result into the JSON after every bug so an
+interrupted sweep resumes where it stopped. `BRADLEY_RUNTIME_DIR` overrides the PIT runtime jar
+directory (use a snapshot copy, otherwise a concurrent `./gradlew preparePitestRuntime` rebuilds
+the jars in place mid-sweep and PIT fails with `ClassNotFoundException`).
