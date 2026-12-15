@@ -13,12 +13,35 @@ base { archivesName = 'bradley' }
 
 repositories { mavenCentral() }
 
+// CI's compatibility matrix overrides this (-PpitestVersion=1.29.10); the default is the pinned release.
+def pinnedPitestVersion = '1.30.2'
+def pitestVersion = providers.gradleProperty('pitestVersion').getOrElse(pinnedPitestVersion)
+
+// Gradle 9 itself needs JVM 17+, so the CI matrix's Java 11 leg runs the build as a toolchain
+// (-Pjdk=11) rather than as the Gradle daemon JVM. Unset: whatever JVM runs Gradle.
+def targetJdk = providers.gradleProperty('jdk').map { JavaLanguageVersion.of(it) }
+if (targetJdk.present) {
+    java { toolchain { languageVersion = targetJdk.get() } }
+}
+
 dependencies {
     // The API/engine jar carries gregor and the relocated ASM that plugin code must compile against.
-    implementation 'org.pitest:pitest:1.30.2'
+    implementation "org.pitest:pitest:${pitestVersion}"
     // Project-scoped hooks, the history SPI and the result-listener API (P5.5) live in a separate
     // artifact; the listener is production code, so this is `implementation`, not test-scoped.
-    implementation 'org.pitest:pitest-entry:1.30.2'
+    implementation "org.pitest:pitest-entry:${pitestVersion}"
+
+    // The plugin logs through the SLF4J facade (Lombok @Slf4j generates the field); the host JVM
+    // supplies the binding. slf4j-jdk14 is test-scoped: it bridges the facade to JUL, so the
+    // warning-capturing tests still see the diagnostics through the JUL logger hierarchy.
+    implementation 'org.slf4j:slf4j-api:2.0.20'
+    testRuntimeOnly 'org.slf4j:slf4j-jdk14:2.0.20'
+
+    // Lombok generates the @Slf4j log field — annotation processing only, never a runtime dep.
+    // 1.18.36 (the first candidate) cannot run on the gate JDK 25: its javac hook fails with
+    // NoSuchFieldException TypeTag::UNKNOWN; 1.18.48 is the current release.
+    compileOnly 'org.projectlombok:lombok:1.18.48'
+    annotationProcessor 'org.projectlombok:lombok:1.18.48'
 
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
@@ -32,7 +55,7 @@ dependencies {
     testImplementation 'io.reactivex.rxjava3:rxjava:3.1.10'
     // P2.12 reactive fixtures: Mutiny (Apache-2.0) and Akka Streams pinned to 2.6.20, the last
     // Apache-2.0 release (2.7+ is BSL). Test-scoped: the operators match by owner name string.
-    testImplementation 'io.smallrye.reactive:mutiny:3.3.2'
+    testImplementation 'io.smallrye.reactive:mutiny:1.10.0'
     testImplementation 'com.typesafe.akka:akka-stream_2.13:2.6.20'
 
     // Error Prone runs as a javac plugin; NullAway rides on it as an extra check.
@@ -59,7 +82,16 @@ tasks.withType(JavaCompile).configureEach {
     // Java 11: PIT's own floor. Plugin code executes inside PIT's JVM, so a higher target locks out users.
     options.release = 11
     options.encoding = 'UTF-8'
-    options.compilerArgs += ['-Xlint:all', '-Werror']
+    // -Xlint:-processing: with a processor on the path (Lombok), javac warns that no processor
+    // claims @NullMarked; -Werror would promote that marker-annotation noise to an error.
+    options.compilerArgs += ['-Xlint:all', '-Xlint:-processing', '-Werror']
+
+    // Error Prone 2.53's javac plugin is compiled for Java 21 (class file 65) and cannot load in a
+    // Java 11 compiler. The JDK 11 matrix leg proves compile + tests under 11; static analysis
+    // runs on the JDK 25 leg, so it is off there rather than the leg being dropped.
+    if (targetJdk.present && targetJdk.get().asInt() < 21) {
+        options.errorprone.enabled = false
+    }
 
     // NullAway on the plugin package only (test code is excluded from strict null checking). JSpecify
     // mode: nullness is scoped by @NullMarked (see package-info.java), not by AnnotatedPackages, and
@@ -166,7 +198,7 @@ tasks.register('checkContracts', Exec) {
 configurations { pitestRuntime { transitive = true } }
 
 dependencies {
-    pitestRuntime 'org.pitest:pitest-command-line:1.30.2'
+    pitestRuntime "org.pitest:pitest-command-line:${pitestVersion}"
     pitestRuntime 'org.pitest:pitest-junit5-plugin:1.2.3'
     pitestRuntime 'org.junit.platform:junit-platform-launcher:1.11.4'
     // javac needs the Jupiter API to compile fixture tests; PIT needs the engine to run them.
@@ -176,6 +208,9 @@ dependencies {
     pitestRuntime 'org.junit.platform:junit-platform-engine:1.11.4'
     pitestRuntime 'org.apache.commons:commons-text:1.12.0'
     pitestRuntime 'org.apache.commons:commons-lang3:3.18.0'
+    // The plugin's @Slf4j classes load the facade at class-init; the corpus/dogfood classpath
+    // comes from this configuration, so it must carry slf4j-api too.
+    pitestRuntime 'org.slf4j:slf4j-api:2.0.20'
 }
 
 tasks.register('preparePitestRuntime', Sync) {
@@ -306,7 +341,10 @@ tasks.register('checkClaims', Exec) {
 tasks.register('checkDogfood', Exec) {
     description = "Bradley's mutators over Bradley's own leaf packages, gated on KILLED→non-KILLED regressions."
     group = 'verification'
-    dependsOn 'preparePitestRuntime'
+    // compileTestJava: the script needs build/classes/java/test; preparePitestRuntime: the runtime jar.
+    // The script skips its own nested Gradle call when invoked from here (see BRADLEY_SKIP_GRADLE).
+    dependsOn 'preparePitestRuntime', 'compileTestJava'
+    environment 'BRADLEY_SKIP_GRADLE', '1'
     inputs.file('scripts/check_dogfood.sh')
     inputs.file('scripts/dogfood_report.py')
     inputs.file('docs/dogfood-baseline.jsonl')
@@ -349,6 +387,17 @@ tasks.register('checkDomain', Exec) {
     commandLine(['python3', 'scripts/check_domain.py', 'fixture-domain'])
 }
 
+tasks.register('checkMutate', Exec) {
+    description = 'P7.4 (experimental) end-to-end: a @Mutate-annotated fixture narrows/widens operators through PIT.'
+    group = 'verification'
+    dependsOn 'preparePitestRuntime'
+    inputs.file('scripts/check_mutate.py')
+    inputs.file('scripts/corpus.py')
+    inputs.files(fileTree('corpus/fixture-mutate') { include 'src/**', 'pitest.conf' })
+    outputs.upToDateWhen { false }
+    commandLine(['python3', 'scripts/check_mutate.py', 'fixture-mutate'])
+}
+
 tasks.register('checkReport', Exec) {
     description = 'P8.1 end-to-end: the survivable report (totals + section) is written by the listener.'
     group = 'verification'
@@ -358,6 +407,72 @@ tasks.register('checkReport', Exec) {
     inputs.files(fileTree('corpus/fixture-report') { include 'src/**', 'pitest.conf' })
     outputs.upToDateWhen { false }
     commandLine(['python3', 'scripts/check_report.py', 'fixture-report'])
+}
+
+tasks.register('checkConfig', Exec) {
+    description = 'P8.2/P3.3 end-to-end: the TOML config gates report sections, output selection, and the state/gating settings.'
+    group = 'verification'
+    dependsOn 'preparePitestRuntime'
+    inputs.file('scripts/check_config.py')
+    inputs.file('scripts/corpus.py')
+    inputs.files(fileTree('corpus/fixture-report') { include 'src/**', 'pitest.conf' })
+    outputs.upToDateWhen { false }
+    commandLine(['python3', 'scripts/check_config.py', 'fixture-report'])
+}
+
+tasks.register('checkExclusions', Exec) {
+    description = 'P3.5 end-to-end: glob exclusion patterns filter mutation targets through PIT with reasons and origin recorded.'
+    group = 'verification'
+    dependsOn 'preparePitestRuntime'
+    inputs.file('scripts/check_exclusions.py')
+    inputs.file('scripts/corpus.py')
+    inputs.files(fileTree('corpus/fixture-exclusions') { include 'src/**', 'pitest.conf' })
+    outputs.upToDateWhen { false }
+    commandLine(['python3', 'scripts/check_exclusions.py', 'fixture-exclusions'])
+}
+
+tasks.register('checkSets', Exec) {
+    description = 'P8.4 end-to-end: user-defined mutation sets resolve through PIT --mutators.'
+    group = 'verification'
+    dependsOn 'preparePitestRuntime'
+    inputs.file('scripts/check_sets.py')
+    inputs.file('scripts/corpus.py')
+    inputs.files(fileTree('corpus/fixture-report') { include 'src/**', 'pitest.conf' })
+    outputs.upToDateWhen { false }
+    commandLine(['python3', 'scripts/check_sets.py', 'fixture-report'])
+}
+
+tasks.register('checkProfiles', Exec) {
+    description = 'P8.5 end-to-end: env-specific profiles apply mutation sets and report config through PIT --mutators.'
+    group = 'verification'
+    dependsOn 'preparePitestRuntime'
+    inputs.file('scripts/check_profiles.py')
+    inputs.file('scripts/corpus.py')
+    inputs.files(fileTree('corpus/fixture-report') { include 'src/**', 'pitest.conf' })
+    outputs.upToDateWhen { false }
+    commandLine(['python3', 'scripts/check_profiles.py', 'fixture-report'])
+}
+
+tasks.register('checkExplain', Exec) {
+    description = 'P3.2 end-to-end: --explain reaches PIT through the bradley feature and emits the effective policy with origins.'
+    group = 'verification'
+    dependsOn 'preparePitestRuntime'
+    inputs.file('scripts/check_explain.py')
+    inputs.file('scripts/corpus.py')
+    inputs.files(fileTree('corpus/fixture-report') { include 'src/**', 'pitest.conf' })
+    outputs.upToDateWhen { false }
+    commandLine(['python3', 'scripts/check_explain.py', 'fixture-report'])
+}
+
+tasks.register('checkAccessPath', Exec) {
+    description = 'P8.6 end-to-end: the access-path model classifies every type role, mutates on uncertainty and reports the taxonomy.'
+    group = 'verification'
+    dependsOn 'preparePitestRuntime'
+    inputs.file('scripts/check_accesspath.py')
+    inputs.file('scripts/corpus.py')
+    inputs.files(fileTree('corpus/fixture-accesspath') { include 'src/**', 'pitest.conf' })
+    outputs.upToDateWhen { false }
+    commandLine(['python3', 'scripts/check_accesspath.py', 'fixture-accesspath'])
 }
 
 tasks.register('checkMetrics', Exec) {
@@ -385,8 +500,16 @@ tasks.register('checkHistory', Exec) {
 tasks.register('verify') {
     description = 'Architectural and guard checks.'
     group = 'verification'
-    dependsOn 'assertNoUnrelocatedAsm', 'checkContracts', 'checkCorpus', 'checkGates', 'checkSpec',
-            'checkReuse', 'checkCrossJdk', 'checkOperatorTable', 'checkClaims', 'checkDogfood',
-            'checkStake', 'checkMetrics', 'checkHistory', 'checkSurvivable', 'checkDomain',
-            'checkReport'
+    // The dogfood baseline records survivor identities from the pinned PIT (1.30.2) and the JDK 25
+    // javac. An older PIT or a JDK 11 javac emits different class bytes/mutant identities, so the
+    // gate runs only on the pinned-PIT, JDK 25 leg of the matrix.
+    def verifyDeps = ['assertNoUnrelocatedAsm', 'checkContracts', 'checkCorpus', 'checkGates', 'checkSpec',
+                      'checkReuse', 'checkCrossJdk', 'checkOperatorTable', 'checkClaims',
+                      'checkStake', 'checkMetrics', 'checkHistory', 'checkSurvivable', 'checkDomain',
+                      'checkMutate', 'checkReport', 'checkConfig', 'checkExplain', 'checkSets',
+                      'checkProfiles', 'checkExclusions', 'checkAccessPath']
+    if (pitestVersion == pinnedPitestVersion && (!targetJdk.present || targetJdk.get().asInt() >= 25)) {
+        verifyDeps << 'checkDogfood'
+    }
+    dependsOn verifyDeps
 }

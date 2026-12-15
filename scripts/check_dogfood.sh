@@ -8,7 +8,11 @@ JAVA_HOME="${JAVA_HOME:-$HOME/.jdks/jdk-25.0.5.1+2}"
 export JAVA_HOME
 export PATH="$JAVA_HOME/bin:$PATH"
 
-./gradlew compileJava compileTestJava preparePitestRuntime --quiet
+# When invoked from the :checkDogfood task, Gradle has already built the classes and the runtime;
+# a nested Gradle invocation would rewrite build/pitest-runtime while sibling verify tasks read it.
+if [ "${BRADLEY_SKIP_GRADLE:-0}" != "1" ]; then
+  ./gradlew compileJava compileTestJava preparePitestRuntime --quiet
+fi
 
 CLASSES=build/classes/java/main
 TESTS=build/classes/java/test
@@ -39,7 +43,7 @@ TARGET_TESTS='bradley.pit.baseline.*Test,bradley.pit.bytecode.*Test,bradley.pit.
 # bare package glob would mutate them too. Mutating a test helper to null throws an unexpected NPE
 # (RUN_ERROR, not a clean kill) and a crashing minion poisons the siblings in its batch. Exclude the
 # tests (and the one non-*Test test helper) from mutation.
-EXCLUDED_CLASSES="$TARGET_TESTS,bradley.pit.report.Json"
+EXCLUDED_CLASSES="$TARGET_TESTS,*Test\$*,bradley.pit.report.Json"
 
 java -cp "$RUNTIME_CP" org.pitest.mutationtest.commandline.MutationCoverageReport \
   --reportDir "$REPORT" \

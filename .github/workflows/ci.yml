@@ -8,22 +8,35 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pitest: ['1.30.2', '1.29.10']
+        jdk: ['25', '11']
     steps:
       - uses: actions/checkout@v4
+      # Gradle 9 itself needs JVM 17+, so the matrix JDK is selected as a compile/test toolchain
+      # (-Pjdk); an 11 toolchain is only available when JAVA_HOME_11_X64 is exported, which is why
+      # it is installed first. 17 and 25 come last so JAVA_HOME (used by the fixture gates'
+      # javac --release 17) is always 25, and :checkCrossJdk has two JDKs >= 17 to compare.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '${{ matrix.jdk }}'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
       - name: Build and guards
-        run: ./gradlew build verify --console=plain
-      - name: Dogfood — the tool on its own suite
-        run: bash scripts/check_dogfood.sh
-      - name: Spec citations
-        run: python3 scripts/check_spec.py
+        run: ./gradlew build verify -PpitestVersion=${{ matrix.pitest }} -Pjdk=${{ matrix.jdk }} --console=plain
       - name: Test report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-results
+          name: test-results-pit${{ matrix.pitest }}-jdk${{ matrix.jdk }}
           path: '*/build/reports/tests/test'

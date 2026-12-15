@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Prove the closure hash (and so the reuse fingerprint) is cross-JDK stable under --release (P6.4).
 
-Compiles one fixture with the two most-different JDK majors discovered under ~/.jdks, both targeting
---release 17, then asserts the class files are byte-identical. Byte-identity is the strongest proof
+Compiles one fixture with the two most-different JDK majors >= 17 (--release 17 needs them)
+discovered under ~/.jdks or from JAVA_HOME_<major>_X64 (CI's setup-java exports one per installed
+JDK), then asserts the class files are byte-identical. Byte-identity is the strongest proof
 available: the closure hash is a pure function of the bytes, so identical bytes imply identical mutant
 keys and fingerprints.
 
@@ -18,7 +19,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import corpus
 
-JDKS_DIR = pathlib.Path.home() / ".jdks"
+JDKS_DIR = pathlib.Path(os.environ.get("BRADLEY_JDKS_DIR") or pathlib.Path.home() / ".jdks")
 
 
 def major_version(jdk_home):
@@ -31,16 +32,23 @@ def major_version(jdk_home):
 
 
 def discover_jdks():
-    """One JDK home per major version under ~/.jdks, keyed by major."""
+    """One JDK home per major >= 17, keyed by major."""
+    homes = []
+    if JDKS_DIR.is_dir():
+        homes += [d for d in sorted(JDKS_DIR.iterdir())
+                  if d.is_dir() and (d / "bin" / "javac").exists()]
+    homes += [pathlib.Path(v) for k, v in sorted(os.environ.items())
+              if k.startswith("JAVA_HOME_") and k.endswith("_X64")
+              and (pathlib.Path(v) / "bin" / "javac").exists()]
     by_major = {}
-    if not JDKS_DIR.is_dir():
-        raise SystemExit(f"check_crossjdk: no JDKs under {JDKS_DIR}")
-    for d in sorted(JDKS_DIR.iterdir()):
-        if d.is_dir() and (d / "bin" / "javac").exists():
-            by_major.setdefault(major_version(d), d)
+    for d in homes:
+        major = major_version(d)
+        if major >= 17:
+            by_major.setdefault(major, d)
     majors = sorted(by_major)
     if len(majors) < 2:
-        raise SystemExit(f"check_crossjdk: need two JDK majors under {JDKS_DIR}; found {majors}")
+        raise SystemExit(f"check_crossjdk: need two JDK majors >= 17 under {JDKS_DIR} "
+                         f"or JAVA_HOME_*_X64; found {majors}")
     return by_major[majors[0]], by_major[majors[-1]]
 
 
