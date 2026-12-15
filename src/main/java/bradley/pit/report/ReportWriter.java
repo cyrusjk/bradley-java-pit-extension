@@ -45,13 +45,19 @@ import org.jspecify.annotations.Nullable;
  * (the log's runs since the last re-baseline, in log order), plus one final cell for the current
  * run derived from the finding itself. The log is best effort — unreadable or absent, the report
  * renders without bars (P8.3#O3 and the failure behaviour).
+ * <p>Contract R5 grows the three-tab structure (D1): the Coverage, Deltas and Trends tabs —
+ * ordered, no single primary lens — render between the totals and the detail sections when the
+ * caller supplies {@link TabData}. Without tab data the document is the pre-R5 report, byte for
+ * byte.
  */
 @Slf4j
 public final class ReportWriter {
 
     private static final String NO_ELEMENT = "(no element)";
 
-    private static final String ATTR_CLOSE = "\">";
+    private static final String SECTION_CLOSE = "</section>\n";
+
+    private static final String QUOTED_GT = "\">";
 
     private static final String CSS = ""
             + "body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif;"
@@ -79,7 +85,43 @@ public final class ReportWriter {
             + ".bar > span { display: inline-block; width: 10px; height: 10px; border-radius: 2px;"
             + " background: #8b949e; }\n"
             + ".bar > .status-KILLED { background: #1a7f37; }\n"
-            + ".bar > .status-SURVIVED { background: #cf222e; }\n";
+            + ".bar > .status-SURVIVED { background: #cf222e; }\n"
+            // The R5 tab structure: radio-input tabs (no script) + the coverage tree + data tables.
+            + ".tabs { margin: 16px 0; }\n"
+            + ".tabs > input { position: absolute; opacity: 0; }\n"
+            + ".tabs > label { display: inline-block; padding: 6px 16px; cursor: pointer;"
+            + " font-size: 13px; font-weight: 600; color: #57606a; border: 1px solid #d0d7de;"
+            + " border-bottom: none; border-radius: 6px 6px 0 0; background: #f6f8fa; }\n"
+            + ".tabs > input:checked + label { color: #1f2328; background: #fff; }\n"
+            + ".tab-panel { display: none; border: 1px solid #d0d7de;"
+            + " border-radius: 0 6px 6px 6px; padding: 12px 16px; }\n"
+            + "#tab-coverage:checked ~ #panel-coverage,"
+            + " #tab-deltas:checked ~ #panel-deltas,"
+            + " #tab-trends:checked ~ #panel-trends { display: block; }\n"
+            + "details.pkg { margin: 2px 0; }\n"
+            + "details.pkg > summary { font-family: ui-monospace, monospace; font-size: 13px;"
+            + " font-weight: 600; cursor: pointer; padding: 2px 0; }\n"
+            + "details.cls { margin: 2px 0 2px 18px; }\n"
+            + "details.cls > summary { font-family: ui-monospace, monospace; font-size: 12px;"
+            + " cursor: pointer; padding: 1px 0; }\n"
+            + "table.cov { border-collapse: collapse; font-family: ui-monospace, monospace;"
+            + " font-size: 12px; margin: 4px 0 8px 18px; }\n"
+            + "table.cov td { padding: 0 10px 0 0; vertical-align: top; white-space: pre; }\n"
+            + "table.cov td.ln { color: #57606a; text-align: right; user-select: none; }\n"
+            + "table.cov td.mut { white-space: normal; }\n"
+            + "tr.cov-no td.txt { background: #ffebe9; }\n"
+            + "tr.cov-none td.txt { color: #8b949e; }\n"
+            + "table.data { border-collapse: collapse; font-size: 12px; margin: 4px 0 10px; }\n"
+            + "table.data th, table.data td { border: 1px solid #d0d7de; padding: 3px 8px;"
+            + " text-align: right; }\n"
+            + "table.data th { background: #f6f8fa; }\n"
+            + "table.data td:first-child, table.data th:first-child { text-align: left;"
+            + " font-family: ui-monospace, monospace; }\n"
+            + "ul.delta-list { margin: 0 0 8px; padding-left: 4px; list-style: none; }\n"
+            + "li.delta-item { margin: 4px 0; font-size: 13px; }\n"
+            + "svg.chart { display: block; margin: 4px 0 12px; max-width: 100%; }\n"
+            + "svg.chart text { font-size: 10px; fill: #57606a; }\n"
+            + "svg.chart text.value { fill: #1f2328; font-weight: 600; }";
 
     private ReportWriter() {}
 
@@ -114,6 +156,19 @@ public final class ReportWriter {
     public static String write(
             List<MutationFinding> findings, @Nullable Path historyPath, ReportConfig config,
             List<String> exclusionPatterns, List<ExclusionRecord> exclusions) {
+        return write(findings, historyPath, config, exclusionPatterns, exclusions, null);
+    }
+
+    /**
+     * Renders the report document with the R5 three-tab structure: {@code tabs} carries the
+     * per-class coverage, the per-class findings, the coverage series path and the current run's
+     * delta. A null {@code tabs} renders the pre-R5 document — the tabs are the grown structure,
+     * not a replacement for the sections around them.
+     */
+    public static String write(
+            List<MutationFinding> findings, @Nullable Path historyPath, ReportConfig config,
+            List<String> exclusionPatterns, List<ExclusionRecord> exclusions,
+            @Nullable TabData tabs) {
         log.debug("Report sections: totals={}, survivable={}, historyBars={}",
                 config.totals(), config.survivable(), config.historyBars());
         int killed = 0;
@@ -134,8 +189,8 @@ public final class ReportWriter {
             }
         }
         int denominator = killed + survived;
-        String score = String.format(Locale.ROOT, "%.1f",
-                denominator == 0 ? 0.0 : 100.0 * killed / denominator);
+        double scoreValue = denominator == 0 ? 0.0 : 100.0 * killed / denominator;
+        String score = String.format(Locale.ROOT, "%.1f", scoreValue);
 
         acknowledged.sort((a, b) -> sortKey(a).compareTo(sortKey(b)));
         Map<String, List<MutationFinding>> byElement = new TreeMap<>();
@@ -166,7 +221,10 @@ public final class ReportWriter {
                     .append(killed).append(" killed · ").append(survived).append(" survived · ")
                     .append(acknowledged.size())
                     .append(" acknowledged (excluded from both counts)</p>\n")
-                    .append("</section>\n");
+                    .append(SECTION_CLOSE);
+        }
+        if (null != tabs) {
+            appendTabs(sb, findings, historyPath, config, tabs, scoreValue);
         }
         if (hasAccessPath(findings)) {
             appendTaxonomy(sb, findings);
@@ -194,10 +252,40 @@ public final class ReportWriter {
                     }
                 }
             }
-            sb.append("</section>\n");
+            sb.append(SECTION_CLOSE);
         }
         sb.append("</body>\n</html>\n");
         return sb.toString();
+    }
+
+    /**
+     * The R5 tab block (D1's ruling — all three, ordered): radio-input tabs, no script, Coverage
+     * first. Each panel is a pure rendering of its tab's data; the panels stay in the document
+     * whether displayed or not, so a consumer can read every tab from the file alone.
+     */
+    private static void appendTabs(
+            StringBuilder sb, List<MutationFinding> findings, @Nullable Path historyPath,
+            ReportConfig config, TabData tabs, double scoreValue) {
+        sb.append("<div class=\"tabs\" id=\"tabs\">\n")
+                .append("<input type=\"radio\" name=\"bradley-tab\" id=\"tab-coverage\"")
+                .append(" checked=\"checked\">\n")
+                .append("<label for=\"tab-coverage\">Coverage</label>\n")
+                .append("<input type=\"radio\" name=\"bradley-tab\" id=\"tab-deltas\">\n")
+                .append("<label for=\"tab-deltas\">Deltas</label>\n")
+                .append("<input type=\"radio\" name=\"bradley-tab\" id=\"tab-trends\">\n")
+                .append("<label for=\"tab-trends\">Trends</label>\n")
+                .append("<section class=\"tab-panel\" id=\"panel-coverage\">\n<h2>Coverage</h2>\n")
+                .append(CoverageTab.render(tabs.getCoverage(), tabs.getFindingsByClass()))
+                .append(SECTION_CLOSE)
+                .append("<section class=\"tab-panel\" id=\"panel-deltas\">\n<h2>Deltas</h2>\n")
+                .append(DeltasTab.render(historyPath, tabs.getCurrentDelta(), findings,
+                        tabs.getCoverage(), tabs.getCoverageSeriesPath()))
+                .append(SECTION_CLOSE)
+                .append("<section class=\"tab-panel\" id=\"panel-trends\">\n<h2>Trends</h2>\n")
+                .append(TrendsTab.render(historyPath, tabs.getCurrentDelta(), findings,
+                        tabs.getCoverage(), tabs.getCoverageSeriesPath(), config, scoreValue))
+                .append(SECTION_CLOSE)
+                .append("</div>\n");
     }
 
     /**
@@ -259,7 +347,7 @@ public final class ReportWriter {
                 .append("<h3>By classification</h3>\n<ul>\n");
         for (Taxonomy taxonomy : Taxonomy.values()) {
             sb.append("<li data-classification=\"").append(taxonomy.name())
-                    .append("\" data-count=\"").append(classifications.get(taxonomy)).append(ATTR_CLOSE)
+                    .append("\" data-count=\"").append(classifications.get(taxonomy)).append(QUOTED_GT)
                     .append(taxonomy.name()).append(" — ")
                     .append(escape(taxonomy.reviewerAction())).append("</li>\n");
         }
@@ -269,7 +357,7 @@ public final class ReportWriter {
             sb.append("<li data-type-role=\"").append(escape(entry.getKey().label()))
                     .append("\" data-count=\"").append(counts[0])
                     .append("\" data-suppressed=\"").append(counts[1])
-                    .append("\" data-relocated=\"").append(counts[2]).append(ATTR_CLOSE)
+                    .append("\" data-relocated=\"").append(counts[2]).append(QUOTED_GT)
                     .append(escape(entry.getKey().label())).append(" — ")
                     .append(counts[0]).append(countNoun(counts[0], "mutant", "mutants"))
                     .append(", ").append(counts[1]).append(" suppressed</li>\n");
@@ -308,7 +396,7 @@ public final class ReportWriter {
         for (String pattern : patterns) {
             List<ExclusionRecord> matched = byPattern.getOrDefault(pattern, List.of());
             sb.append("<li data-pattern=\"").append(escape(pattern))
-                    .append("\" data-count=\"").append(matched.size()).append("\">")
+                    .append("\" data-count=\"").append(matched.size()).append(QUOTED_GT)
                     .append(escape(pattern)).append(" — ");
             if (matched.isEmpty()) {
                 sb.append("matched nothing");
@@ -344,7 +432,7 @@ public final class ReportWriter {
                 sb.append("</ul>\n</section>\n");
             }
         }
-        sb.append("</section>\n");
+        sb.append(SECTION_CLOSE);
     }
 
     /** A deterministic sort key over an exclusion record's rendered fields. */
@@ -355,7 +443,7 @@ public final class ReportWriter {
                 exclusion.getPattern());
     }
 
-    private static String countNoun(int count, String singular, String plural) {
+    static String countNoun(int count, String singular, String plural) {
         return (1 == count ? " " + singular : " " + plural);
     }
 
@@ -373,15 +461,7 @@ public final class ReportWriter {
             HistoryStore store = HistoryStore.load(historyPath);
             List<String> configs = new ArrayList<>();
             store.getRuns().forEach(run -> configs.add(run.getConfigHash()));
-            // The window starts at the last re-baseline: a config change resets the state, so the
-            // bar never crosses one (P8.3#I1/O4). The boundary is the run AFTER the last config
-            // change — scanning forward, the first index whose config differs from its predecessor.
-            int start = 0;
-            for (int i = 1; i < configs.size(); i++) {
-                if (!configs.get(i - 1).equals(configs.get(i))) {
-                    start = i;
-                }
-            }
+            int start = windowStart(configs);
             Map<MutantKey, List<String>> windows = new LinkedHashMap<>();
             for (int runIndex = start; runIndex < configs.size(); runIndex++) {
                 Map<MutantKey, MutantResult> snapshot = store.snapshot(runIndex).getResults();
@@ -395,6 +475,20 @@ public final class ReportWriter {
             // The bars are best effort: a log that cannot be read renders no bars, no failure.
             return Map.of();
         }
+    }
+
+    /**
+     * The window's first run index: the run AFTER the last re-baseline. A config change resets
+     * the state, so neither the P8.3 bar nor the R5 Deltas window ever crosses one (P8.3#I1/O4).
+     */
+    static int windowStart(List<String> configHashes) {
+        int start = 0;
+        for (int i = 1; i < configHashes.size(); i++) {
+            if (!configHashes.get(i - 1).equals(configHashes.get(i))) {
+                start = i;
+            }
+        }
+        return start;
     }
 
     private static void appendGroup(
@@ -413,8 +507,8 @@ public final class ReportWriter {
             StringBuilder sb, MutationFinding finding, Map<MutantKey, List<String>> windows) {
         SurvivableAcknowledgement ack = finding.getAcknowledgement();
         String status = finding.getStatus().name();
-        sb.append("<li class=\"ack\" data-status=\"").append(status).append(ATTR_CLOSE)
-                .append("<span class=\"status status-").append(status).append("\">")
+        sb.append("<li class=\"ack\" data-status=\"").append(status).append(QUOTED_GT)
+                .append("<span class=\"status status-").append(status).append(QUOTED_GT)
                 .append(status).append("</span> ")
                 .append("<span class=\"desc\">").append(escape(finding.getDescription()))
                 .append("</span> ")
@@ -454,7 +548,7 @@ public final class ReportWriter {
     }
 
     /** A total sort key over every field a line item renders, so input order cannot drift output. */
-    private static String sortKey(MutationFinding finding) {
+    static String sortKey(MutationFinding finding) {
         SurvivableAcknowledgement ack = finding.getAcknowledgement();
         return String.join("\u0000",
                 null == finding.getFile() ? "" : finding.getFile(),
@@ -467,7 +561,7 @@ public final class ReportWriter {
                 null == ack ? "" : String.join("\u0001", new TreeSet<>(ack.getDomains())));
     }
 
-    private static String escape(String raw) {
+    static String escape(String raw) {
         if (null == raw) {
             return "";
         }

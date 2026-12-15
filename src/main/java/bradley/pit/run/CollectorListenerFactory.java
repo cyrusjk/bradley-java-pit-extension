@@ -35,32 +35,39 @@ import bradley.pit.metrics.MetricsAppender;
 import bradley.pit.metrics.MetricsEvent;
 import bradley.pit.profile.ProfilesConfig;
 import bradley.pit.profile.ProfilesGroup;
+import bradley.pit.report.ClassCoverage;
 import bradley.pit.report.ExplainPolicy;
 import bradley.pit.report.MutationFinding;
 import bradley.pit.report.ReportConfig;
 import bradley.pit.report.ReportWriter;
 import bradley.pit.report.SarifWriter;
+import bradley.pit.report.TabData;
 import bradley.pit.stake.StakeHandler;
 import bradley.pit.stake.StakeResolver;
 import bradley.pit.survivable.MutatorNameValidator;
 import bradley.pit.survivable.ResultTimeNameCheck;
 import bradley.pit.survivable.SurvivableAcknowledgement;
 import bradley.pit.survivable.SurvivableHandler;
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -207,11 +214,13 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
                     }
                     Path reportPath = outputDir.resolve(reportConfig.reportFile());
                     log.debug("Writing report to {}", reportPath);
+                    TabData tabData = buildTabData(
+                            args, collector, coveragePath, historyPath, configHash);
                     try {
                         Files.writeString(reportPath, ReportWriter.write(collector.getFindings(),
                                 null == historyPath ? null : Path.of(historyPath), reportConfig,
                                 exclusionSettings.exclusions().patterns(),
-                                collector.getExclusions()),
+                                collector.getExclusions(), tabData),
                                 StandardCharsets.UTF_8);
                     } catch (IOException e) {
                         throw new IllegalStateException("could not write report " + reportPath, e);
@@ -480,6 +489,129 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
             sb.append(first ? "" : ",").append(Json.quote(value));
             first = false;
         }
+    }
+
+    /**
+     * The R5 tab inputs, resolved before the report is written: the per-class coverage with the
+     * source the run's locator can find, the findings grouped by the class they mutate (via the
+     * resolved addresses — a finding without one has no class to hang on), the coverage series
+     * path, and the current run's delta against the log's last recorded state. The delta here is
+     * the same computation {@link #emitDelta} performs for the append; the report reads it
+     * before the append lands, exactly as the P8.3 bars read the log before the current run's
+     * records exist.
+     */
+    static TabData buildTabData(
+            ListenerArguments args, ResultCollector collector,
+            @Nullable String coverageSeriesPath, @Nullable String historyPath,
+            String configHash) {
+        List<ClassCoverage> coverage = new ArrayList<>();
+        List<ClassName> classes = new ArrayList<>(args.data().getMutationClassPaths().code());
+        classes.sort(Comparator.comparing(ClassName::asJavaName));
+        for (ClassName cls : classes) {
+            ClassLines lines = args.getCoverage().getCodeLinesForClass(cls);
+            if (null == lines || lines.asList().isEmpty()) {
+                continue;
+            }
+            List<Integer> codeLines = new ArrayList<>();
+            for (ClassLine line : lines.asList()) {
+                codeLines.add(line.getLineNumber());
+            }
+            Set<Integer> coveredLines = new HashSet<>();
+            for (ClassLine line : args.getCoverage().getCoveredLines(cls)) {
+                coveredLines.add(line.getLineNumber());
+            }
+            coverage.add(ClassCoverage.of(
+                    cls.asJavaName(), locateSourceLines(args, cls.asJavaName()),
+                    codeLines, coveredLines));
+        }
+        Map<String, List<MutationFinding>> findingsByClass = new TreeMap<>();
+        for (MutationFinding finding : collector.getFindings()) {
+            MutantAddress address = collector.getAddresses().get(finding.getKey());
+            if (null == address) {
+                continue;
+            }
+            findingsByClass.computeIfAbsent(address.getClassName(), k -> new ArrayList<>())
+                    .add(finding);
+        }
+        RunDelta currentDelta = computeDelta(historyPath, configHash, collector);
+        return TabData.of(coverage, findingsByClass, coverageSeriesPath, currentDelta);
+    }
+
+    /**
+     * The current run's delta against the delta log's last recorded state, or null when no log is
+     * wired, the log is absent or unreadable, or the log holds no run yet. Best effort — the same
+     * failure behaviour as the P8.3 bar window.
+     */
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // the best-effort read is the contract
+    static @Nullable RunDelta computeDelta(
+            @Nullable String historyPath, String configHash, ResultCollector collector) {
+        if (null == historyPath || null == configHash) {
+            return null;
+        }
+        Path path = Path.of(historyPath);
+        if (!Files.exists(path)) {
+            return null;
+        }
+        try {
+            HistoryStore store = HistoryStore.load(path);
+            if (store.getRuns().isEmpty()) {
+                return null;
+            }
+            RunSnapshot last = store.snapshot(store.getRuns().size() - 1);
+            return TransitionComputation.compute(
+                    last.getHeader().getConfigHash(), configHash,
+                    last.getResults(), collector.getResults(),
+                    collector.getAddresses(), store.getRefs());
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
+     * The class's source lines through the run's own source locator (contract R5 — the shipped
+     * coverage channel, not a re-scan), or null when the locator finds nothing: the Coverage tab
+     * then renders line numbers only, never a guess. The null is the contract — an empty list
+     * would mean "located, and empty", which the tree must not confuse.
+     */
+    @SuppressWarnings({"PMD.AvoidCatchingGenericException", "PMD.ReturnEmptyCollectionRatherThanNull"})
+    private static @Nullable List<String> locateSourceLines(ListenerArguments args, String className) {
+        if (null == args.getLocator()) {
+            return null;
+        }
+        try {
+            List<String> sourceDirs = new ArrayList<>();
+            for (Path dir : args.data().getSourcePaths()) {
+                sourceDirs.add(dir.toString());
+            }
+            Optional<Reader> located =
+                    args.getLocator().locate(sourceDirs, sourceFileName(className));
+            if (located.isEmpty()) {
+                return null;
+            }
+            try (BufferedReader reader = new BufferedReader(located.get())) {
+                return reader.lines().collect(Collectors.toList());
+            }
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
+     * PIT's locator matches on the FILE name ({@code searchFromRoot}), not the class name — and a
+     * nested class lives in its outer class's file, so the outermost simple name is what it
+     * consumes.
+     */
+    private static String sourceFileName(String className) {
+        String name = className;
+        int dot = name.lastIndexOf('.');
+        if (dot >= 0) {
+            name = name.substring(dot + 1);
+        }
+        int dollar = name.indexOf('$');
+        if (dollar >= 0) {
+            name = name.substring(0, dollar);
+        }
+        return name + ".java";
     }
 
     /**

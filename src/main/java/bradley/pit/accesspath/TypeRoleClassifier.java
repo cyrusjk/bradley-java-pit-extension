@@ -30,7 +30,7 @@ public final class TypeRoleClassifier {
 
     private static final String RECORD_SUPER = "java/lang/Record";
 
-    private static final String ANNOTATED = "annotated @";
+    private static final String ANNOTATED_AT = "annotated @";
 
     private static final Set<String> ENTITY_ANNOTATIONS = Set.of("Entity", "Embeddable");
 
@@ -81,7 +81,7 @@ public final class TypeRoleClassifier {
         for (Map.Entry<String, String> annotation : scan.classAnnotations.entrySet()) {
             if ("Generated".equals(annotation.getKey())) {
                 return new Inference(
-                        TypeRole.GENERATED, ANNOTATED + annotation.getValue(),
+                        TypeRole.GENERATED, ANNOTATED_AT + annotation.getValue(),
                         annotation.getValue());
             }
         }
@@ -89,7 +89,7 @@ public final class TypeRoleClassifier {
             for (Map.Entry<String, String> annotation : method.annotations.entrySet()) {
                 if ("Generated".equals(annotation.getKey())) {
                     return new Inference(
-                            TypeRole.GENERATED, ANNOTATED + annotation.getValue(),
+                            TypeRole.GENERATED, ANNOTATED_AT + annotation.getValue(),
                             annotation.getValue());
                 }
             }
@@ -116,7 +116,7 @@ public final class TypeRoleClassifier {
         for (String annotation : scan.classAnnotations.keySet()) {
             if (ENTITY_ANNOTATIONS.contains(annotation)) {
                 return new Inference(
-                        TypeRole.ENTITY_RECORD, ANNOTATED + annotation, null);
+                        TypeRole.ENTITY_RECORD, ANNOTATED_AT + annotation, null);
             }
         }
         for (String annotation : scan.fieldAnnotations) {
@@ -154,7 +154,7 @@ public final class TypeRoleClassifier {
         for (String annotation : scan.classAnnotations.keySet()) {
             if (BEAN_ANNOTATIONS.contains(annotation)) {
                 return new Inference(
-                        TypeRole.FRAMEWORK_BEAN, ANNOTATED + annotation, null);
+                        TypeRole.FRAMEWORK_BEAN, ANNOTATED_AT + annotation, null);
             }
         }
         if (!scan.directReads.isEmpty()) {

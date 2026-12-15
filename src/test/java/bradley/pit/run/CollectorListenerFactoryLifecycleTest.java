@@ -627,6 +627,67 @@ class CollectorListenerFactoryLifecycleTest {
         }
     }
 
+    /**
+     * R5 wiring: the report's tabs read the coverage series and the delta log wired by the run's
+     * settings, each at its own path. A swap of the two path arguments would leave the Deltas
+     * window absent and the coverage change unreadable.
+     */
+    @Test
+    void reportTabsReadTheWiredCoverageSeriesAndHistoryLog(@TempDir Path tempDir) throws Exception {
+        // spec: R5 — buildTabData receives coveragePath and historyPath in their own slots.
+        Path reportDir = tempDir.resolve("report");
+        Files.createDirectories(reportDir);
+        Path historyPath = tempDir.resolve("history.jsonl");
+        Path coveragePath = tempDir.resolve("coverage.jsonl");
+        Files.write(historyPath, List.of(
+                "{\"run\":\"run-1\",\"commit\":null,\"base\":null,\"configHash\":\"cfg\","
+                        + "\"schema\":1,\"tool\":\"pitest\",\"durationMs\":0,"
+                        + "\"timestamp\":\"2026-12-15T00:00:00Z\"}"));
+        Files.write(coveragePath, List.of(
+                "{\"timestamp\":\"2026-12-15T00:00:00Z\",\"commit\":\"c\","
+                        + "\"className\":\"bradley.pit.run.ClassPathIndex\","
+                        + "\"coveredLines\":1,\"totalLines\":3}"));
+
+        URL testClassesUrl = CollectorListenerFactoryLifecycleTest.class
+                .getProtectionDomain().getCodeSource().getLocation();
+        Path testClassesDir = Path.of(testClassesUrl.toURI());
+        Path mainClassesDir = testClassesDir.getParent().resolve("main");
+        ReportOptions options = new ReportOptions();
+        options.setClassPathElements(List.of(mainClassesDir.toString(), testClassesDir.toString()));
+        options.setReportDir(reportDir.toString());
+        options.setMutators(List.of("bradley.SCREENING_ZERO"));
+        options.setFeatures(List.of("+bradley"));
+        options.setTargetClasses(List.of("bradley.pit.run.*"));
+        FeatureSetting setting = new FeatureSetting("bradley", ToggleStatus.ACTIVATE,
+                Map.of("coveragePath", List.of(coveragePath.toString()),
+                        "historyPath", List.of(historyPath.toString())));
+        ListenerArguments args = new ListenerArguments(
+                null, emptyCoverage(), null, null, 0L, false, options, List.of())
+                .withSetting(setting);
+
+        MutationResultListener listener =
+                new CollectorListenerFactory().getListener(new Properties(), args);
+        listener.runStart();
+        Location loc = Location.location(
+                ClassName.fromString("bradley/pit/run/ClassPathIndex"),
+                "getProjectClassNames", "()Ljava/util/Set;");
+        MutationIdentifier id = new MutationIdentifier(loc, 0, "bradley.SCREENING_ZERO");
+        MutationDetails details = new MutationDetails(
+                id, "ClassPathIndex.java", "replaced 0 with 1", 10, 0);
+        MutationResult result = new MutationResult(details,
+                new MutationStatusTestPair(1, DetectionStatus.KILLED, "SomeTest#someMethod"));
+        listener.handleMutationResult(new ClassMutationResults(List.of(result)));
+        listener.runEnd();
+
+        String report = Files.readString(reportDir.resolve("bradley-report.html"));
+        assertTrue(report.contains("data-window-start=\"1\""),
+                "the Deltas tab must read the wired delta log: " + report);
+        assertTrue(report.contains("data-covered-before="),
+                "the Deltas tab must read the wired coverage series: " + report);
+        assertTrue(report.contains("<tr data-run=\"current\""),
+                "the Deltas tab must compute the current delta against the wired log: " + report);
+    }
+
     private static String writeConfig(Path tempDir, String pattern) throws Exception {
         Path file = tempDir.resolve("exclusions-config.toml");
         Files.write(file, List.of("[exclusions]", "globs = \"" + pattern + "\""));
