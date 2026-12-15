@@ -14,6 +14,10 @@ import org.jspecify.annotations.Nullable;
  */
 public final class ApplicabilityMatrix {
 
+    private static final String REASON_NO_ENTRY = ": no matrix entry, mutate by default";
+
+    private static final String REASON_MUTATE = ": mutate";
+
     private ApplicabilityMatrix() {}
 
     /**
@@ -73,9 +77,8 @@ public final class ApplicabilityMatrix {
                         : ApplicabilityPolicy.MUTATE;
             case UNCLASSIFIED:
                 return ApplicabilityPolicy.MUTATE;
-            default:
-                return ApplicabilityPolicy.MUTATE;
         }
+        return ApplicabilityPolicy.MUTATE;
     }
 
     private static String reasonOf(
@@ -93,12 +96,12 @@ public final class ApplicabilityMatrix {
         switch (typeRole) {
             case PLAIN_SERVICE:
                 return operatorRole == OperatorRole.DECLARATIVE
-                        ? pair + ": no matrix entry, mutate by default"
+                        ? pair + REASON_NO_ENTRY
                         : pair + ": direct access, mutate";
             case FRAMEWORK_BEAN:
                 return operatorRole == OperatorRole.FIELD_WRITE && !stateRead
                         ? pair + ": field not read directly (reflective), suppress"
-                        : pair + ": mutate";
+                        : pair + REASON_MUTATE;
             case CONFIG_HOLDER:
                 return configHolderReason(pair, operatorRole);
             case ENTITY_RECORD:
@@ -108,7 +111,7 @@ public final class ApplicabilityMatrix {
             case TEST_DOUBLE:
                 return testDoubleReason(pair, operatorRole);
             default:
-                return pair + ": mutate";
+                return pair + REASON_MUTATE;
         }
     }
 
@@ -119,9 +122,9 @@ public final class ApplicabilityMatrix {
             case DECLARATIVE:
                 return pair + ": mutate the declaration that defines the binding";
             case CONTRACT_REMOVAL:
-                return pair + ": no matrix entry, mutate by default";
+                return pair + REASON_NO_ENTRY;
             default:
-                return pair + ": mutate";
+                return pair + REASON_MUTATE;
         }
     }
 
@@ -132,7 +135,7 @@ public final class ApplicabilityMatrix {
         if (operatorRole == OperatorRole.CONTRACT_REMOVAL) {
             return pair + ": framework contract carries the state, suppress";
         }
-        return pair + ": mutate";
+        return pair + REASON_MUTATE;
     }
 
     private static String generatedReason(
@@ -146,9 +149,9 @@ public final class ApplicabilityMatrix {
             return pair + ": generated body, suppress";
         }
         if (operatorRole == OperatorRole.DECLARATIVE) {
-            return pair + ": no matrix entry, mutate by default";
+            return pair + REASON_NO_ENTRY;
         }
-        return pair + ": mutate";
+        return pair + REASON_MUTATE;
     }
 
     private static String testDoubleReason(String pair, OperatorRole operatorRole) {
@@ -159,8 +162,8 @@ public final class ApplicabilityMatrix {
             return pair + ": wiring method, suppress";
         }
         if (operatorRole == OperatorRole.CONTRACT_REMOVAL) {
-            return pair + ": no matrix entry, mutate by default";
+            return pair + REASON_NO_ENTRY;
         }
-        return pair + ": mutate";
+        return pair + REASON_MUTATE;
     }
 }

@@ -18,10 +18,10 @@ import org.jspecify.annotations.Nullable;
  * The TOML configuration surface (contract P8.2): the report's section switches and output
  * selection, the explain switches of contract P3.2, the state and gating settings of contract
  * P3.3 (the {@code history}, {@code coverage} and {@code domain} tables), the glob exclusions
- * of contract P3.5 (the {@code exclusions} table), and the artifact filenames and overlay of
- * contract P8.5. Absent keys take the
- * shipped defaults (a key-with-defaults model). A malformed file, unknown key or table, duplicate
- * key, wrong value type, negative integer or unusable path fails loudly with an
+ * of contract P3.5 (the {@code exclusions} table), the artifact filenames and overlay of
+ * contract P8.5, and the Trends thresholds of contract R5 (the {@code trends} table). Absent keys
+ * take the shipped defaults (a key-with-defaults model). A malformed file, unknown key or table,
+ * duplicate key, wrong value type, negative integer or unusable path fails loudly with an
  * {@link IllegalArgumentException} naming the offending key or line. {@link #explicitKeys()} names
  * the keys a parsed file set, so an origin can tell a config key from a shipped default.
  */
@@ -30,7 +30,7 @@ public final class ReportConfig {
 
     private static final Set<String> TABLES =
             Set.of("report", "report.sections", "report.output", "report.explain",
-                    "history", "coverage", "domain", "exclusions");
+                    "history", "coverage", "domain", "exclusions", "trends");
     private static final String SECTIONS = "report.sections.";
     private static final String OUTPUT = "report.output.";
     private static final String EXPLAIN = "report.explain.";
@@ -52,13 +52,15 @@ public final class ReportConfig {
     private static final String COVERAGE_RETENTION = "coverage.retention";
     private static final String DOMAIN_FAIL_THRESHOLD = "domain.fail_threshold";
     private static final String EXCLUSIONS_GLOBS = "exclusions.globs";
+    private static final String TRENDS_SCORE_TARGET = "trends.score_target";
+    private static final String TRENDS_COVERAGE_TARGET = "trends.coverage_target";
     private static final Set<String> KEYS =
             Set.of(TOTALS, SURVIVABLE, HISTORY_BARS, OUTPUT_PATH, OUTPUT_SARIF,
                     OUTPUT_REPORT_FILE, OUTPUT_BASELINE_FILE, OUTPUT_FINDINGS_FILE,
                     OUTPUT_SARIF_FILE,
                     EXPLAIN_CONSOLE, EXPLAIN_PATH, EXPLAIN_DISABLED,
                     HISTORY_PATH, COVERAGE_PATH, COVERAGE_RETENTION, DOMAIN_FAIL_THRESHOLD,
-                    EXCLUSIONS_GLOBS);
+                    EXCLUSIONS_GLOBS, TRENDS_SCORE_TARGET, TRENDS_COVERAGE_TARGET);
 
     private final boolean totals;
     private final boolean survivable;
@@ -73,6 +75,8 @@ public final class ReportConfig {
     private final @Nullable String coverageRetention;
     private final @Nullable String domainFailThreshold;
     private final @Nullable String exclusionGlobs;
+    private final @Nullable String scoreTarget;
+    private final @Nullable String coverageTarget;
     private final String reportFile;
     private final String baselineFile;
     private final String findingsFile;
@@ -84,7 +88,8 @@ public final class ReportConfig {
             @Nullable Path outputPath, boolean explainConsole, @Nullable Path explainPath,
             boolean explainDisabled, @Nullable String historyPath, @Nullable String coveragePath,
             @Nullable String coverageRetention, @Nullable String domainFailThreshold,
-            @Nullable String exclusionGlobs,
+            @Nullable String exclusionGlobs, @Nullable String scoreTarget,
+            @Nullable String coverageTarget,
             String reportFile, String baselineFile, String findingsFile, String sarifFile,
             Set<String> explicit) {
         this.totals = totals;
@@ -100,6 +105,8 @@ public final class ReportConfig {
         this.coverageRetention = coverageRetention;
         this.domainFailThreshold = domainFailThreshold;
         this.exclusionGlobs = exclusionGlobs;
+        this.scoreTarget = scoreTarget;
+        this.coverageTarget = coverageTarget;
         this.reportFile = reportFile;
         this.baselineFile = baselineFile;
         this.findingsFile = findingsFile;
@@ -111,7 +118,7 @@ public final class ReportConfig {
     public static ReportConfig defaults() {
         return new ReportConfig(
                 true, true, true, true, null, true, null, false,
-                null, null, null, null, null,
+                null, null, null, null, null, null, null,
                 "bradley-report.html", "baseline.jsonl", "findings.jsonl", "bradley.sarif",
                 Set.of());
     }
@@ -143,6 +150,8 @@ public final class ReportConfig {
         String coverageRetention = null;
         String domainFailThreshold = null;
         String exclusionGlobs = null;
+        String scoreTarget = null;
+        String coverageTarget = null;
         String reportFile = "bradley-report.html";
         String baselineFile = "baseline.jsonl";
         String findingsFile = "findings.jsonl";
@@ -208,13 +217,18 @@ public final class ReportConfig {
                 domainFailThreshold = textValue(rawValue, fullKey, lineNo);
             } else if (EXCLUSIONS_GLOBS.equals(fullKey)) {
                 exclusionGlobs = textValue(rawValue, fullKey, lineNo);
+            } else if (TRENDS_SCORE_TARGET.equals(fullKey)) {
+                scoreTarget = textValue(rawValue, fullKey, lineNo);
+            } else if (TRENDS_COVERAGE_TARGET.equals(fullKey)) {
+                coverageTarget = textValue(rawValue, fullKey, lineNo);
             } else {
                 outputPath = pathValue(rawValue, fullKey, lineNo);
             }
         }
         return new ReportConfig(totals, survivable, historyBars, sarif, outputPath,
                 explainConsole, explainPath, explainDisabled, historyPath, coveragePath,
-                coverageRetention, domainFailThreshold, exclusionGlobs,
+                coverageRetention, domainFailThreshold, exclusionGlobs, scoreTarget,
+                coverageTarget,
                 reportFile, baselineFile, findingsFile, sarifFile, seen);
     }
 
@@ -430,6 +444,20 @@ public final class ReportConfig {
         return exclusionGlobs;
     }
 
+    /**
+     * The configured Trends score target (contract R5) — the raw spec string — or {@code null}
+     * when the key is absent. The number grammar is enforced where the target is consumed, as
+     * with the other spec-carrying keys.
+     */
+    public @Nullable String scoreTarget() {
+        return scoreTarget;
+    }
+
+    /** The configured Trends coverage target (contract R5), or {@code null} when absent. */
+    public @Nullable String coverageTarget() {
+        return coverageTarget;
+    }
+
     /** The configured HTML report file name (contract P8.5); default {@code bradley-report.html}. */
     public String reportFile() {
         return reportFile;
@@ -478,6 +506,10 @@ public final class ReportConfig {
                         ? overrides.domainFailThreshold : domainFailThreshold,
                 overrides.explicit.contains(EXCLUSIONS_GLOBS)
                         ? overrides.exclusionGlobs : exclusionGlobs,
+                overrides.explicit.contains(TRENDS_SCORE_TARGET)
+                        ? overrides.scoreTarget : scoreTarget,
+                overrides.explicit.contains(TRENDS_COVERAGE_TARGET)
+                        ? overrides.coverageTarget : coverageTarget,
                 overrides.explicit.contains(OUTPUT_REPORT_FILE)
                         ? overrides.reportFile : reportFile,
                 overrides.explicit.contains(OUTPUT_BASELINE_FILE)

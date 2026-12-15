@@ -17,6 +17,13 @@ in log order, plus the current run's cell from the finding. An absent-log run re
 The first run's findings.jsonl is also checked for the @Survivable attribution fields
 (acknowledgement.element, .text, .domains) on acknowledged and unacknowledged records.
 
+R5 (the three-tab report): the Coverage / Deltas / Trends tabs render in order on every run. The
+first run's Coverage tab carries the package→class tree with located source; the Deltas tab
+renders its absent-log state; the Trends tab charts the current run. The second run's Deltas tab
+counts the log run and the current run's verdict changes. The third run wires a `[trends]`
+config: the Trends tab draws the configured threshold lines, and the Deltas tab's coverage
+change reads the coverage series the second run recorded.
+
   check_report.py <fixture>
 """
 import json
@@ -53,7 +60,8 @@ def fail(msg):
     return 1
 
 
-def run_pit(fixture, classes, tests, cp, jars, work, report, history=None, mutators=None):
+def run_pit(fixture, classes, tests, cp, jars, work, report, history=None, coverage=None,
+            config=None, mutators=None):
     cmd = [str(corpus.JAVA), "-cp", os.pathsep.join(jars),
            "org.pitest.mutationtest.commandline.MutationCoverageReport",
            "--reportDir", str(report),
@@ -61,8 +69,17 @@ def run_pit(fixture, classes, tests, cp, jars, work, report, history=None, mutat
            "--targetTests", f"{corpus.package_of(fixture)}.*Test",
            "--sourceDirs", str(fixture / "src/main/java"),
            "--outputFormats", "bradley", "--timestampedReports", "false"]
+    # The bradley feature string is space-separated inside the parens — PIT's --features splits
+    # on commas, so a comma between params breaks the parse.
+    features = []
     if history is not None:
-        cmd += ["--features", f"+bradley(historyPath[{history}])"]
+        features.append(f"historyPath[{history}]")
+    if coverage is not None:
+        features.append(f"coveragePath[{coverage}]")
+    if config is not None:
+        features.append(f"configPath[{config}]")
+    if features:
+        cmd += ["--features", "+bradley(" + " ".join(features) + ")"]
     chosen = mutators if mutators is not None else corpus.mutators(fixture)
     if chosen:
         cmd += ["--mutators", chosen]
@@ -101,6 +118,7 @@ def main(argv):
         jars = corpus.runtime_jars()
         report = work / "report"
         history = work / "history.jsonl"
+        coverage = work / "coverage.jsonl"
 
         # ---- P8.1 phase: the first run, no history wired. ----
         run = run_pit(fixture, classes, tests, cp, jars, work, report)
@@ -161,6 +179,25 @@ def main(argv):
         if 'title="run ' in html:
             return fail("P8.3#O3: a run without historyPath rendered bar cells")
 
+        # ---- R5 phase: the three-tab structure on the first run. ----
+        cov_i = html.find('id="tab-coverage"')
+        del_i = html.find('id="tab-deltas"')
+        tre_i = html.find('id="tab-trends"')
+        if not (0 <= cov_i < del_i < tre_i):
+            return fail("R5: the tabs must render in the order Coverage, Deltas, Trends")
+        panel = html[html.find('id="panel-coverage"'):]
+        if 'data-package="report"' not in panel:
+            return fail("R5: the Coverage tab carries no package for the fixture")
+        if "return 42;" not in panel:
+            return fail("R5: the Coverage tab does not render the located source")
+        if 'data-window="none"' not in html:
+            return fail("R5: a run without a delta log must render the Deltas absent state")
+        for chart in ('data-chart="score"', 'data-chart="coverage"',
+                      'data-chart="verdict-changes"', 'data-chart="domain-survivors"',
+                      'data-chart="operator-kill-rate"'):
+            if chart not in html:
+                return fail(f"R5: the Trends tab is missing {chart}")
+
         # findings.jsonl carries the @Survivable attribution alongside each mutant: element, text
         # and domains for the acknowledged results, element null / [] for the unacknowledged ones.
         findings = records(report / "findings.jsonl")
@@ -217,9 +254,16 @@ def main(argv):
         with open(history, "a") as fh:
             fh.write(json.dumps(transition) + "\n")
 
+        # The R5 config: the Trends thresholds, wired from run 2 on. Every later run keeps the
+        # same feature set, so their config hashes match and their deltas diff.
+        cfg = work / "bradley.toml"
+        cfg.write_text('[trends]\nscore_target = "60"\ncoverage_target = "80"\n')
+
         # Run 2: the report must carry the bar for the flipped mutant — one cell for the prior
-        # run (the flipped status) plus the current run's cell from the finding.
-        run = run_pit(fixture, classes, tests, cp, jars, work, report, history=history)
+        # run (the flipped status) plus the current run's cell from the finding. Coverage is
+        # wired from here on, so the third run's coverage change has a recorded run to read.
+        run = run_pit(fixture, classes, tests, cp, jars, work, report, history=history,
+                      coverage=coverage, config=cfg)
         if run.returncode != 0:
             print("check_report: the second history run failed unexpectedly (non-zero exit)")
             print(f"stdout: {run.stdout[-2000:]}")
@@ -256,10 +300,60 @@ def main(argv):
         # P8.3#O1: the bar's cell order follows the log order — the prior cell comes before the
         # current cell, which the indexing above already asserts (cells[0] is the prior run).
 
+        # R5: run 2's feature set differs from run 1's — the config hash changed, so run 2's
+        # delta is a re-baseline: everything reads as new, never as transitions.
+        if "data-rebaseline=" not in html2:
+            return fail("R5: run 2's re-baseline carries no banner")
+        if '<tr data-run="1"' not in html2:
+            return fail("R5: the Deltas tab has no row for the log run")
+        current_row = re.search(r'<tr data-run="current"[^>]*data-added="(\d+)"', html2)
+        if current_row is None or current_row.group(1) != "5":
+            return fail("R5: the re-baselined current run does not read as 5 added mutants")
+
+        # ---- R5 phase: the third run — a second synthetic transition appended after the second
+        # run's header, so the third run (same feature set, same config hash) diffs against it. ----
+        second = records(history)
+        target_status = None
+        for r in second:
+            nm = r.get("new")
+            if nm and nm["m"]["h"] == m["h"] and nm["m"]["op"] == m["op"]:
+                target_status = nm["status"]
+        if target_status is None:
+            return fail("R5: the target mutant has no second-run record")
+        flip_to_2 = "SURVIVED" if target_status == "KILLED" else "KILLED"
+        with open(history, "a") as fh:
+            fh.write(json.dumps({"from": target_status, "to": flip_to_2, "m": m,
+                                 "test": None, "l": "NORMAL", "ack": False}) + "\n")
+        run = run_pit(fixture, classes, tests, cp, jars, work, report, history=history,
+                      coverage=coverage, config=cfg)
+        if run.returncode != 0:
+            print("check_report: the third run failed unexpectedly (non-zero exit)")
+            print(f"stdout: {run.stdout[-2000:]}")
+            print(f"stderr: {run.stderr[-2000:]}")
+            return 1
+        html3 = (report / "bradley-report.html").read_text()
+
+        # The Trends tab draws the threshold lines it is configured with.
+        if 'data-threshold="trends.score_target" data-value="60.0"' not in html3:
+            return fail("R5: the Trends tab does not draw the configured score target")
+        if 'data-threshold="trends.coverage_target" data-value="80.0"' not in html3:
+            return fail("R5: the Trends tab does not draw the configured coverage target")
+        # The third run diffs against the second: the flipped mutant's disagreement with the
+        # run's truth is a verdict change of the current run.
+        current_row3 = re.search(r'<tr data-run="current" data-verdict-changes="(\d+)"', html3)
+        if current_row3 is None or int(current_row3.group(1)) < 1:
+            return fail("R5: the current run's verdict-change count is below 1 — the flipped "
+                        "mutant disagrees with the run's truth")
+        # The Deltas tab's coverage change reads the series the second run recorded.
+        if "data-covered-before=" not in html3:
+            return fail("R5: the Deltas tab reports no coverage change against the recorded run")
+
     print("check_report: totals exclude acknowledged results; section lists the per-element and "
           "per-domain acknowledged outcomes (kill, survivor, timeout); P8.3 bars render the "
           "prior-run history in log order plus the current run's cell, and an absent log "
-          "renders no bars")
+          "renders no bars; R5: the three tabs render in order, the coverage tree carries the "
+          "located source, a changed config reads as a re-baseline, the diffs count the window, "
+          "and the trends tab draws its configured threshold lines")
     return 0
 
 

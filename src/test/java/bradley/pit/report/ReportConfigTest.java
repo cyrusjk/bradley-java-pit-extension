@@ -411,4 +411,51 @@ class ReportConfigTest {
                 assertThrows(IllegalArgumentException.class, () -> ReportConfig.load(duplicate));
         assertTrue(duplicateError.getMessage().contains("duplicate"), duplicateError.getMessage());
     }
+
+    @Test
+    void trendsKeysParseAndAreTrackedAsExplicit() {
+        // spec: R5 — the trends table carries the Trends thresholds: a concern-grouped table with
+        // snake_case leaves, the P3.3 naming precedent; absent = no threshold line.
+        Path file = config("trends.toml",
+                "[trends]",
+                "score_target = \"90\"",
+                "coverage_target = \"80\"");
+        ReportConfig config = ReportConfig.load(file);
+        assertEquals("90", config.scoreTarget());
+        assertEquals("80", config.coverageTarget());
+        assertEquals(Set.of("trends.score_target", "trends.coverage_target"),
+                config.explicitKeys());
+
+        assertNull(ReportConfig.defaults().scoreTarget());
+        assertNull(ReportConfig.defaults().coverageTarget());
+    }
+
+    @Test
+    void trendsKeyGrammarFailsLoudly() {
+        // spec: R5 — the trends keys ride the P8.2 grammar: unquoted and blank values fail naming
+        // the key or line; the number grammar itself is enforced where the target is consumed.
+        Path unquoted = config("trends-unquoted.toml",
+                "[trends]",
+                "score_target = 90");
+        IllegalArgumentException unquotedError =
+                assertThrows(IllegalArgumentException.class, () -> ReportConfig.load(unquoted));
+        assertTrue(unquotedError.getMessage().contains("trends.score_target"),
+                unquotedError.getMessage());
+
+        Path duplicate = config("trends-duplicate.toml",
+                "[trends]",
+                "score_target = \"90\"",
+                "score_target = \"80\"");
+        IllegalArgumentException duplicateError =
+                assertThrows(IllegalArgumentException.class, () -> ReportConfig.load(duplicate));
+        assertTrue(duplicateError.getMessage().contains("duplicate"), duplicateError.getMessage());
+
+        Path unknown = config("trends-unknown.toml",
+                "[trends]",
+                "score_targets = \"90\"");
+        IllegalArgumentException unknownError =
+                assertThrows(IllegalArgumentException.class, () -> ReportConfig.load(unknown));
+        assertTrue(unknownError.getMessage().contains("unknown config key"),
+                unknownError.getMessage());
+    }
 }

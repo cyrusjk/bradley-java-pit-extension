@@ -36,6 +36,8 @@ public final class ExplainPolicy {
     private static final String PARAMETER_ORIGIN = "parameter";
     private static final String ANNOTATION_ORIGIN = "annotation";
 
+    private static final String JSON_NULL = "null";
+
     private final boolean consoleLogging;
     private final @Nullable Path tracePath;
     private final boolean traceDisabled;
@@ -240,7 +242,7 @@ public final class ExplainPolicy {
                 .append(",\"status\":").append(Json.quote(finding.getStatus().name()))
                 .append(",\"desc\":").append(Json.quote(finding.getDescription()))
                 .append(",\"killingTest\":")
-                .append(null == killingTest ? "null" : Json.quote(killingTest));
+                .append(null == killingTest ? JSON_NULL : Json.quote(killingTest));
         appendAccessPath(sb, finding, duplicateDeltaSignatures);
         sb.append(",\"decidedBy\":[")
                 .append("{\"rule\":\"stake\",\"originKind\":\"")
@@ -292,10 +294,10 @@ public final class ExplainPolicy {
                 .append(",\"policy\":").append(Json.quote(decision.getPolicy().name()))
                 .append(",\"reason\":").append(Json.quote(decision.getReason()))
                 .append(",\"relocationTarget\":")
-                .append(null == relocationTarget ? "null" : Json.quote(relocationTarget))
+                .append(null == relocationTarget ? JSON_NULL : Json.quote(relocationTarget))
                 .append(",\"stateRead\":").append(decision.isStateRead())
                 .append("},\"classification\":")
-                .append(null == taxonomy ? "null" : Json.quote(taxonomy.name()));
+                .append(null == taxonomy ? JSON_NULL : Json.quote(taxonomy.name()));
     }
 
     private static Rule boolRule(String key, boolean value, String originKind, String originName) {
@@ -305,7 +307,7 @@ public final class ExplainPolicy {
 
     private static Rule pathRule(String key, @Nullable Path path, String originKind,
             String originName) {
-        String json = null == path ? "null" : Json.quote(path.toString());
+        String json = null == path ? JSON_NULL : Json.quote(path.toString());
         String console = null == path ? "<unset>" : path.toString();
         return new Rule(key, json, console, originKind, originName);
     }
