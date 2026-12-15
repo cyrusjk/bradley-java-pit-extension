@@ -26,7 +26,7 @@ Four annotations, all `@Retention(CLASS)`, all `@Repeatable` (the single
 | Annotation | `@Target` | Purpose | Parameters |
 |---|---|---|---|
 | `@Domain` | `PACKAGE, TYPE, METHOD` | Name a capability this element covers (DB access, payments, service, critical); scope mutation to it; multiple domains may apply to one element | `name`, `include`, `exclude` |
-| `@Mutate` | `PACKAGE, TYPE` | Narrow/widen operators within a domain | `include`, `exclude` |
+| `@Mutate` | `TYPE, METHOD` | Narrow/widen operators on the code a test covers — **experimental** (P7.4): `operators`, `scope` (`NARROW`/`WIDEN`); engine-time seam, feature `bradley-scope` |
 | `@Stake` | `TYPE, METHOD` | Weight the significance of an outcome involving this test | `level`, `mutators?`, `text?` |
 | `@Survivable` | `TYPE, METHOD` | Declare these mutations survivable here: a survivor is acknowledged and excluded from the score; `text` surfaces downstream | `mutators`, `text?` |
 
@@ -246,12 +246,16 @@ mechanism.
 ### 5.3 Two seams
 
 The pipeline above is the **result-time seam** — annotations that interpret
-results (`@Stake`, `@Survivable`). `@Mutate` (operator narrowing) is a
-**discovery-time seam** — it changes which mutants are built, so it belongs in
-the engine/scope path (`bradley.pit.scope`), not this pipeline. `@Domain` can
-sit on either side depending on whether it scopes discovery or groups results.
-Naming the split keeps the handler pipeline from becoming a god-object that
-tries to do both.
+results (`@Stake`, `@Survivable`). `@Mutate` (operator narrowing/widening) is
+a **discovery-time seam** — it changes which mutants are built, so it lives
+in a PIT `MutationInterceptorFactory` under `bradley.pit.scope` (contract
+P7.4, **experimental**: feature `bradley-scope`, on by default, disable with
+`--features -bradley-scope`). It resolves each mutant's covering tests'
+`@Mutate` declarations and narrows/removes or widens/generates mutants before
+mutation testing; policies from overlapping covering tests combine by union.
+`@Domain` can sit on either side depending on whether it scopes discovery or
+groups results. Naming the split keeps the handler pipeline from becoming a
+god-object that tries to do both.
 
 ### 5.4 Evolution and migration
 
