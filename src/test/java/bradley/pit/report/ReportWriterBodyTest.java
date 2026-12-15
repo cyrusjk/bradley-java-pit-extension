@@ -122,6 +122,18 @@ class ReportWriterBodyTest {
     }
 
     @Test
+    void theDocumentHeadPrecedesTheBody() {
+        // spec: P8.1#O1, P8.6#O10 — the document opens with the doctype, the title and the style
+        // block before the h1; a dropped head append is caught (the exact-body guard starts at h1).
+        String html = ReportWriter.write(List.of(finding(MutantStatus.KILLED, "killed", 7, null)));
+
+        assertEquals("<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
+                + "<title>Bradley report</title>\n<style>\n", html.substring(0, html.indexOf("body {")));
+        assertEquals("</style>\n</head>\n<body>\n", html.substring(
+                html.indexOf("</style>\n"), html.indexOf("<h1>Bradley report</h1>")));
+    }
+
+    @Test
     void ignorableResultsLeaveBothTotalsCounts() {
         // spec: P8.1#O1 — an IGNORABLE finding is excluded from both counts like an acknowledged one.
         MutationFinding ignorable = MutationFinding.of(

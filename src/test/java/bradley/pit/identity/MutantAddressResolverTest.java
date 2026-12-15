@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.pitest.classinfo.ClassName;
 import org.pitest.mutationtest.engine.Location;
@@ -99,6 +100,36 @@ class MutantAddressResolverTest {
         assertEquals("com.example.Bar", resolved.get(target).getClassName());
         assertEquals("baz", resolved.get(target).getMethodName());
         assertEquals("(I)I", resolved.get(target).getMethodDesc());
+    }
+
+    @Test
+    void resolveSuppliesTheMethodSourceDescriptorAndEmptyInstructions() {
+        // spec: P3.1#I1 — the resolver hands its identity the method's real descriptor and an empty
+        // instruction stream (the keyer supplies the content); swapping the last two arguments of
+        // MethodSource.of would put the descriptor in the instruction slot.
+        AtomicReference<MethodSource> seen = new AtomicReference<>();
+        MutantIdentity capturing = new MutantIdentity() {
+            private final DefaultMutantIdentity delegate = new DefaultMutantIdentity();
+
+            @Override
+            public List<MutantAddress> addresses(MethodSource method, List<MutationDetails> mutants) {
+                seen.set(method);
+                return delegate.addresses(method, mutants);
+            }
+
+            @Override
+            public MutantKey key(MethodSource method, MutationDetails mutant) {
+                return delegate.key(method, mutant);
+            }
+        };
+        MutationDetails target = mutant("com.example.Foo", "run", "()V", FIELD_WRITES, 42, 10);
+
+        MutantAddressResolver.resolve(capturing, List.of(target));
+
+        assertEquals("com.example.Foo", seen.get().getClassName());
+        assertEquals("run", seen.get().getMethodName());
+        assertEquals("()V", seen.get().getMethodDesc());
+        assertEquals("", seen.get().getInstructions());
     }
 
     private static MutationDetails mutant(

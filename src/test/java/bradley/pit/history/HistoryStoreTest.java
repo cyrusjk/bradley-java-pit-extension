@@ -417,4 +417,25 @@ class HistoryStoreTest {
         assertNotNull(result, "the transition loaded");
         assertTrue(result.getAcknowledged(), "the acknowledged flag survived the transition");
     }
+
+    @Test
+    void transitionRefsKeepTheKeyToRefDirection() {
+        // spec: P4.1#O4 — HistoryStore.parse:100 (SWAP_PARAMS, "swapped the last two arguments of
+        // java/util/Map.put"). The transition branch's refs.put(key, ref): the swap inverts the
+        // direction, so getRefs() no longer finds the mutant's key. The mutant must be touched
+        // only by the transition — a key the "new" branch also put would mask the swap (its
+        // correctly-directed entry answers the get). Assert the direction by reading back.
+        Path log = tempDir.resolve("refs-direction.jsonl");
+        DeltaLog.append(log, header("run-1", "c1", "c0"), List.of(), List.of());
+        DeltaLog.append(log, header("run-2", "c2", "c1"),
+                List.of(Transition.of(MutantStatus.KILLED, MutantStatus.SURVIVED, ref("9"), null,
+                        StakeLevel.NORMAL)),
+                List.of());
+
+        HistoryStore store = HistoryStore.load(log);
+
+        MutantRef ref = store.getRefs().get(key("9"));
+        assertNotNull(ref, "the transition's ref is found by its mutant's key");
+        assertEquals(ref("9"), ref, "the ref is the transition's own mutant ref");
+    }
 }

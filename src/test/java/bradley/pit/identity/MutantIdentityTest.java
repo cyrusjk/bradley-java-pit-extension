@@ -6,6 +6,7 @@ package bradley.pit.identity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -190,6 +191,11 @@ class MutantIdentityTest {
         // the tie-break when all elements match.
         assertEquals(1, addresses.get(0).getOrdinalWithinLine(), "shorter list gets ordinal 1");
         assertEquals(2, addresses.get(1).getOrdinalWithinLine(), "longer list gets ordinal 2");
+        // Ordinals are assigned after sorting, so assert the comparison itself in both directions.
+        assertTrue(DefaultMutantIdentity.addressOrder().compare(one, two) < 0,
+                "the shorter list compares before the longer list");
+        assertTrue(DefaultMutantIdentity.addressOrder().compare(two, one) > 0,
+                "the longer list compares after the shorter list");
     }
 
     private static MutationDetails mutant(
