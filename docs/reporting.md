@@ -456,6 +456,9 @@ is ordered until D1–D5 are decided.
 - **R3 — minimal `--explain`/provenance.** Per D4. *Done:* shipped as P3.2 (2026-12-15), at full
   scope per the 2026-12-15 ruling — contract `P3.2.md`.
 - **R4 — aggregate event series (P6.6).** As written in `PLAN.md`, or merged with R5 per D5.
+  *Done:* shipped as the P6.6 mutation series (contract `P6.6.md`, restored per D5): one aggregate
+  line per run (`metricsPath`/`metrics.retention`, config keys `metrics.path`/`metrics.retention`)
+  beside the coverage series; collection only, `:checkMetrics` proves it end-to-end.
 - **R5 — human-facing render.** A first report that surfaces the delta, the status taxonomy, and the
   metric set chosen in §3 — the actual "better than PIT's HTML" deliverable.
 

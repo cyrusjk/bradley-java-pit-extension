@@ -268,27 +268,36 @@ class ReportConfigTest {
         Path fromTable = config("state-table.toml",
                 "[history]",
                 "path = \"state/history.jsonl\"",
+                "[metrics]",
+                "path = \"state/metrics.jsonl\"",
+                "retention = \"10\"",
                 "[coverage]",
                 "path = \"state/coverage.jsonl\"",
-                "retention = \"10\"",
+                "retention = \"5\"",
                 "[domain]",
                 "fail_threshold = \"payments=2\"");
         ReportConfig table = ReportConfig.load(fromTable);
         assertEquals("state/history.jsonl", table.historyPath());
+        assertEquals("state/metrics.jsonl", table.metricsPath());
+        assertEquals("10", table.metricsRetention());
         assertEquals("state/coverage.jsonl", table.coveragePath());
-        assertEquals("10", table.coverageRetention());
+        assertEquals("5", table.coverageRetention());
         assertEquals("payments=2", table.domainFailThreshold());
-        assertEquals(Set.of("history.path", "coverage.path", "coverage.retention",
+        assertEquals(Set.of("history.path", "metrics.path", "metrics.retention",
+                "coverage.path", "coverage.retention",
                 "domain.fail_threshold"), table.explicitKeys());
 
         Path fromDotted = config("state-dotted.toml",
                 "history.path = \"h.jsonl\"",
+                "metrics.retention = \"3\"",
                 "domain.fail_threshold = \"critical=1\"");
         ReportConfig dotted = ReportConfig.load(fromDotted);
         assertEquals("h.jsonl", dotted.historyPath());
+        assertEquals("3", dotted.metricsRetention());
         assertEquals("critical=1", dotted.domainFailThreshold());
         assertNull(dotted.coveragePath());
-        assertEquals(Set.of("history.path", "domain.fail_threshold"), dotted.explicitKeys());
+        assertEquals(Set.of("history.path", "metrics.retention", "domain.fail_threshold"),
+                dotted.explicitKeys());
     }
 
     @Test
@@ -297,6 +306,8 @@ class ReportConfigTest {
         // file leaves the other state keys at their defaults.
         ReportConfig defaults = ReportConfig.defaults();
         assertNull(defaults.historyPath());
+        assertNull(defaults.metricsPath());
+        assertNull(defaults.metricsRetention());
         assertNull(defaults.coveragePath());
         assertNull(defaults.coverageRetention());
         assertNull(defaults.domainFailThreshold());
@@ -306,6 +317,8 @@ class ReportConfigTest {
                 "path = \"only-history.jsonl\"");
         ReportConfig config = ReportConfig.load(file);
         assertEquals("only-history.jsonl", config.historyPath());
+        assertNull(config.metricsPath());
+        assertNull(config.metricsRetention());
         assertNull(config.coveragePath());
         assertNull(config.coverageRetention());
         assertNull(config.domainFailThreshold());

@@ -69,7 +69,7 @@ class ProfileApplicationTest {
                 ReportConfig.defaults(), List.of("ci"));
         assertEquals("profile.jsonl", merged.historyPath());
         CollectorListenerFactory.RunSettings settings = CollectorListenerFactory.resolveSettings(
-                "param.jsonl", null, null, null, merged);
+                "param.jsonl", null, null, null, null, null, merged);
         assertEquals("param.jsonl", settings.historyPath());
     }
 

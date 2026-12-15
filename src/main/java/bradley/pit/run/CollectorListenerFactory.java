@@ -4,6 +4,7 @@
  */
 package bradley.pit.run;
 
+import bradley.annotations.StakeLevel;
 import bradley.pit.accesspath.AccessPathResolver;
 import bradley.pit.annotation.AnnotationCoordinator;
 import bradley.pit.baseline.Baseline;
@@ -30,6 +31,8 @@ import bradley.pit.identity.MutantKey;
 import bradley.pit.metrics.CommitDetector;
 import bradley.pit.metrics.CoverageAppender;
 import bradley.pit.metrics.CoverageEvent;
+import bradley.pit.metrics.MetricsAppender;
+import bradley.pit.metrics.MetricsEvent;
 import bradley.pit.profile.ProfilesConfig;
 import bradley.pit.profile.ProfilesGroup;
 import bradley.pit.report.ExplainPolicy;
@@ -80,7 +83,8 @@ import org.pitest.plugin.FeatureParameter;
  * The SPI factory that wires the P5.5 collector to the P5.6 keyer, so a PIT run folds its results
  * into Bradley's model and persists them as a baseline. It also wires the P7.1 stake reader, so a
  * killing/covering test's {@code @Stake} significance reaches the findings (and the SARIF level),
- * the P6.6 coverage series ({@code coveragePath}), the P4.1 delta log ({@code historyPath}), and
+ * the P6.6 coverage series ({@code coveragePath}), the P6.6 mutation series ({@code metricsPath}),
+ * the P4.1 delta log ({@code historyPath}), and
  * the P3.5 glob exclusions ({@code excludeGlobs}): the run computes its delta against the log's
  * own prior state and appends it, making the log the single source of truth for mutant results.
  */
@@ -130,11 +134,15 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
         Path outputDir = reportConfig.outputDir(reportDir);
         RunSettings settings = resolveSettings(
                 args.settings().flatMap(s -> s.getString("historyPath")).orElse(null),
+                args.settings().flatMap(s -> s.getString("metricsPath")).orElse(null),
+                args.settings().flatMap(s -> s.getString("metricsRetention")).orElse(null),
                 args.settings().flatMap(s -> s.getString("coveragePath")).orElse(null),
                 args.settings().flatMap(s -> s.getString("coverageRetention")).orElse(null),
                 args.settings().flatMap(s -> s.getString("domainFailThreshold")).orElse(null),
                 reportConfig);
         String historyPath = settings.historyPath();
+        String metricsPath = settings.metricsPath();
+        String metricsRetention = settings.metricsRetention();
         String coveragePath = settings.coveragePath();
         String coverageRetention = settings.coverageRetention();
         String domainFailThreshold = settings.domainFailThreshold();
@@ -216,6 +224,7 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
                     printExplain(explain);
                 }
                 String commit = CommitDetector.current(Path.of("."));
+                emitMetrics(collector, startTime, commit, metricsPath, metricsRetention);
                 emitCoverage(args, commit, coveragePath, coverageRetention);
                 emitDelta(historyPath, configHash, collector, startTime, commit);
                 failOnCritical(collector.getFindings());
@@ -263,14 +272,19 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
      */
     static final class RunSettings {
         private final @Nullable String historyPath;
+        private final @Nullable String metricsPath;
+        private final @Nullable String metricsRetention;
         private final @Nullable String coveragePath;
         private final @Nullable String coverageRetention;
         private final @Nullable String domainFailThreshold;
 
         private RunSettings(
-                @Nullable String historyPath, @Nullable String coveragePath,
+                @Nullable String historyPath, @Nullable String metricsPath,
+                @Nullable String metricsRetention, @Nullable String coveragePath,
                 @Nullable String coverageRetention, @Nullable String domainFailThreshold) {
             this.historyPath = historyPath;
+            this.metricsPath = metricsPath;
+            this.metricsRetention = metricsRetention;
             this.coveragePath = coveragePath;
             this.coverageRetention = coverageRetention;
             this.domainFailThreshold = domainFailThreshold;
@@ -278,6 +292,14 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
 
         @Nullable String historyPath() {
             return historyPath;
+        }
+
+        @Nullable String metricsPath() {
+            return metricsPath;
+        }
+
+        @Nullable String metricsRetention() {
+            return metricsRetention;
         }
 
         @Nullable String coveragePath() {
@@ -298,11 +320,14 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
      * config key over the shipped default (contract P3.3, params &gt; config &gt; default).
      */
     static RunSettings resolveSettings(
-            @Nullable String historyParam, @Nullable String coverageParam,
+            @Nullable String historyParam, @Nullable String metricsPathParam,
+            @Nullable String metricsRetentionParam, @Nullable String coverageParam,
             @Nullable String retentionParam, @Nullable String thresholdParam,
             ReportConfig config) {
         return new RunSettings(
                 firstOf(historyParam, config.historyPath()),
+                firstOf(metricsPathParam, config.metricsPath()),
+                firstOf(metricsRetentionParam, config.metricsRetention()),
                 firstOf(coverageParam, config.coveragePath()),
                 firstOf(retentionParam, config.coverageRetention()),
                 firstOf(thresholdParam, config.domainFailThreshold()));
@@ -534,6 +559,45 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
         }
     }
 
+    /**
+     * Appends the run's aggregate mutation metrics line, if a path was named (P6.6, mutation
+     * series). The statuses count every finding that occurred; the score is the run's own score —
+     * {@code KILLED / (KILLED + SURVIVED)} excluding IGNORABLE findings (P7.1 O8) and acknowledged
+     * results (P7.2), the same definition the report and the delta log's snapshot record.
+     */
+    static void emitMetrics(ResultCollector collector, long startTime,
+            String commit, String metricsPath, String metricsRetention) {
+        if (null == metricsPath) {
+            return;
+        }
+        Map<MutantStatus, Integer> statuses = new LinkedHashMap<>();
+        int killed = 0;
+        int survived = 0;
+        for (MutationFinding finding : collector.getFindings()) {
+            statuses.merge(finding.getStatus(), 1, Integer::sum);
+            if (null != finding.getAcknowledgement()) {
+                continue;
+            }
+            if (finding.getStake().getLevel() == StakeLevel.IGNORABLE) {
+                continue;
+            }
+            if (finding.getStatus() == MutantStatus.KILLED) {
+                killed++;
+            } else if (finding.getStatus() == MutantStatus.SURVIVED) {
+                survived++;
+            }
+        }
+        int denominator = killed + survived;
+        double score = denominator == 0 ? 0.0 : (double) killed / denominator;
+        MetricsEvent event = MetricsEvent.of(Instant.now().toString(), commit,
+                System.currentTimeMillis() - startTime, score, statuses);
+        try {
+            MetricsAppender.append(Path.of(metricsPath), event, metricsRetention);
+        } catch (IOException e) {
+            throw new IllegalStateException("could not write metrics " + metricsPath, e);
+        }
+    }
+
     /** Appends one per-class coverage line per covered target class, if a path was named (P6.6 O8). */
     static void emitCoverage(ListenerArguments args, String commit, String coveragePath,
             String coverageRetention) {
@@ -662,6 +726,10 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
         return Feature.named(TOOL)
                 .withOnByDefault(true)
                 .withDescription(description())
+                .withParameter(FeatureParameter.named("metricsPath")
+                        .withDescription("append-only mutation-metrics file, one JSON line per run; absent = no metrics series"))
+                .withParameter(FeatureParameter.named("metricsRetention")
+                        .withDescription("mutation-series retention: \"N\" events or \"Nd\" days; absent = unbounded"))
                 .withParameter(FeatureParameter.named("coveragePath")
                         .withDescription("append-only coverage file, one JSON line per covered class; absent = no coverage series"))
                 .withParameter(FeatureParameter.named("coverageRetention")

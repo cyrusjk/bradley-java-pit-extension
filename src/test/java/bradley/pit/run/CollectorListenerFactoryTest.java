@@ -101,9 +101,10 @@ class CollectorListenerFactoryTest {
     }
 
     @Test
-    void providesDeclaresTheCoverageFeature() {
+    void providesDeclaresTheSeriesAndStateFeature() {
         // spec: P6.6, P3.2, P3.5 surface — the feature is named "bradley", on by default, and
-        // carries the coverage-series parameters, the delta/gating parameters, the P3.2 explain
+        // carries the mutation-series (metricsPath/metricsRetention) and coverage-series
+        // (coveragePath/coverageRetention) parameters, the delta/gating parameters, the P3.2 explain
         // parameters (explainConsole, explainPath, explainDisabled) and the P3.5 exclusion
         // parameter (excludeGlobs) the listener reads from args.settings().
         Feature feature = new CollectorListenerFactory().provides();
@@ -112,7 +113,8 @@ class CollectorListenerFactoryTest {
         List<String> params = feature.params().stream()
                 .map(FeatureParameter::name)
                 .collect(java.util.stream.Collectors.toList());
-        assertEquals(List.of("coveragePath", "coverageRetention", "historyPath", "domainFailThreshold",
+        assertEquals(List.of("metricsPath", "metricsRetention", "coveragePath", "coverageRetention",
+                        "historyPath", "domainFailThreshold",
                         "configPath", "explainConsole", "explainPath", "explainDisabled",
                         "excludeGlobs"),
                 params);
@@ -186,12 +188,16 @@ class CollectorListenerFactoryTest {
         Path file = tempDir.resolve("state.toml");
         Files.write(file, List.of(
                 "[history]", "path = \"config-history.jsonl\"",
+                "[metrics]", "path = \"config-metrics.jsonl\"", "retention = \"3\"",
                 "[coverage]", "path = \"config-coverage.jsonl\"", "retention = \"5\"",
                 "[domain]", "fail_threshold = \"payments=1\""));
         ReportConfig config = ReportConfig.load(file);
 
-        var fromConfig = CollectorListenerFactory.resolveSettings(null, null, null, null, config);
+        var fromConfig = CollectorListenerFactory.resolveSettings(
+                null, null, null, null, null, null, config);
         assertEquals("config-history.jsonl", fromConfig.historyPath());
+        assertEquals("config-metrics.jsonl", fromConfig.metricsPath());
+        assertEquals("3", fromConfig.metricsRetention());
         assertEquals("config-coverage.jsonl", fromConfig.coveragePath());
         assertEquals("5", fromConfig.coverageRetention());
         assertEquals("payments=1", fromConfig.domainFailThreshold());
@@ -199,9 +205,12 @@ class CollectorListenerFactoryTest {
         // A parameter wins over the config key for every setting it names — each parameter carries
         // a value distinct from its config counterpart, so the precedence is observable per key.
         var fromParam = CollectorListenerFactory.resolveSettings(
-                "param-history.jsonl", "param-coverage.jsonl", "7", "param-threshold", config);
+                "param-history.jsonl", "param-metrics.jsonl", "9",
+                "param-coverage.jsonl", "7", "param-threshold", config);
         assertEquals("param-history.jsonl", fromParam.historyPath(),
                 "the parameter wins over the config key");
+        assertEquals("param-metrics.jsonl", fromParam.metricsPath());
+        assertEquals("9", fromParam.metricsRetention());
         assertEquals("param-coverage.jsonl", fromParam.coveragePath());
         assertEquals("7", fromParam.coverageRetention());
         assertEquals("param-threshold", fromParam.domainFailThreshold());
@@ -209,9 +218,11 @@ class CollectorListenerFactoryTest {
         Path partial = tempDir.resolve("partial.toml");
         Files.write(partial, List.of("[history]", "path = \"h.jsonl\""));
         var none = CollectorListenerFactory.resolveSettings(
-                null, null, null, null, ReportConfig.load(partial));
+                null, null, null, null, null, null, ReportConfig.load(partial));
         assertEquals("h.jsonl", none.historyPath());
-        assertNull(none.coveragePath(), "an unnamed key stays null — today's behaviour");
+        assertNull(none.metricsPath(), "an unnamed key stays null — today's behaviour");
+        assertNull(none.metricsRetention());
+        assertNull(none.coveragePath());
         assertNull(none.coverageRetention());
         assertNull(none.domainFailThreshold());
     }
@@ -283,6 +294,78 @@ class CollectorListenerFactoryTest {
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                 () -> new CollectorListenerFactory().getListener(new Properties(), args));
         assertTrue(error.getMessage().contains("~("), error.getMessage());
+    }
+
+    @Test
+    void emitMetricsWritesOneAggregateLineWithTheRunScoreAndANullCommit(@TempDir Path tempDir)
+            throws Exception {
+        // spec: P6.6#O1, P6.6#O2, P6.6#O5 — one line per run carrying the run's own score
+        // (KILLED ÷ (KILLED + SURVIVED)) and per-status counts; a null commit (git absent) is
+        // written as JSON null and the line still succeeds.
+        Path metrics = tempDir.resolve("metrics.jsonl");
+        ResultCollector collector = new ResultCollector(CollectorListenerFactoryTest::exclusionKeyer,
+                AnnotationCoordinator.empty(), testId -> {},
+                CollectorListenerFactoryTest::exclusionAddresser);
+        collector.handleMutationResult(exclusionClassOf(
+                exclusionResult(exclusionMutant("com.example.Foo", "run", 10))));
+        collector.handleMutationResult(exclusionClassOf(new MutationResult(
+                exclusionMutant("com.example.Bar", "run", 20),
+                new MutationStatusTestPair(1, DetectionStatus.SURVIVED, "com.example.T.kills"))));
+
+        CollectorListenerFactory.emitMetrics(collector, 0L, null, metrics.toString(), null);
+
+        List<String> lines = Files.readAllLines(metrics);
+        assertEquals(1, lines.size(), "one run appends exactly one line");
+        String line = lines.get(0);
+        assertTrue(line.contains("\"mutantTotal\":2"), line);
+        assertTrue(line.contains("\"score\":0.5"), line);
+        assertTrue(line.contains("\"KILLED\":1"), line);
+        assertTrue(line.contains("\"SURVIVED\":1"), line);
+        assertTrue(line.contains("\"commit\":null"), line);
+    }
+
+    @Test
+    void theSeriesSurviveAReuseCachePruneToTheLastRun(@TempDir Path tempDir) throws Exception {
+        // spec: P6.6 — the series are the aggregate record that survives the reuse cache's N=1
+        // prune: two runs append two series lines and two log runs, and pruning the delta log to
+        // its last run leaves the series untouched (the series is its own store with its own
+        // retention, not a view over the cache).
+        Path log = tempDir.resolve("delta.jsonl");
+        Path metrics = tempDir.resolve("metrics.jsonl");
+
+        ResultCollector first = new ResultCollector(CollectorListenerFactoryTest::exclusionKeyer,
+                AnnotationCoordinator.empty(), testId -> {},
+                CollectorListenerFactoryTest::exclusionAddresser);
+        first.handleMutationResult(exclusionClassOf(
+                exclusionResult(exclusionMutant("com.example.Foo", "run", 10))));
+        CollectorListenerFactory.emitDelta(log.toString(), "hash", first, 0L, "c1");
+        CollectorListenerFactory.emitMetrics(first, 0L, "c1", metrics.toString(), null);
+
+        ResultCollector second = new ResultCollector(CollectorListenerFactoryTest::exclusionKeyer,
+                AnnotationCoordinator.empty(), testId -> {},
+                CollectorListenerFactoryTest::exclusionAddresser);
+        second.handleMutationResult(exclusionClassOf(
+                exclusionResult(exclusionMutant("com.example.Foo", "run", 10))));
+        CollectorListenerFactory.emitDelta(log.toString(), "hash", second, 0L, "c2");
+        CollectorListenerFactory.emitMetrics(second, 0L, "c2", metrics.toString(), null);
+
+        assertEquals(2, countOccurrences(Files.readString(metrics), "\"timestamp\":"),
+                "two runs leave two series lines");
+
+        // The reuse cache's N=1 prune: the log keeps only its last run's records.
+        List<String> logLines = Files.readAllLines(log);
+        int lastRun = -1;
+        for (int i = 0; i < logLines.size(); i++) {
+            if (logLines.get(i).startsWith("{\"run\":")) {
+                lastRun = i;
+            }
+        }
+        Files.write(log, logLines.subList(lastRun, logLines.size()));
+        assertEquals(1, countOccurrences(Files.readString(log), "{\"run\":"),
+                "the pruned cache carries exactly one run");
+
+        assertEquals(2, Files.readAllLines(metrics).size(),
+                "the series outlive the cache's prune");
     }
 
     @Test

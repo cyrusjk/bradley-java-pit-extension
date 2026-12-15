@@ -118,16 +118,22 @@ def main(argv):
         if 'title="run ' in cfg_html:
             return fail("configured run: history bar cells rendered despite history_bars = false")
 
-        # ---- state-config run (P3.3): history/coverage paths + retention flow through from
-        # config. Two runs: coverage.retention prunes the series to the last run (one line). The
+        # ---- state-config run (P3.3): history/metrics/coverage paths + retention flow through from
+        # config. Two runs: coverage.retention and metrics.retention prune their series to the last
+        # run (one line each). The
         # state paths sit directly under work, whose parent exists (the listener appends to an
         # existing directory, as the parameter path does). ----
         state_history = work / "state-history.jsonl"
+        state_metrics = work / "state-metrics.jsonl"
         state_coverage = work / "state-coverage.jsonl"
         state_config = work / "state.toml"
         state_config.write_text(
             "[history]\n"
             f'path = "{state_history}"\n'
+            "\n"
+            "[metrics]\n"
+            f'path = "{state_metrics}"\n'
+            'retention = "1"\n'
             "\n"
             "[coverage]\n"
             f'path = "{state_coverage}"\n'
@@ -151,6 +157,12 @@ def main(argv):
         if len(coverage_lines) != 1:
             return fail(f"state-config run: coverage.retention = 1 should prune the series to one "
                         f"line, got {len(coverage_lines)}")
+        if not state_metrics.exists():
+            return fail("state-config run: no mutation series was written at metrics.path")
+        metrics_lines = [l for l in state_metrics.read_text().splitlines() if l.strip()]
+        if len(metrics_lines) != 1:
+            return fail(f"state-config run: metrics.retention = 1 should prune the series to one "
+                        f"line, got {len(metrics_lines)}")
 
         # ---- threshold-config run (P3.3): domain.fail_threshold gates the run from config. The
         # fixture's payments domain carries a survivor, so payments=0 exceeds it and fails the run. ----
@@ -165,8 +177,9 @@ def main(argv):
 
     print("check_config: default run renders both sections and sarif; configured run moves the "
           "artifacts to output.path and omits the disabled sections and sarif; the state-config "
-          "run writes the delta log and coverage series at the configured paths, prunes the "
-          "series to the retention, and the threshold-config run fails on the domain threshold")
+          "run writes the delta log, mutation series and coverage series at the configured paths, "
+          "prunes the series to the retention, and the threshold-config run fails on the domain "
+          "threshold")
     return 0
 
 

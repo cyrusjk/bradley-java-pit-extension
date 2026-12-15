@@ -17,7 +17,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * The TOML configuration surface (contract P8.2): the report's section switches and output
  * selection, the explain switches of contract P3.2, the state and gating settings of contract
- * P3.3 (the {@code history}, {@code coverage} and {@code domain} tables), the glob exclusions
+ * P3.3 (the {@code history}, {@code metrics}, {@code coverage} and {@code domain} tables), the glob exclusions
  * of contract P3.5 (the {@code exclusions} table), and the artifact filenames and overlay of
  * contract P8.5. Absent keys take the
  * shipped defaults (a key-with-defaults model). A malformed file, unknown key or table, duplicate
@@ -30,7 +30,7 @@ public final class ReportConfig {
 
     private static final Set<String> TABLES =
             Set.of("report", "report.sections", "report.output", "report.explain",
-                    "history", "coverage", "domain", "exclusions");
+                    "history", "metrics", "coverage", "domain", "exclusions");
     private static final String SECTIONS = "report.sections.";
     private static final String OUTPUT = "report.output.";
     private static final String EXPLAIN = "report.explain.";
@@ -48,6 +48,8 @@ public final class ReportConfig {
     private static final String EXPLAIN_DISABLED = EXPLAIN + "disabled";
     private static final String CONFIG_LINE = "config line ";
     private static final String HISTORY_PATH = "history.path";
+    private static final String METRICS_PATH = "metrics.path";
+    private static final String METRICS_RETENTION = "metrics.retention";
     private static final String COVERAGE_PATH = "coverage.path";
     private static final String COVERAGE_RETENTION = "coverage.retention";
     private static final String DOMAIN_FAIL_THRESHOLD = "domain.fail_threshold";
@@ -57,7 +59,8 @@ public final class ReportConfig {
                     OUTPUT_REPORT_FILE, OUTPUT_BASELINE_FILE, OUTPUT_FINDINGS_FILE,
                     OUTPUT_SARIF_FILE,
                     EXPLAIN_CONSOLE, EXPLAIN_PATH, EXPLAIN_DISABLED,
-                    HISTORY_PATH, COVERAGE_PATH, COVERAGE_RETENTION, DOMAIN_FAIL_THRESHOLD,
+                    HISTORY_PATH, METRICS_PATH, METRICS_RETENTION, COVERAGE_PATH,
+                    COVERAGE_RETENTION, DOMAIN_FAIL_THRESHOLD,
                     EXCLUSIONS_GLOBS);
 
     private final boolean totals;
@@ -69,6 +72,8 @@ public final class ReportConfig {
     private final @Nullable Path explainPath;
     private final boolean explainDisabled;
     private final @Nullable String historyPath;
+    private final @Nullable String metricsPath;
+    private final @Nullable String metricsRetention;
     private final @Nullable String coveragePath;
     private final @Nullable String coverageRetention;
     private final @Nullable String domainFailThreshold;
@@ -82,7 +87,8 @@ public final class ReportConfig {
     private ReportConfig(
             boolean totals, boolean survivable, boolean historyBars, boolean sarif,
             @Nullable Path outputPath, boolean explainConsole, @Nullable Path explainPath,
-            boolean explainDisabled, @Nullable String historyPath, @Nullable String coveragePath,
+            boolean explainDisabled, @Nullable String historyPath, @Nullable String metricsPath,
+            @Nullable String metricsRetention, @Nullable String coveragePath,
             @Nullable String coverageRetention, @Nullable String domainFailThreshold,
             @Nullable String exclusionGlobs,
             String reportFile, String baselineFile, String findingsFile, String sarifFile,
@@ -96,6 +102,8 @@ public final class ReportConfig {
         this.explainPath = explainPath;
         this.explainDisabled = explainDisabled;
         this.historyPath = historyPath;
+        this.metricsPath = metricsPath;
+        this.metricsRetention = metricsRetention;
         this.coveragePath = coveragePath;
         this.coverageRetention = coverageRetention;
         this.domainFailThreshold = domainFailThreshold;
@@ -111,7 +119,7 @@ public final class ReportConfig {
     public static ReportConfig defaults() {
         return new ReportConfig(
                 true, true, true, true, null, true, null, false,
-                null, null, null, null, null,
+                null, null, null, null, null, null, null,
                 "bradley-report.html", "baseline.jsonl", "findings.jsonl", "bradley.sarif",
                 Set.of());
     }
@@ -139,6 +147,8 @@ public final class ReportConfig {
         Path explainPath = null;
         boolean explainDisabled = false;
         String historyPath = null;
+        String metricsPath = null;
+        String metricsRetention = null;
         String coveragePath = null;
         String coverageRetention = null;
         String domainFailThreshold = null;
@@ -200,6 +210,10 @@ public final class ReportConfig {
                 explainPath = pathValue(rawValue, fullKey, lineNo);
             } else if (HISTORY_PATH.equals(fullKey)) {
                 historyPath = pathStringValue(rawValue, fullKey, lineNo);
+            } else if (METRICS_PATH.equals(fullKey)) {
+                metricsPath = pathStringValue(rawValue, fullKey, lineNo);
+            } else if (METRICS_RETENTION.equals(fullKey)) {
+                metricsRetention = textValue(rawValue, fullKey, lineNo);
             } else if (COVERAGE_PATH.equals(fullKey)) {
                 coveragePath = pathStringValue(rawValue, fullKey, lineNo);
             } else if (COVERAGE_RETENTION.equals(fullKey)) {
@@ -213,7 +227,8 @@ public final class ReportConfig {
             }
         }
         return new ReportConfig(totals, survivable, historyBars, sarif, outputPath,
-                explainConsole, explainPath, explainDisabled, historyPath, coveragePath,
+                explainConsole, explainPath, explainDisabled, historyPath, metricsPath,
+                metricsRetention, coveragePath,
                 coverageRetention, domainFailThreshold, exclusionGlobs,
                 reportFile, baselineFile, findingsFile, sarifFile, seen);
     }
@@ -406,6 +421,16 @@ public final class ReportConfig {
         return historyPath;
     }
 
+    /** The configured mutation-series path (contract P6.6), or {@code null} when absent. */
+    public @Nullable String metricsPath() {
+        return metricsPath;
+    }
+
+    /** The configured mutation-series retention (contract P6.6), or {@code null} when absent. */
+    public @Nullable String metricsRetention() {
+        return metricsRetention;
+    }
+
     /** The configured coverage-series path (contract P3.3), or {@code null} when absent. */
     public @Nullable String coveragePath() {
         return coveragePath;
@@ -470,6 +495,9 @@ public final class ReportConfig {
                 overrides.explicit.contains(EXPLAIN_DISABLED)
                         ? overrides.explainDisabled : explainDisabled,
                 overrides.explicit.contains(HISTORY_PATH) ? overrides.historyPath : historyPath,
+                overrides.explicit.contains(METRICS_PATH) ? overrides.metricsPath : metricsPath,
+                overrides.explicit.contains(METRICS_RETENTION)
+                        ? overrides.metricsRetention : metricsRetention,
                 overrides.explicit.contains(COVERAGE_PATH)
                         ? overrides.coveragePath : coveragePath,
                 overrides.explicit.contains(COVERAGE_RETENTION)

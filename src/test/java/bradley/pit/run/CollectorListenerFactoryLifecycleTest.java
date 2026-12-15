@@ -69,6 +69,7 @@ class CollectorListenerFactoryLifecycleTest {
         Path reportDir = tempDir.resolve("report");
         Files.createDirectories(reportDir);
         Path historyPath = tempDir.resolve("history.jsonl");
+        Path metricsPath = tempDir.resolve("metrics.jsonl");
         Path coveragePath = tempDir.resolve("coverage.jsonl");
 
         // The test class's own code source is the test classes dir. The MAIN classes dir is a
@@ -88,6 +89,7 @@ class CollectorListenerFactoryLifecycleTest {
 
         FeatureSetting setting = new FeatureSetting("bradley", ToggleStatus.ACTIVATE,
                 Map.of(
+                        "metricsPath", List.of(metricsPath.toString()),
                         "coveragePath", List.of(coveragePath.toString()),
                         "historyPath", List.of(historyPath.toString()),
                         "domainFailThreshold", List.of("payments=0")));
@@ -129,6 +131,10 @@ class CollectorListenerFactoryLifecycleTest {
                 "bradley-report.html was written");
         assertTrue(Files.exists(historyPath),
                 "history.jsonl was written (historyPath setting was read)");
+        assertTrue(Files.exists(metricsPath),
+                "metrics.jsonl was written at run end (metricsPath setting was read)");
+        assertTrue(Files.readString(metricsPath).contains("\"mutantTotal\":1"),
+                "the metrics line carries the run's mutant total");
         assertTrue(Files.exists(coveragePath),
                 "coverage.jsonl was written (coveragePath setting was read)");
         // The coverage event carries the real counts, not swapped ones: the stub covers one line
@@ -335,16 +341,18 @@ class CollectorListenerFactoryLifecycleTest {
      */
     @Test
     void providesDeclaresAllParametersWithDescriptions() {
-        // spec: P6.6#O8, P8.2, P3.2, P3.5 surface — the feature declares all nine parameters
-        // (coveragePath, coverageRetention, historyPath, domainFailThreshold, configPath,
-        // explainConsole, explainPath, explainDisabled, excludeGlobs) with descriptions.
+        // spec: P6.6#O8, P8.2, P3.2, P3.5 surface — the feature declares all eleven parameters
+        // (metricsPath, metricsRetention, coveragePath, coverageRetention, historyPath,
+        // domainFailThreshold, configPath, explainConsole, explainPath, explainDisabled,
+        // excludeGlobs) with descriptions.
         var feature = new CollectorListenerFactory().provides();
         assertEquals("bradley", feature.name());
         assertEquals("bradley mutant result collector", feature.description(),
                 "the feature carries its description");
         assertTrue(feature.isOnByDefault());
-        assertEquals(9, feature.params().size(),
-                "nine parameters: coveragePath, coverageRetention, historyPath, "
+        assertEquals(11, feature.params().size(),
+                "eleven parameters: metricsPath, metricsRetention, coveragePath, "
+                        + "coverageRetention, historyPath, "
                         + "domainFailThreshold, configPath, explainConsole, explainPath, "
                         + "explainDisabled, excludeGlobs");
         for (var param : feature.params()) {
