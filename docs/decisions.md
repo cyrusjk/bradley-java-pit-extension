@@ -368,3 +368,257 @@ derivation. Readers must know which is which (`annotations.md` §4/§5.5).
 
 **Revisit when.** PIT gains an SPI seam for result filtering, or a run needs PIT's own line to carry
 the exclusion.
+
+---
+
+## 2026-12-15 — Phase 3 deferred items (YAGNI gate): build P3.2, P3.3, P3.5 (glob only); P3.4 already shipped
+
+**Decision.** The Phase 3 policy items are unparked and scoped as follows:
+
+- **P3.2 `--explain` — build (FULL).** Ships as a report option, not a standalone command, per the
+  existing deferral note. Carries the two-switch axis ruling: console logging on by default,
+  disableable via config/flags; trace file off unless explicitly specified, with its own output-path
+  key and a separate disable key (params > config > default). Provenance covers the effective
+  policy and the origin of every rule, plus the per-mutation trace the reporting gap names (the
+  operator decision and the suppression/acknowledgement reason where one exists). The maintainer
+  ruling: add it now, it can be removed later if unused.
+- **P3.3 config file — build (FULL) on top of P8.2.** Extend the shipped TOML config surface to the
+  existing non-report `bradley` feature parameters only (`historyPath`, `coveragePath`,
+  `coverageRetention`, `domainFailThreshold`); no keys for parameters or features that do not exist.
+  Human-readable table/key names, keys identical to the feature-parameter spelling where one
+  exists, same merge-with-defaults model and strict validation as P8.2. The YAML spelling and the
+  shipped default config resource stay non-goals.
+- **P3.4 annotations — already shipped; no new build.** `@Stake`/`@Survivable` (and `@Domain`) run
+  through the annotation resolution pipeline (discovery + per-annotation handlers + disposition),
+  and the precedence rule `config > annotation > default` is recorded (2026-12-10). The only
+  conflict was documentary: `DESIGN.md` §7.1 still said `annotation > config > default`, now
+  corrected. No config key today expresses the same per-element policy as a shipped annotation, so
+  there is no live precedence clash; the rule becomes observable only if P3.3 (or a later item)
+  adds a config key governing the same element policy as an annotation.
+- **P3.5 exclusions — build (FULL), glob only.** The earlier review dissolved comment-scan and
+  `SOURCE`-retention; glob exclusion is what ships. The exclusion surface matches mutation targets
+  by glob pattern (same vocabulary as the existing class/method globs) and records the exclusion
+  reason so an over-matching pattern is visible rather than silent.
+
+**The alternative that lost.** Leave the policy items parked for lack of demonstrated need, or
+build only P3.2 while leaving P3.3/P3.5 parked. The maintainer chose to build all three now, with
+P3.4 answered as already shipped.
+
+**Cost.** The config surface grows keys for parameters that also stay feature parameters, and
+`--explain` adds an output format the project must keep stable while it exists.
+
+**Revisit when.** An explain/provenance surface or a config key goes unused across releases —
+the first is removable by design ("we can take it out later"); a P3.3 config key that duplicates an
+annotation's policy for the same element is the point the precedence rule must be enforced and
+tested.
+
+## 2026-12-15 — P3.3 shipped: state/gating config keys, the configuration enumeration, and the config-vision follow-ons
+
+**Decision.** P3.3 extends the P8.2 TOML config surface to the four non-report `bradley` feature
+parameters (`historyPath`, `coveragePath`, `coverageRetention`, `domainFailThreshold`), resolved
+params > config > default. The enumeration of what can be configured (reporting.md §4.1) is now the
+authoritative list of the surface — the maintainer's prerequisite that it exist before the surface
+grows. The key set is closed: a key or table no shipped parameter backs is unknown and fails.
+
+**The naming choice.** The two P3.3 constraints pull against each other — "human-readable table/key
+names (concerns grouped in tables rather than camelCase soup)" and "keys identical to the
+feature-parameter spelling where one exists." P3.2's shipped precedent (`explainConsole` →
+`report.explain.console`) settles it the first way: the four settings group by concern in
+`[history]`, `[coverage]` and `[domain]` tables with snake_case leaves, and the
+parameter↔config-key mapping is documented explicitly (reporting.md §4.1). "Identical spelling" is
+honoured at the level of that documented mapping, not the literal string.
+
+**The explain surface stays put.** These are state and gating settings, not mutation policy, so
+they do not join P3.2's pinned policy block; P3.3 leaves the console block and policy record
+byte-identical and the keys remain nameable through `explicitKeys()`.
+
+**The config-vision follow-ons.** The maintainer's 2026-12-15 comment adds two work items on the
+config vision, sequenced after this surface and to be settled in their own contracts: (1) the canned
+mutation-set configuration — named shorthand for a set of mutations, configurable (possibly a
+separate file) and selectable on the command line, verified against PIT's own mutator mechanism
+rather than invented; (2) the env-specific profiles — a per-environment default run (developer,
+pre-merge, CI/CD, staging), each carrying a mutation set (or mutation-set names) and report
+configuration including output paths and filenames, checking first whether Gradle or Maven already
+supply a profile mechanism.
+
+**The alternative that lost.** Ship the four settings as top-level camelCase keys (the literal
+"identical spelling" reading), or fold the mutation-set and profile keys into P3.3's config file
+before they have a contract. The first loses to the shipped P3.2 table precedent; the second loses
+because both items are still open on mechanism (a separate file, an existing build-tool profile
+capability) and a closed config surface should not grow keys for them yet.
+
+**Cost.** The config file gains three tables and four keys; the enumeration must be kept in step
+with the surface as it grows.
+
+**Revisit when.** A mutation-set or profile mechanism is chosen — at that point the closed key set
+reopens for those keys, and the enumeration grows with them.
+
+## 2026-12-15 — P8.4 shipped: canned mutation sets on PIT's own registry, a separate file, a system property
+
+**Decision.** P8.4 lets a user define named mutation sets in a file and select them through PIT's
+own `--mutators` flag. The mechanism was verified against the pitest 1.30.2 jars before it was
+designed: PIT resolves mutator names against one registry — `MethodMutatorFactory` services
+grouped by name, then every `MutatorGroup` service's named groups (`DEFAULTS`, `STRONGER`, and
+Bradley's family aliases) — at engine creation, with `-NAME` exclusion, `ALL`, dedup by globally
+unique id and an `UNKNOWN_MUTATOR` error. The gap Bradley fills: those names are registered in
+code, so a user cannot define a set without writing Java. P8.4 registers the file's sets into the
+same registry through the same `MutatorGroup` ServiceLoader mechanism — no second dialect; every
+launcher (CLI, Gradle, Maven) gets the feature because build plugins pass names to the same
+resolver. Sets resolve lazily at first use, so a set may name another set, a PIT group or a
+family alias regardless of ServiceLoader ordering; cycles and unknown members fail loudly naming
+the set and the member.
+
+**The separate file and the system property.** The sets live in their own TOML file (house
+grammar), named by the `bradley.mutatorSets` system property — not by a `configPath` key. The
+reason is timing, verified in the jars: `--mutators` resolves at engine creation, which precedes
+listener creation, so neither the `configPath` file nor a feature parameter exists when the sets
+must be readable; the system property is the only channel that does. The closed `configPath` key
+set stays closed; the annotation sweep's universe (P7.2) now expands through the registry, so a
+set name, group alias or `ALL` stands for the operators it resolves to and annotations naming a
+set member pass under set selection.
+
+**The alternative that lost.** Carry the sets on the `configPath` TOML surface (the task allowed
+either) — rejected by the timing above: the listener factory is too late to feed mutator
+resolution. Expand set names in a launcher wrapper instead of PIT's registry — rejected because
+build-plugin users never pass through a Bradley wrapper, and the registry route reuses PIT's
+exclusions, dedup and error handling instead of re-implementing them.
+
+**Cost.** One new package, one ServiceLoader entry, a sets-file parser, and the universe expansion
+in the listener factory. The `ALL` selection now implicitly includes user sets (they are
+registered names) — documented, deterministic.
+
+**Revisit when.** The env-profiles item (P8.5) references these set names; if profiles need
+per-run set overrides, the single-source-of-set-definitions ruling here reopens.
+
+## 2026-12-15 — P8.5 shipped: env-specific profiles on PIT's registry, a profiles file, a system property
+
+**Decision.** P8.5 adds named per-environment runs (developer, pre-merge, CI/CD, staging). A
+profile carries a mutation list (mutator ids, PIT groups, Bradley aliases, P8.4 set names, or
+another profile) and the P8.2/P3.3 report configuration — output directory, artifact filenames,
+section switches, explain/state/gating keys. Profiles live in their own TOML file named by the
+`bradley.profiles` system property, and a profile is selected through PIT's own `--mutators`
+flag: each profile name joins the mutator registry through the same `MutatorGroup` ServiceLoader
+mechanism P8.4 uses for sets. The Bradley listener then reads the configured `--mutators` names
+and overlays the selected profile's explicit config keys on the `configPath` file. The
+precedence chain is params > profile > `configPath` > shipped default. At most one profile may
+be selected; two fail loudly naming both before mutation work. The four artifact filename keys
+(`report.output.report_file`, `baseline_file`, `findings_file`, `sarif_file`) join the closed
+config surface with the shipped names as defaults, so a profile can name its outputs.
+
+**Gradle and Maven were checked first, as asked.** Maven has POM profiles (activated by property,
+JDK, OS or `-P`), but they specialise the POM build model — they can set plugin configuration for
+a mutation task, not give PIT's runtime mutator selection and Bradley's report keys one named run
+shared across launchers. Gradle has no profile concept (build scripts use project properties and
+conditional task configuration). Neither supplies a PIT-runtime profile, so no build-tool profile
+mechanism is wrapped or duplicated: P8.5 builds on P8.4's registry channel and Bradley's config
+overlay.
+
+**The separate file and the system property.** Same timing reason as P8.4: the profile's mutation
+selection must be known at engine creation, before listener creation, where neither the
+`configPath` file nor any feature parameter exists. The one property names the file for both
+sides — the group at engine creation, the listener for report config.
+
+**The alternative that lost.** Profiles on the `configPath` TOML surface — rejected for the same
+timing reason as P8.4 sets, and it would make the closed key set grow per-profile. A dedicated
+`--profiles` option or a `profile` feature parameter — rejected: a feature parameter is too late
+for mutator resolution and a new PIT flag duplicates the registry resolution that `--mutators`
+already provides (exclusions, dedup, unknown-name errors). Merging two selected profiles' report
+configs — rejected: no author-defined order between overlays, so two profiles fail loudly.
+Auto-activation by environment variable or OS/JDK detection (Maven-profile style) — deferred;
+selection is explicit and deterministic through PIT's flag.
+
+**Cost.** One new package (`bradley.pit.profile`), one ServiceLoader entry, a profiles parser and
+four filename keys; `ReportConfig` gains an `overlay` method and filename accessors.
+
+**Revisit when.** Teams ask for automatic profile activation (env-var/OS detection), or profiles
+need to participate in the history config hash.
+
+## 2026-12-15 — P3.5 shipped: glob exclusions at the collection seam, reason recorded, PIT flags untouched
+
+**Decision.** P3.5 ships the glob-only exclusion surface ruled on 2026-12-15. Patterns are PIT's own
+`Glob` dialect (`org.pitest.util.Glob`, verified against 1.30.2 — no second dialect), matching a
+mutant's dotted class name or its class-qualified method address `ClassName#methodName`; operator
+level is out of scope because the dialect has no operator dimension. Every excluded mutant leaves
+every derived record (findings, results, baseline, delta, SARIF, totals, domain gate, CRITICAL
+stake gate) and carries an `ExclusionRecord` naming the first configured pattern that matched.
+The report gains an exclusions section listing every configured pattern's match count in
+configured order (zero-match patterns marked `matched nothing` — the stale-glob signal) and the
+excluded mutants; the explain trace gains `kind:"exclusion"` records with the pattern and channel
+origin. A zero-match pattern does not fail the run — it can legitimately be scoped out — the
+per-pattern count is the guarantee. An invalid or blank pattern fails at listener creation naming
+pattern and position.
+
+**The gap filled, not duplicated.** PIT's `excludedClasses`/`excludedMethods` are engine-level
+selection: mutants never generated, PIT's totals shrunk, and `excludedMethods` matches bare method
+simple names with no per-mutant record. Bradley's surface is the collection-seam disposition with
+the class-qualified method lane, the recorded reason and the visible counts; PIT's flags stay
+PIT's own.
+
+**The config surface.** One parameter `excludeGlobs` and one config key `exclusions.globs`,
+resolved params > config > default (absent = pre-P3.5 behaviour, byte-identical report and trace).
+PIT's feature parser splits the `--features` option on commas, so the CLI parameter carries one
+pattern; a multi-pattern list rides the config key (the listener still flattens repeated values
+for programmatic launchers).
+
+**The alternative that lost.** Duplicating `excludedClasses`/`excludedMethods` pass-through —
+rejected: silent drift, no reason, no method-lane class qualification. Making a zero-match pattern
+fail the run — rejected: conflates stale with intentionally scoped-out code. A
+`report.sections.exclusions` switch — rejected: absence is the off state, a key with nothing
+behind it.
+
+**Cost.** An excluded mutant is still generated and run by PIT (PIT's unfiltered totals line
+includes it, 2026-12-11 ruling); the report and trace grow one section/record kind. The config
+channel keeps its content out of `configHash`, so a config pattern change reads through the delta
+log's added/removed categories rather than as a re-baseline.
+
+**Revisit when.** A parameter channel needs multi-pattern values from the CLI (would need PIT
+feature-syntax support), or operator-level exclusion is demanded (would need a dialect extension).
+## 2026-12-15 — Reporting decisions D1–D5 settled: the report shape, the format layering, and the remediation source
+
+**Decision.** The five cross-cutting reporting decisions (reporting.md §4) are settled as follows:
+
+- **D1 — Primary human-facing lens: all three, ordered tabs.** The report-demo's shape — Coverage /
+  Deltas / Trends as separate tabs — is the shipped report's structure. No single primary lens; the
+  tabs are ordered, each answering a different question. The shipped report (P8.1/P8.3) grows the
+  Coverage and Trends tabs; the Deltas tab is new.
+
+- **D2 — One format or layered: SARIF + human render.** Both ship. SARIF is the machine-consumption
+  format (GitHub code scanning, GitLab, Azure DevOps ingest it natively); the HTML report is the
+  human-facing render. The SARIF writer stays wired (R1's open item — preserving the full status —
+  remains); the HTML report is not optional.
+
+- **D3 — Remediation source: access-path-derived.** Remediation text is derived from the access-path
+  role × status → action mapping (DESIGN.md §5), not canned per operator. This is the honest answer:
+  a survivor's meaning depends on how the mutated state is accessed (direct bytecode, reflective,
+  framework-generated), not just on which operator produced it. The cost: the §5 access-path model
+  (typeRole inference, the applicability matrix, relocation machinery) must be built first — a whole
+  work item.
+
+- **D4 — `--explain` reopen: keep as shipped.** P3.2 stands, no reopen. The 2026-12-15 decision to
+  build it at full scope is confirmed.
+
+- **D5 — Metrics: collect vs surface vs both: P6.6 stays as written (collection only).** P6.6 is
+  the long-term metrics event series (append-only, per-run and per-class lines). Surfacing those
+  series in the report is a separate concern, decided when the report lens (D1) is settled — which
+  it now is, so the Trends tab is the surfacing mechanism.
+
+**The alternatives that lost.** D1: a single primary lens (delta-first or status-taxonomy or
+score-first) — rejected because the report-demo's tab structure answers more questions without
+forcing one framing. D2: SARIF-only or human-render-only — rejected because the two formats serve
+different consumers and the cost of shipping both is one writer each. D3: canned per operator —
+rejected because it is always available but dishonest: the same operator's survivor means different
+things depending on the access path. D5: merge collection and surfacing — rejected because the two
+have different correctness bars (collection is an append-only log; surfacing is a presentation
+concern).
+
+**Cost.** The access-path model is a whole work item (typeRole inference, the applicability matrix,
+relocation machinery) that gates R2 (per-status remediation). The shipped report grows two tabs
+(Coverage, Trends) and one new tab (Deltas). The SARIF writer's open item (full status preservation)
+stays open.
+
+**Revisit when.** A concrete project reports that the access-path model's typeRole inference is
+wrong for their framework — the inference is heuristic, so a wrong classifier must be visible,
+never silent. Or the Trends tab's metric set proves insufficient for a real project's longitudinal
+questions.
+
+

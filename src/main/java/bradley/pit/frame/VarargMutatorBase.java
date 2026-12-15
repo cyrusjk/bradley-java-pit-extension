@@ -8,8 +8,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
-import java.util.logging.Logger;
 
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.pitest.mutationtest.engine.MutationIdentifier;
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
@@ -32,12 +32,11 @@ import org.pitest.reloc.asm.Type;
  * whole method and delays a downstream mutator's instruction index (the "one buffering mutator per
  * run" collision).
  */
+@Slf4j
 public final class VarargMutatorBase extends AbstractFrameMutator {
 
     /** The direction of the count perturbation. */
     public enum Direction { REMOVE, ADD }
-
-    private static final Logger LOG = Logger.getLogger("bradley.pit.vararg");
 
     /** Upper bound on the trailing-array window held before it must flush. */
     private static final int WINDOW = 256;
@@ -344,7 +343,7 @@ public final class VarargMutatorBase extends AbstractFrameMutator {
     }
 
     private void diagnostic(final String reason) {
-        LOG.warning(String.format(Locale.ROOT,
+        log.warn(String.format(Locale.ROOT,
                 "bradley.pit: %s.%s — %s; the trailing-array shape cannot be established, no mutant",
                 context.getClassInfo().getName(), methodInfo.getName(), reason));
     }

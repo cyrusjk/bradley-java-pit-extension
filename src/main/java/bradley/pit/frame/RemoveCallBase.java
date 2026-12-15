@@ -6,6 +6,7 @@ package bradley.pit.frame;
 
 import java.util.Locale;
 import java.util.function.Consumer;
+import lombok.extern.slf4j.Slf4j;
 import org.pitest.mutationtest.engine.MutationIdentifier;
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
@@ -28,6 +29,7 @@ import org.pitest.reloc.asm.Type;
  * <p>Registration still happens during the visit, because PIT takes the source line and instruction
  * index from the state at that moment.
  */
+@Slf4j
 public class RemoveCallBase extends AbstractFrameMutator {
 
     /** How much of the original call is removed. */
@@ -131,7 +133,7 @@ public class RemoveCallBase extends AbstractFrameMutator {
             if (from < 0 || jumpsInto(from, eventIndex)) {
                 // Refused at registration, not at emission: a registered mutation that emits the
                 // original instruction is reported by PIT as a mutant that does nothing.
-                LOG.warning(String.format(Locale.ROOT,
+                log.warn(String.format(Locale.ROOT,
                         "bradley.pit: %s.%s — the argument spans a jump target, so deleting it would"
                                 + " break the method; the site is left unmutated",
                         context.getClassInfo().getName(), methodInfo.getName()));

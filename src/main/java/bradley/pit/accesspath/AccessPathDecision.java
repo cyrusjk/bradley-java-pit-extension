@@ -1,0 +1,130 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ * Copyright 2026 the Bradley authors.
+ */
+package bradley.pit.accesspath;
+
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * One mutant's access-path facts (DESIGN.md §5, contract P8.6): the inferred type role and why it
+ * was inferred, the operator's matrix column, the policy the matrix decides, the reason for it,
+ * the relocation target when the policy relocates, and whether the mutated state is read directly
+ * in analysed code. The record holds facts; the taxonomy classification (SURVIVED / UNFALSIFIABLE
+ * / INEFFECTIVE / DEAD) is derived downstream from these facts and the result status.
+ */
+public final class AccessPathDecision {
+
+    private final TypeRole typeRole;
+    private final String typeRoleReason;
+    private final OperatorRole operatorRole;
+    private final ApplicabilityPolicy policy;
+    private final String reason;
+    private final @Nullable String relocationTarget;
+    private final boolean stateRead;
+
+    private AccessPathDecision(
+            TypeRole typeRole,
+            String typeRoleReason,
+            OperatorRole operatorRole,
+            ApplicabilityPolicy policy,
+            String reason,
+            @Nullable String relocationTarget,
+            boolean stateRead) {
+        this.typeRole = Objects.requireNonNull(typeRole, "typeRole");
+        this.typeRoleReason = Objects.requireNonNull(typeRoleReason, "typeRoleReason");
+        this.operatorRole = Objects.requireNonNull(operatorRole, "operatorRole");
+        this.policy = Objects.requireNonNull(policy, "policy");
+        this.reason = Objects.requireNonNull(reason, "reason");
+        this.relocationTarget = relocationTarget;
+        this.stateRead = stateRead;
+    }
+
+    public static AccessPathDecision of(
+            TypeRole typeRole,
+            String typeRoleReason,
+            OperatorRole operatorRole,
+            ApplicabilityPolicy policy,
+            String reason,
+            @Nullable String relocationTarget,
+            boolean stateRead) {
+        return new AccessPathDecision(
+                typeRole, typeRoleReason, operatorRole, policy, reason, relocationTarget, stateRead);
+    }
+
+    public TypeRole getTypeRole() {
+        return typeRole;
+    }
+
+    /** Why the classifier chose the role — or why the type was unclassifiable. */
+    public String getTypeRoleReason() {
+        return typeRoleReason;
+    }
+
+    public OperatorRole getOperatorRole() {
+        return operatorRole;
+    }
+
+    public ApplicabilityPolicy getPolicy() {
+        return policy;
+    }
+
+    /** The matrix rule that decided the policy, in words — the suppression/relocation reason. */
+    public String getReason() {
+        return reason;
+    }
+
+    /**
+     * The generating annotation a relocated mutant moves to (e.g. {@code @lombok.Generated}), or
+     * {@code null} when the generated role was inferred from a synthetic member — the mutant is
+     * then dropped with the recorded reason.
+     */
+    public @Nullable String getRelocationTarget() {
+        return relocationTarget;
+    }
+
+    /**
+     * Whether the mutated state is read directly in analysed code: {@code false} for a field-write
+     * mutant whose field no analysed class reads — the DEAD case when the policy is mutate.
+     */
+    public boolean isStateRead() {
+        return stateRead;
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof AccessPathDecision)) {
+            return false;
+        }
+        AccessPathDecision that = (AccessPathDecision) other;
+        return stateRead == that.stateRead
+                && typeRole == that.typeRole
+                && typeRoleReason.equals(that.typeRoleReason)
+                && operatorRole == that.operatorRole
+                && policy == that.policy
+                && reason.equals(that.reason)
+                && Objects.equals(relocationTarget, that.relocationTarget);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(typeRole, typeRoleReason, operatorRole, policy, reason,
+                relocationTarget, stateRead);
+    }
+
+    @Override
+    public String toString() {
+        return "AccessPathDecision{typeRole=" + typeRole
+                + ", typeRoleReason='" + typeRoleReason
+                + "', operatorRole=" + operatorRole
+                + ", policy=" + policy
+                + ", reason='" + reason
+                + "', relocationTarget='" + relocationTarget
+                + "', stateRead=" + stateRead
+                + '}';
+    }
+}

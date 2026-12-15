@@ -12,6 +12,7 @@ import bradley.pit.annotation.TestAnnotationHandler;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * {@code @Domain}'s handler in the annotation pipeline: the effective domain set per test method
@@ -24,6 +25,7 @@ import java.util.Set;
  * {@link DomainPackageReader}, keyed by the test class's package portion (the class name is supplied
  * by the coordinator).
  */
+@Slf4j
 public final class DomainHandler implements TestAnnotationHandler<Set<String>> {
 
     private final DomainPackageReader packageReader;
@@ -51,7 +53,10 @@ public final class DomainHandler implements TestAnnotationHandler<Set<String>> {
         int lastDot = className.lastIndexOf('.');
         String packageName = lastDot < 0 ? "" : className.substring(0, lastDot);
         Set<String> packageDomains = packageReader.read(packageName);
-        return DomainResolver.declaration(classDeclarations, methodName, paramDescriptor, packageDomains);
+        Set<String> domains =
+                DomainResolver.declaration(classDeclarations, methodName, paramDescriptor, packageDomains);
+        log.debug("Domain union for {}#{}: {}", className, methodName, domains);
+        return domains;
     }
 
     @Override

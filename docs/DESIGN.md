@@ -493,7 +493,8 @@ appear in review, and are deleted by the refactor that invalidates them.
 
 **Rule:** annotations are first class but not exclusive. Everything expressible as an
 annotation must be expressible in config, because third-party and generated code cannot be
-annotated. Precedence: **annotation > config > default**. `--explain <element>` prints the
+annotated. Precedence: **config > annotation > default** (decisions.md, 2026-12-10; this section
+previously said `annotation > config > default`, corrected 2026-12-15). `--explain <element>` prints the
 effective policy and the origin of every rule; without it, annotation-driven policy becomes
 undiscoverable, which is the standard failure mode of annotation-driven frameworks.
 

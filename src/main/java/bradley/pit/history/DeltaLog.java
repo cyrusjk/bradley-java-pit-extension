@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Appends a run's delta to the append-only, delta-encoded log: the header, the status transitions,
@@ -23,6 +24,7 @@ import java.util.List;
  * is rejected before anything is written, so a config change can never silently read as a run of
  * status transitions.
  */
+@Slf4j
 public final class DeltaLog {
 
     private static final String JSON_NULL = "null";
@@ -38,6 +40,8 @@ public final class DeltaLog {
     public static DeltaLog append(
             Path path, RunHeader header, List<Transition> transitions,
             List<IntroducedMutant> newMutants, List<RemovedMutant> removed) {
+        log.debug("Appending delta to history log: {}", path);
+        log.debug("Config hash: {}", header.getConfigHash());
         List<String> lines = render(header, transitions, newMutants, removed);
         try {
             Files.write(

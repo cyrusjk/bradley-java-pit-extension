@@ -9,7 +9,7 @@ import bradley.pit.annotation.MethodDeclaration;
 import bradley.pit.annotation.ScannedClass;
 import bradley.pit.domain.DomainResolver;
 import java.util.Set;
-import java.util.logging.Logger;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Reads {@code @Survivable} from test bytecode and decides whether a mutant result leaves the
@@ -21,11 +21,10 @@ import java.util.logging.Logger;
  * {@link SurvivableHandler} delegates to. The resolved declaration is attributed to its declaring
  * test element and that element's {@code @Domain} labels (contract P8.1).
  */
+@Slf4j
 public final class SurvivableResolver {
 
     private static final AnnotationScanner SCANNER = AnnotationScanner.of(new SurvivableReader());
-
-    private static final Logger LOG = Logger.getLogger("bradley.pit.survivable");
 
     private SurvivableResolver() {}
 
@@ -56,15 +55,23 @@ public final class SurvivableResolver {
             Set<String> packageDomains) {
         Resolved resolved = resolve(scanned, methodName, paramDescriptor);
         if (null == resolved) {
+            log.debug("Resolved @Survivable for {}#{}: none", className, methodName);
             return null;
         }
+        String element = resolved.methodLevel ? className + "#" + methodName : className;
+        log.debug("Resolved @Survivable for {}: {}", element, mutatorsText(resolved.declaration));
         if (resolved.methodLevel) {
             return resolved.declaration.attributedTo(
-                    className + "#" + methodName,
+                    element,
                     DomainResolver.declaration(scanned, methodName, paramDescriptor, packageDomains));
         }
         return resolved.declaration.attributedTo(
-                className, DomainResolver.classElementDomains(scanned, packageDomains));
+                element, DomainResolver.classElementDomains(scanned, packageDomains));
+    }
+
+    /** The declaration's mutator scope for the log: the listed names, or {@code all} (blanket). */
+    private static String mutatorsText(SurvivableDeclaration declaration) {
+        return declaration.getMutatorsSeen() ? declaration.getMutators().toString() : "all";
     }
 
     /**
@@ -122,9 +129,9 @@ public final class SurvivableResolver {
         if (declaration.getExplicitlyEmpty()) {
             // Ruled 2026-12-11 (P7.2): an explicitly empty mutators array means NONE — treated
             // as absent (omitted stays the blanket form), and the likely user error is warned.
-            LOG.warning(location + " @Survivable: mutators array is empty — no mutators set, so "
+            log.warn("{} @Survivable: mutators array is empty — no mutators set, so "
                     + "the annotation applies to no operator and is treated as absent; omit "
-                    + "mutators to apply to all operators");
+                    + "mutators to apply to all operators", location);
             return null;
         }
         return declaration;

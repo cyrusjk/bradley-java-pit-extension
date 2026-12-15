@@ -12,7 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.Set;
-import java.util.logging.Logger;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Which callees {@link SwapParamsBase} must not swap because the call is commutative: exchanging
@@ -30,9 +30,8 @@ import java.util.logging.Logger;
  * per mutant, and the mutator must decide identically in the analysing and the test-running process.
  * A classpath resource is the one mechanism that reaches both.
  */
+@Slf4j
 public final class CommutativeMethods {
-
-    private static final Logger LOG = Logger.getLogger("bradley.pit.frame");
 
     private static final Set<String> BUILT_IN = Set.of(
             "java/lang/Math.max(II)I",
@@ -63,7 +62,7 @@ public final class CommutativeMethods {
         try {
             urls = loader.getResources(resource);
         } catch (final IOException e) {
-            LOG.warning("bradley.pit: cannot enumerate " + resource + " — " + e.getMessage());
+            log.warn("bradley.pit: cannot enumerate {} — {}", resource, e.getMessage());
             return entries;
         }
         while (urls.hasMoreElements()) {
@@ -86,15 +85,14 @@ public final class CommutativeMethods {
                 }
                 final int space = entry.indexOf(' ');
                 if (space < 0) {
-                    LOG.warning(
-                            "bradley.pit: commutative entry without a descriptor, skipping: "
-                                    + entry);
+                    log.warn("bradley.pit: commutative entry without a descriptor, skipping: {}",
+                            entry);
                     continue;
                 }
                 entries.add(entry.substring(0, space).trim() + entry.substring(space).trim());
             }
         } catch (final IOException e) {
-            LOG.warning("bradley.pit: cannot read " + url + " — " + e.getMessage());
+            log.warn("bradley.pit: cannot read {} — {}", url, e.getMessage());
         }
     }
 }

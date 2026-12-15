@@ -14,6 +14,9 @@ prior-run records from the log — the same construction ReportHistoryBarTest us
 real listener). The second run's report must then carry the bar: one cell per recorded prior run
 in log order, plus the current run's cell from the finding. An absent-log run renders no bars.
 
+The first run's findings.jsonl is also checked for the @Survivable attribution fields
+(acknowledgement.element, .text, .domains) on acknowledged and unacknowledged records.
+
   check_report.py <fixture>
 """
 import json
@@ -157,6 +160,32 @@ def main(argv):
         # P8.3#O3: no history wired → no bar cells at all.
         if 'title="run ' in html:
             return fail("P8.3#O3: a run without historyPath rendered bar cells")
+
+        # findings.jsonl carries the @Survivable attribution alongside each mutant: element, text
+        # and domains for the acknowledged results, element null / [] for the unacknowledged ones.
+        findings = records(report / "findings.jsonl")
+        if len(findings) != 5:
+            return fail(f"findings.jsonl: expected 5 lines, got {len(findings)}")
+        for f in findings:
+            a = f.get("acknowledgement")
+            if not isinstance(a, dict) or set(a) != {"element", "text", "domains"}:
+                return fail(f"findings.jsonl: bad acknowledgement object {a!r}")
+        elements = {f["acknowledgement"]["element"] for f in findings}
+        want_elements = {"report.ReportFixtureTest#acknowledgedValueIsTouched",
+                         "report.ReportFixtureTest#scanWorkReturnsTheTotal", None}
+        if elements != want_elements:
+            return fail(f"findings.jsonl: acknowledgement elements {elements} != {want_elements}")
+        by_element = {f["acknowledgement"]["element"]: f["acknowledgement"] for f in findings}
+        ack = by_element["report.ReportFixtureTest#acknowledgedValueIsTouched"]
+        if ack["text"] != "summary figure stays until the redesign" or ack["domains"] != ["payments"]:
+            return fail(f"findings.jsonl: wrong acknowledgedValue acknowledgement {ack}")
+        scan = by_element["report.ReportFixtureTest#scanWorkReturnsTheTotal"]
+        if scan["text"] != "the scan is bounded by its limit" or scan["domains"] != []:
+            return fail(f"findings.jsonl: wrong scanWork acknowledgement {scan}")
+        for f in findings:
+            if f["acknowledgement"]["element"] is None and (
+                    f["acknowledgement"]["text"] != "" or f["acknowledgement"]["domains"] != []):
+                return fail(f"findings.jsonl: unacknowledged record has non-empty payload {f}")
 
         # ---- P8.3 phase: the second run, with history wired. ----
         # Run 1 with historyPath: appends its delta (a re-baseline — everything is `new`).

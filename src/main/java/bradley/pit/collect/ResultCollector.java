@@ -4,6 +4,8 @@
  */
 package bradley.pit.collect;
 
+import bradley.pit.accesspath.AccessPathDecision;
+import bradley.pit.accesspath.AccessPathResolver;
 import bradley.pit.annotation.AnnotationCoordinator;
 import bradley.pit.annotation.Disposition;
 import bradley.pit.domain.DomainEffect;
@@ -11,6 +13,7 @@ import bradley.pit.history.MutantResult;
 import bradley.pit.history.MutantStatus;
 import bradley.pit.identity.MutantAddress;
 import bradley.pit.identity.MutantKey;
+import bradley.pit.report.ExclusionRecord;
 import bradley.pit.report.MutationFinding;
 import bradley.pit.stake.Stake;
 import bradley.pit.survivable.SurvivableAcknowledgement;
@@ -23,6 +26,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import org.jspecify.annotations.Nullable;
 import org.pitest.mutationtest.ClassMutationResults;
 import org.pitest.mutationtest.DetectionStatus;
 import org.pitest.mutationtest.MutationResult;
@@ -36,6 +40,14 @@ import org.pitest.mutationtest.engine.MutationDetails;
  * the finding (contract P7.1), and (later) the survivable acknowledgement — while the name
  * validator checks each owning test's annotation names at result time. The addresser resolves each
  * mutant's navigable address, so the delta log can reference a mutant by key and location (P4.1).
+ * The glob exclusions (contract P3.5) divert matching mutants before keying: they enter no
+ * findings, no results and no addresses, and are recorded as exclusion records instead — the
+ * reason (which pattern matched) travels with them.
+ *
+ * <p>Contract P8.6 adds the access-path facts to each finding: when a resolver is supplied, every
+ * finding carries the inferred type role, the operator's matrix column, the decided policy, its
+ * recorded reason and the state's read fact. Without a resolver the finding carries no access-path
+ * facts — the pre-P8.6 shape.
  */
 public final class ResultCollector implements MutationResultListener {
 
@@ -43,9 +55,12 @@ public final class ResultCollector implements MutationResultListener {
     private final AnnotationCoordinator coordinator;
     private final Function<List<MutationDetails>, Map<MutationDetails, MutantAddress>> addresser;
     private final Consumer<String> nameValidator;
+    private final GlobExclusions exclusions;
+    private final @Nullable AccessPathResolver accessPath;
     private final Map<MutantKey, MutantResult> results = new LinkedHashMap<>();
     private final Map<MutantKey, MutantAddress> addresses = new LinkedHashMap<>();
     private final List<MutationFinding> findings = new ArrayList<>();
+    private final List<ExclusionRecord> excluded = new ArrayList<>();
 
     public ResultCollector(Function<MutationDetails, MutantKey> keyer) {
         this(keyer, AnnotationCoordinator.empty(), testIdentifier -> {},
@@ -62,10 +77,31 @@ public final class ResultCollector implements MutationResultListener {
             AnnotationCoordinator coordinator,
             Consumer<String> nameValidator,
             Function<List<MutationDetails>, Map<MutationDetails, MutantAddress>> addresser) {
+        this(keyer, coordinator, nameValidator, addresser, GlobExclusions.none());
+    }
+
+    public ResultCollector(
+            Function<MutationDetails, MutantKey> keyer,
+            AnnotationCoordinator coordinator,
+            Consumer<String> nameValidator,
+            Function<List<MutationDetails>, Map<MutationDetails, MutantAddress>> addresser,
+            GlobExclusions exclusions) {
+        this(keyer, coordinator, nameValidator, addresser, exclusions, null);
+    }
+
+    public ResultCollector(
+            Function<MutationDetails, MutantKey> keyer,
+            AnnotationCoordinator coordinator,
+            Consumer<String> nameValidator,
+            Function<List<MutationDetails>, Map<MutationDetails, MutantAddress>> addresser,
+            GlobExclusions exclusions,
+            @Nullable AccessPathResolver accessPath) {
         this.keyer = keyer;
         this.coordinator = coordinator;
         this.nameValidator = nameValidator;
         this.addresser = addresser;
+        this.exclusions = exclusions;
+        this.accessPath = accessPath;
     }
 
     @Override
@@ -73,6 +109,7 @@ public final class ResultCollector implements MutationResultListener {
         results.clear();
         addresses.clear();
         findings.clear();
+        excluded.clear();
     }
 
     @Override
@@ -93,6 +130,17 @@ public final class ResultCollector implements MutationResultListener {
         Map<MutationDetails, MutantAddress> addressByDetails = addresser.apply(details);
         for (MutationResult result : mutations) {
             MutationDetails mutationDetails = result.getDetails();
+            String className = mutationDetails.getClassName().asJavaName();
+            String methodName = mutationDetails.getMethod();
+            String matchedPattern = exclusions.match(className, methodName);
+            if (null != matchedPattern) {
+                // The exclusion diverts the mutant before keying (contract P3.5): it enters no
+                // findings, no results, no addresses — the record carries the reason, and the
+                // status it carried, so over-matching is visible rather than silent.
+                excluded.add(ExclusionRecord.of(matchedPattern, className, methodName,
+                        mutationDetails.getMutator(), statusOf(result.getStatus())));
+                continue;
+            }
             MutantKey key = keyer.apply(mutationDetails);
             MutantStatus status = statusOf(result.getStatus());
             String killingTest = result.getKillingTest().orElse(null);
@@ -113,9 +161,15 @@ public final class ResultCollector implements MutationResultListener {
             if (address != null) {
                 addresses.put(key, address);
             }
+            AccessPathDecision accessPathDecision = null == accessPath
+                    ? null
+                    : accessPath.decide(
+                            className, mutationDetails.getMutator(),
+                            mutationDetails.getDescription());
             findings.add(MutationFinding.of(
                     key, mutationDetails.getFilename(), mutationDetails.getLineNumber(),
-                    status, mutationDetails.getDescription(), stake, domains, acknowledgement));
+                    status, mutationDetails.getDescription(), stake, domains, acknowledgement,
+                    accessPathDecision));
         }
     }
 
@@ -159,6 +213,15 @@ public final class ResultCollector implements MutationResultListener {
     /** Every mutant seen, in insertion order, for the report writer (killed mutants included). */
     public List<MutationFinding> getFindings() {
         return Collections.unmodifiableList(new ArrayList<>(findings));
+    }
+
+    /**
+     * Every excluded mutant, in discovery order — the reason (which pattern matched) and the
+     * target it carries (contract P3.5). Excluded mutants are absent from {@link #getFindings()}
+     * and {@link #getResults()}: the exclusion diverts them from every derived record.
+     */
+    public List<ExclusionRecord> getExclusions() {
+        return Collections.unmodifiableList(new ArrayList<>(excluded));
     }
 
     public static MutantStatus statusOf(DetectionStatus status) {

@@ -129,8 +129,9 @@ point.
 |---|---|
 | Generic type resolution for `SWAP_PARAMS` (C2) | `decisions.md` — "Generic type resolution (C2) deferred" |
 | Author attribution / blame report | `decisions.md` — "Author attribution resolved at report time" |
-| `[history]` config file (P3.3) | `decisions.md` — P6.1 record's "Revisit when" |
-| `--explain` / per-mutant provenance (P3.2) | `reporting.md` §2 |
+| ~~`[history]` config file (P3.3)~~ | unparked 2026-12-15 — build (FULL), `decisions.md` |
+| ~~`--explain` / per-mutant provenance (P3.2)~~ | unparked 2026-12-15 — build (FULL), `decisions.md` |
+| ~~Exclusions — glob (P3.5)~~ | unparked 2026-12-15 — build (FULL), glob only, `decisions.md` |
 | Remediation text per status (R2) | `reporting.md` §1, §5 |
 | SARIF full-status preservation / status-as-`taxa` (R1) | `reporting.md` §1, §5 |
 | Aggregate run metrics — score/coverage/duration/commit (P6.6) | `reporting.md` §3; `PLAN.md` |

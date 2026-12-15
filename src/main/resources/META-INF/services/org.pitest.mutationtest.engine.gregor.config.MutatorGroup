@@ -1,3 +1,5 @@
 bradley.pit.stream.RemoveStreamStageGroup
 bradley.pit.screening.ScreeningGroup
 bradley.pit.env.EnvironmentGroup
+bradley.pit.sets.MutatorSetsGroup
+bradley.pit.profile.ProfilesGroup

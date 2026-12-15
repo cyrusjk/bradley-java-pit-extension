@@ -5,6 +5,9 @@
 package bradley.pit.report;
 
 import bradley.annotations.StakeLevel;
+import bradley.pit.accesspath.AccessPathDecision;
+import bradley.pit.accesspath.ApplicabilityPolicy;
+import bradley.pit.accesspath.TypeRole;
 import bradley.pit.history.HistoryStore;
 import bradley.pit.history.MutantResult;
 import bradley.pit.history.MutantStatus;
@@ -13,12 +16,16 @@ import bradley.pit.survivable.SurvivableAcknowledgement;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -28,12 +35,18 @@ import org.jspecify.annotations.Nullable;
  * never touches PIT's own statistics. Only acknowledged results reach the section; every other
  * result contributes to the totals alone.
  *
+ * <p>Contract P3.5 adds the exclusions section: when glob patterns are configured, every pattern's
+ * match count is listed in configured order — a zero-match pattern marked {@code matched nothing} —
+ * followed by the excluded mutants per pattern. With no patterns configured the section is absent
+ * and the document is byte-identical to the pre-P3.5 report.
+ *
  * <p>Contract P8.3 adds the survivable history bars: when a delta log is readable, every
  * acknowledged line item carries one cell per recorded run of its own {@link MutantKey}'s window
  * (the log's runs since the last re-baseline, in log order), plus one final cell for the current
  * run derived from the finding itself. The log is best effort — unreadable or absent, the report
  * renders without bars (P8.3#O3 and the failure behaviour).
  */
+@Slf4j
 public final class ReportWriter {
 
     private static final String NO_ELEMENT = "(no element)";
@@ -78,6 +91,29 @@ public final class ReportWriter {
      * delta log to read, or {@code null} when the run sets none — no bars either way.
      */
     public static String write(List<MutationFinding> findings, @Nullable Path historyPath) {
+        return write(findings, historyPath, ReportConfig.defaults());
+    }
+
+    /**
+     * Renders the report document with the P8.2 config gates: a disabled section is absent from
+     * the document, and {@code history_bars = false} suppresses the P8.3 bar cells.
+     */
+    public static String write(
+            List<MutationFinding> findings, @Nullable Path historyPath, ReportConfig config) {
+        return write(findings, historyPath, config, List.of(), List.of());
+    }
+
+    /**
+     * Renders the report document with the P3.5 exclusions section: {@code exclusionPatterns} is
+     * the configured glob list (every pattern's match count is listed, zero included) and
+     * {@code exclusions} the run's exclusion records. An empty pattern list renders no section —
+     * absence is today's behaviour.
+     */
+    public static String write(
+            List<MutationFinding> findings, @Nullable Path historyPath, ReportConfig config,
+            List<String> exclusionPatterns, List<ExclusionRecord> exclusions) {
+        log.debug("Report sections: totals={}, survivable={}, historyBars={}",
+                config.totals(), config.survivable(), config.historyBars());
         int killed = 0;
         int survived = 0;
         List<MutationFinding> acknowledged = new ArrayList<>();
@@ -117,34 +153,208 @@ public final class ReportWriter {
         StringBuilder sb = new StringBuilder();
         sb.append("<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n")
                 .append("<title>Bradley report</title>\n<style>\n").append(CSS)
-                .append("</style>\n</head>\n<body>\n<h1>Bradley report</h1>\n")
-                .append("<section id=\"totals\" data-killed=\"").append(killed)
-                .append("\" data-survived=\"").append(survived)
-                .append("\" data-acknowledged=\"").append(acknowledged.size())
-                .append("\" data-score=\"").append(score).append("\">\n")
-                .append("<h2>Totals</h2>\n")
-                .append("<p><b>Bradley score: ").append(score).append("%</b> — ")
-                .append(killed).append(" killed · ").append(survived).append(" survived · ")
-                .append(acknowledged.size())
-                .append(" acknowledged (excluded from both counts)</p>\n")
-                .append("</section>\n<section id=\"survivable\">\n<h2>Survivable</h2>\n");
-        Map<MutantKey, List<String>> windows = historyWindows(historyPath);
-        if (acknowledged.isEmpty()) {
-            sb.append("<p class=\"muted\">No acknowledged results in this run.</p>\n");
-        } else {
-            sb.append("<h3>By test element</h3>\n");
-            for (Map.Entry<String, List<MutationFinding>> group : byElement.entrySet()) {
-                appendGroup(sb, "element", "data-element", group.getKey(), group.getValue(), windows);
-            }
-            if (!byDomain.isEmpty()) {
-                sb.append("<h3>By domain</h3>\n");
-                for (Map.Entry<String, List<MutationFinding>> group : byDomain.entrySet()) {
-                    appendGroup(sb, "domain", "data-domain", group.getKey(), group.getValue(), windows);
+                .append("</style>\n</head>\n<body>\n<h1>Bradley report</h1>\n");
+        if (config.totals()) {
+            sb.append("<section id=\"totals\" data-killed=\"").append(killed)
+                    .append("\" data-survived=\"").append(survived)
+                    .append("\" data-acknowledged=\"").append(acknowledged.size())
+                    .append("\" data-score=\"").append(score).append("\">\n")
+                    .append("<h2>Totals</h2>\n")
+                    .append("<p><b>Bradley score: ").append(score).append("%</b> — ")
+                    .append(killed).append(" killed · ").append(survived).append(" survived · ")
+                    .append(acknowledged.size())
+                    .append(" acknowledged (excluded from both counts)</p>\n")
+                    .append("</section>\n");
+        }
+        if (hasAccessPath(findings)) {
+            appendTaxonomy(sb, findings);
+        }
+        if (!exclusionPatterns.isEmpty()) {
+            appendExclusions(sb, exclusionPatterns, exclusions);
+        }
+        if (config.survivable()) {
+            sb.append("<section id=\"survivable\">\n<h2>Survivable</h2>\n");
+            Map<MutantKey, List<String>> windows =
+                    config.historyBars() ? historyWindows(historyPath) : Map.of();
+            if (acknowledged.isEmpty()) {
+                sb.append("<p class=\"muted\">No acknowledged results in this run.</p>\n");
+            } else {
+                sb.append("<h3>By test element</h3>\n");
+                for (Map.Entry<String, List<MutationFinding>> group : byElement.entrySet()) {
+                    appendGroup(sb, "element", "data-element", group.getKey(), group.getValue(),
+                            windows);
+                }
+                if (!byDomain.isEmpty()) {
+                    sb.append("<h3>By domain</h3>\n");
+                    for (Map.Entry<String, List<MutationFinding>> group : byDomain.entrySet()) {
+                        appendGroup(sb, "domain", "data-domain", group.getKey(), group.getValue(),
+                                windows);
+                    }
                 }
             }
+            sb.append("</section>\n");
         }
-        sb.append("</section>\n</body>\n</html>\n");
+        sb.append("</body>\n</html>\n");
         return sb.toString();
+    }
+
+    /**
+     * The P8.6 survivor taxonomy and suppression counts: each survivor classified from its
+     * access-path facts (DESIGN.md §5), each type role's mutant, suppression and relocation
+     * counts. The section is rendered only when the run attached access-path facts to its
+     * findings — without the model the report is the pre-P8.6 document.
+     */
+    private static void appendTaxonomy(StringBuilder sb, List<MutationFinding> findings) {
+        Set<String> duplicates = Taxonomy.duplicateDeltaSignatures(findings);
+        Map<Taxonomy, Integer> classifications = new EnumMap<>(Taxonomy.class);
+        for (Taxonomy taxonomy : Taxonomy.values()) {
+            classifications.put(taxonomy, 0);
+        }
+        int suppressed = 0;
+        int relocated = 0;
+        Map<TypeRole, int[]> byRole = new EnumMap<>(TypeRole.class);
+        for (MutationFinding finding : findings) {
+            AccessPathDecision decision = finding.getAccessPath();
+            if (null == decision) {
+                continue;
+            }
+            if (decision.getPolicy() == ApplicabilityPolicy.SUPPRESS) {
+                suppressed++;
+            }
+            if (decision.getPolicy() == ApplicabilityPolicy.RELOCATE) {
+                relocated++;
+            }
+            int[] counts = byRole.computeIfAbsent(decision.getTypeRole(), key -> new int[3]);
+            counts[0]++;
+            if (decision.getPolicy() == ApplicabilityPolicy.SUPPRESS) {
+                counts[1]++;
+            }
+            if (decision.getPolicy() == ApplicabilityPolicy.RELOCATE) {
+                counts[2]++;
+            }
+            Taxonomy taxonomy = Taxonomy.classify(finding, duplicates);
+            if (null != taxonomy) {
+                classifications.merge(taxonomy, 1, Integer::sum);
+            }
+        }
+        sb.append("<section id=\"taxonomy\" data-survived=\"")
+                .append(classifications.get(Taxonomy.SURVIVED))
+                .append("\" data-unfalsifiable=\"")
+                .append(classifications.get(Taxonomy.UNFALSIFIABLE))
+                .append("\" data-ineffective=\"")
+                .append(classifications.get(Taxonomy.INEFFECTIVE))
+                .append("\" data-dead=\"").append(classifications.get(Taxonomy.DEAD))
+                .append("\" data-suppressed=\"").append(suppressed)
+                .append("\" data-relocated=\"").append(relocated).append("\">\n")
+                .append("<h2>Survivor taxonomy</h2>\n")
+                .append("<p class=\"muted\">")
+                .append(classifications.get(Taxonomy.SURVIVED)).append(" survived · ")
+                .append(classifications.get(Taxonomy.UNFALSIFIABLE)).append(" unfalsifiable · ")
+                .append(classifications.get(Taxonomy.INEFFECTIVE)).append(" ineffective · ")
+                .append(classifications.get(Taxonomy.DEAD)).append(" dead · ")
+                .append(suppressed).append(" suppressed · ")
+                .append(relocated).append(" relocated</p>\n")
+                .append("<h3>By classification</h3>\n<ul>\n");
+        for (Taxonomy taxonomy : Taxonomy.values()) {
+            sb.append("<li data-classification=\"").append(taxonomy.name())
+                    .append("\" data-count=\"").append(classifications.get(taxonomy)).append("\">")
+                    .append(taxonomy.name()).append(" — ")
+                    .append(escape(taxonomy.reviewerAction())).append("</li>\n");
+        }
+        sb.append("</ul>\n<h3>By type role</h3>\n<ul>\n");
+        for (Map.Entry<TypeRole, int[]> entry : byRole.entrySet()) {
+            int[] counts = entry.getValue();
+            sb.append("<li data-type-role=\"").append(escape(entry.getKey().label()))
+                    .append("\" data-count=\"").append(counts[0])
+                    .append("\" data-suppressed=\"").append(counts[1])
+                    .append("\" data-relocated=\"").append(counts[2]).append("\">")
+                    .append(escape(entry.getKey().label())).append(" — ")
+                    .append(counts[0]).append(countNoun(counts[0], "mutant", "mutants"))
+                    .append(", ").append(counts[1]).append(" suppressed</li>\n");
+        }
+        sb.append("</ul>\n</section>\n");
+    }
+
+    private static boolean hasAccessPath(List<MutationFinding> findings) {
+        for (MutationFinding finding : findings) {
+            if (null != finding.getAccessPath()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The P3.5 exclusions section: one row per configured pattern in configured order — a
+     * zero-match pattern marked {@code matched nothing}, the stale-glob signal — then one group
+     * per matching pattern with a row per excluded mutant, sorted so input order cannot drift
+     * output.
+     */
+    private static void appendExclusions(
+            StringBuilder sb, List<String> patterns, List<ExclusionRecord> exclusions) {
+        Map<String, List<ExclusionRecord>> byPattern = new LinkedHashMap<>();
+        for (ExclusionRecord exclusion : exclusions) {
+            byPattern.computeIfAbsent(exclusion.getPattern(), k -> new ArrayList<>())
+                    .add(exclusion);
+        }
+        sb.append("<section id=\"exclusions\" data-excluded=\"").append(exclusions.size())
+                .append("\">\n<h2>Exclusions</h2>\n")
+                .append("<p class=\"muted\">").append(exclusions.size())
+                .append(countNoun(exclusions.size(), "mutant", "mutants"))
+                .append(" excluded by glob pattern — out of Bradley's derived totals.</p>\n")
+                .append("<h3>By pattern</h3>\n<ul>\n");
+        for (String pattern : patterns) {
+            List<ExclusionRecord> matched = byPattern.getOrDefault(pattern, List.of());
+            sb.append("<li data-pattern=\"").append(escape(pattern))
+                    .append("\" data-count=\"").append(matched.size()).append("\">")
+                    .append(escape(pattern)).append(" — ");
+            if (matched.isEmpty()) {
+                sb.append("matched nothing");
+            } else {
+                sb.append(matched.size())
+                        .append(countNoun(matched.size(), "mutant", "mutants"))
+                        .append(" excluded");
+            }
+            sb.append("</li>\n");
+        }
+        sb.append("</ul>\n");
+        if (!exclusions.isEmpty()) {
+            sb.append("<h3>Excluded mutants</h3>\n");
+            for (String pattern : patterns) {
+                List<ExclusionRecord> matched = byPattern.get(pattern);
+                if (null == matched || matched.isEmpty()) {
+                    continue;
+                }
+                matched.sort(Comparator.comparing(ReportWriter::exclusionSortKey));
+                sb.append("<section class=\"pattern\" data-pattern=\"").append(escape(pattern))
+                        .append("\">\n<h4>").append(escape(pattern)).append("</h4>\n<ul>\n");
+                for (ExclusionRecord exclusion : matched) {
+                    String statusName = exclusion.getStatus().name();
+                    sb.append("<li data-status=\"").append(statusName)
+                            .append("\"><span class=\"status status-").append(statusName)
+                            .append("\"").append('>').append(statusName).append("</span> ")
+                            .append("<span class=\"desc\">")
+                            .append(escape(exclusion.getAddress()))
+                            .append("</span> <span class=\"loc\">")
+                            .append(escape(exclusion.getOperatorId()))
+                            .append("</span></li>\n");
+                }
+                sb.append("</ul>\n</section>\n");
+            }
+        }
+        sb.append("</section>\n");
+    }
+
+    /** A deterministic sort key over an exclusion record's rendered fields. */
+    private static String exclusionSortKey(ExclusionRecord exclusion) {
+        return String.join("\u0000",
+                exclusion.getClassName(), exclusion.getMethodName(),
+                exclusion.getOperatorId(), exclusion.getStatus().name(),
+                exclusion.getPattern());
+    }
+
+    private static String countNoun(int count, String singular, String plural) {
+        return (1 == count ? " " + singular : " " + plural);
     }
 
     /**

@@ -152,8 +152,13 @@ class ReportHistoryBarTest {
         String html = ReportWriter.write(
                 List.of(finding(MutantStatus.KILLED, "order mutation", 42, "d1")), log);
 
-        assertEquals(List.of("KILLED", "SURVIVED", "KILLED"), cellStatuses(liContaining(html, "order mutation")),
+        String barLi = liContaining(html, "order mutation");
+        assertEquals(List.of("KILLED", "SURVIVED", "KILLED"), cellStatuses(barLi),
                 "cells appear in log order, oldest first, current cell last");
+        assertTrue(Pattern.compile(
+                        "<span class=\"bar\">(?:<span[^>]*></span>)+</span>", Pattern.DOTALL)
+                        .matcher(barLi).find(),
+                "the bar cells sit inside an opening and closing bar span");
         assertTrue(spanWithTag(liContaining(html, "order mutation"), "run 1: KILLED").contains("status-KILLED"),
                 "a KILLED cell is green-keyed");
         assertTrue(spanWithTag(liContaining(html, "order mutation"), "run 2: SURVIVED").contains("status-SURVIVED"),

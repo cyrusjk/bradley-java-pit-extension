@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
-import java.util.logging.Logger;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.pitest.classinfo.ClassName;
 import org.pitest.mutationtest.engine.Location;
@@ -37,6 +37,7 @@ import org.pitest.reloc.asm.Type;
  * mutator without the index collision that once forced the "one buffering mutator per run" rule. An
  * operator that needs no lookbehind may still override {@link #record} to stream instead of buffer.
  */
+@Slf4j
 public abstract class AbstractFrameMutator extends MethodVisitor {
 
     protected final MethodMutatorFactory factory;
@@ -68,8 +69,6 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
     protected int maxStack;
     protected int maxLocals;
     protected String last = "?";
-
-    protected static final Logger LOG = Logger.getLogger("bradley.pit.frame");
 
     protected AbstractFrameMutator(final MethodMutatorFactory factory, final MutationContext context,
             final MethodInfo methodInfo, final MethodVisitor delegate) {
@@ -759,7 +758,7 @@ public abstract class AbstractFrameMutator extends MethodVisitor {
 
     /** Log that a method yielded no mutants because its stack shape could not be established. */
     protected void warnSkipped() {
-        LOG.warning(String.format(Locale.ROOT,
+        log.warn(String.format(Locale.ROOT,
                 "bradley.pit: skipping %s.%s — %s; no mutants from this method",
                 context.getClassInfo().getName(), methodInfo.getName(),
                 null == why ? "the stack shape could not be established" : why));

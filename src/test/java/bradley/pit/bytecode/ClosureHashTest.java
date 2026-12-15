@@ -1283,6 +1283,52 @@ class ClosureHashTest {
     // ===== Tests for package-private inner classes =====
 
     @Test
+    void annotationCollectorRendersArraysPassedToVisit() {
+        // spec: P6.3#O1 — an annotation member can arrive as a Java array through visit(); the
+        // renderer must keep elements distinct and separated so different members change the hash.
+        String distinctBefore = compute(
+                classes(mapOf("com.example.A", annotatedClassWithArrayMember(
+                        "com.example.A", "test", new int[] {1, 2}))),
+                emptyJars(), names("com.example.A"), "com.example.A", "test", "()I");
+        String distinctAfter = compute(
+                classes(mapOf("com.example.A", annotatedClassWithArrayMember(
+                        "com.example.A", "test", new int[] {3, 4}))),
+                emptyJars(), names("com.example.A"), "com.example.A", "test", "()I");
+        assertNotEquals(distinctBefore, distinctAfter,
+                "changing the array elements changes the hash (elements are rendered)");
+
+        String separatedBefore = compute(
+                classes(mapOf("com.example.B", annotatedClassWithArrayMember(
+                        "com.example.B", "test", new int[] {1, 23}))),
+                emptyJars(), names("com.example.B"), "com.example.B", "test", "()I");
+        String separatedAfter = compute(
+                classes(mapOf("com.example.B", annotatedClassWithArrayMember(
+                        "com.example.B", "test", new int[] {12, 3}))),
+                emptyJars(), names("com.example.B"), "com.example.B", "test", "()I");
+        assertNotEquals(separatedBefore, separatedAfter,
+                "the element separator keeps [1, 23] distinct from [12, 3]");
+    }
+
+    /** A class whose {@code methodName()I} carries an annotation member delivered as a raw int[]. */
+    private static byte[] annotatedClassWithArrayMember(
+            String className, String methodName, int[] values) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, className.replace('.', '/'), null,
+                "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, methodName, "()I", null, null);
+        AnnotationVisitor av = mv.visitAnnotation("Lcom/example/ArraySource;", true);
+        av.visit("value", values);
+        av.visitEnd();
+        mv.visitCode();
+        mv.visitInsn(Opcodes.ICONST_1);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(1, 1);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    @Test
     void annotationCollectorRendersArrayElements() {
         // spec: P6.3#O1 — AnnotationCollector.renderValue:833,835,837 (REMOVE_CHAINED_CALL) —
         // the array rendering path. This kills the NO_COVERAGE mutants on renderValue.

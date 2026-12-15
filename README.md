@@ -8,37 +8,71 @@ written or forked — the engine is PIT, and the product is what plugs into it. 
 live in [`docs/DESIGN.md`](docs/DESIGN.md), sequencing and gates in [`docs/PLAN.md`](docs/PLAN.md),
 and how one work item is executed in [`docs/PIPELINE.md`](docs/PIPELINE.md).
 
-## Status
+## Capability — what works, what is partial, what is planned
 
-Phase 6 in progress. Eleven operator families (35 operators) are shipped and regression-locked by the
-corpus; identity, history, and incremental reuse — dependency-closure keys, coverage fingerprints,
-cross-JDK stability, and statistical self-verification — are done. One flat single-module build; one
-package per operator family. The operator list is generated, not hand-written: see `docs/operators.md`.
+| Capability | State | Evidence / notes |
+|---|---|---|
+| 35 mutation operators in 11 families (`stream`, `chain`, `swap`, `screening`, `env`, `predicate`, `vararg`, `reactive`, `field`, `akka`, `mutiny`) | **Shipped** | [`docs/operators.md`](docs/operators.md) (generated); each family regression-locked by a corpus fixture and committed mutant list |
+| Mutant identity: semantic anchors, ordinal-within-line, reformatting-stable | **Shipped** | `bradley.pit.identity`; `:checkCorpus`, `:checkReuse` |
+| History — delta log, transition computation, structural analyses (orphan tests, equivalence clusters, operator-role matrix) | **Shipped** | `bradley.pit.history` / `baseline` |
+| Incremental reuse on the C3 identity — dependency-closure keys, test fingerprints, coverage fingerprints, statistical self-verification (`verifyRate`) | **Shipped** | PIT `History`/`HistoryFactory` SPI; `:checkReuse`, `:checkCrossJdk` |
+| Annotation-scoped policy — `@Mutate` (experimental, P7.4), `@Stake`, `@Survivable`, `@Domain` | **Shipped** (`@Mutate` experimental) | [`docs/annotations.md`](docs/annotations.md), [`docs/contracts/P7.4.md`](docs/contracts/P7.4.md) |
+| Configuration — TOML `bradley.toml` (closed key set) and `--explain` (effective policy with origins) | **Shipped** | [`docs/reporting.md`](docs/reporting.md) §4.1; `:checkConfig`, `:checkExplain` |
+| Reporting — `baseline.jsonl`, `findings.jsonl`, `bradley.sarif`, `bradley-report.html` | **Shipped** | `:checkReport`, `:checkConfig` |
+| Long-term metrics series (per-run mutation line, per-class coverage line, separate retention) | **Shipped** | `:checkMetrics`, `:checkHistory` |
+| PIT compatibility | **Shipped** — pinned 1.30.2, tested on 1.29.10 | CI matrix in [`.github/workflows/ci.yml`](.github/workflows/ci.yml); PIT 1.29.10 compiles, unit-tests and passes the gates |
+| Java baseline | **Shipped** — bytecode targets Java 11 (`--release 11`), built and tested on Temurin 25 with a JDK 11 matrix leg | CI matrix |
+| Equivalent-mutant precision | **Partial** — ~15% on jsoup, ≥54% on math-heavy code before the commutative skip list; the configurable `META-INF/bradley/commutative.txt` list shipped, user-defined commutative methods remain the gap | [`docs/G4-evaluation.md`](docs/G4-evaluation.md) |
+| JUnit 3 test suites | **Partial** — the JUnit 5 runtime plugin does not execute JUnit 3 tests; 11 Defects4J Math bugs therefore show zero or low coverage | [`docs/G4-evaluation.md`](docs/G4-evaluation.md) |
+| Kotlin and source attribution (SMAP rewriting, synthetic classification, name reconstruction) | **Planned, not started** — Phase 8, gated on the project being used on Kotlin code | [`docs/PLAN.md`](docs/PLAN.md) §5 |
+| Named mutation sets — user sets files (`-Dbradley.mutatorSets`), selected through PIT's `--mutators` | **Shipped** (P8.4) | [`docs/reporting.md`](docs/reporting.md) §4.1; `:checkSets` |
+| Per-environment profiles — profiles file (`-Dbradley.profiles`), selected through PIT's `--mutators` | **Shipped** (P8.5) | [`docs/reporting.md`](docs/reporting.md) §4.1; `:checkProfiles` |
+| Accelerated runner / test prioritisation | **Not planned** — built only if measurement shows test execution dominating | [`docs/PLAN.md`](docs/PLAN.md) §5 (Phase 7) |
+| Mutation engine | **Not a goal** — the engine is PIT | [`docs/DESIGN.md`](docs/DESIGN.md) §1 |
 
-| Package | Contents |
-|---|---|
-| `bradley.pit` | package overview only — nothing outside `bradley.pit.*` may reference a PIT type |
-| `bradley.pit.frame` | the call-rewrite bases every operator builds on (`RemoveCallBase`, `SwapParamsBase`, `RemoveFieldWriteBase`, `VarargMutatorBase`) |
-| `bradley.pit.stream` / `chain` / `swap` / `screening` / `env` / `predicate` / `vararg` / `reactive` / `field` | one package per operator family (reactive incl. `.akka` / `.mutiny`) |
-| `bradley.pit.identity` | the C3 mutant identity — semantic anchors, ordinal-within-line |
-| `bradley.pit.bytecode` | the instruction stream and the dependency-closure hash |
-| `bradley.pit.history` / `baseline` | the delta log, transition computation, analyses |
-| `bradley.pit.reuse` | incremental reuse — keys, coverage fingerprints, self-verification |
-| `bradley.pit.run` / `scope` / `collect` / `report` / `annotation` | class-path index, change scope, result collection, annotation resolution, reporting |
-| `corpus/` | fixture projects + captured mutant lists (a fixtures directory, not a module) |
+The unit-test count, operator count and package count are declared in
+[`docs/claims.md`](docs/claims.md) and enforced by `:checkClaims`. Eleven operator families, 35
+operators; the operator list is generated, not hand-written: see `docs/operators.md`.
 
-578 tests. Everything below is graded by a gate that is proven to fail when it should.
+## Quick start
 
-## Build
-
-Needs a JDK 11+ (built and tested here on Temurin 25, targeting release 11).
+Requires a JDK 17+ to run Gradle 9 (tested on Temurin 25) and a JDK 11+ for the code being mutated
+(the plugin's own bytecode targets Java 11).
 
 ```bash
-./gradlew build verify       # compile, test, architectural guards
-./gradlew test --rerun-tasks # force execution rather than a cached result
+git clone <repository-url> bradley && cd bradley
+./gradlew build verify          # compile, unit tests, static analysis, guards
+./gradlew test --rerun-tasks    # force execution rather than a cached result
+./gradlew preparePitestRuntime  # PIT runtime + the bradley jar, in build/pitest-runtime
 ```
 
+To mutate a project locally before any release is published, put the jars in
+`build/pitest-runtime` (PIT command line, JUnit 5 plugin, `bradley-*.jar`) on PIT's plugin
+classpath, then select Bradley operators with `mutators=` and the features with
+`--features +bradley(...)` / `+bradley-reuse(...)`:
+
+```bash
+# Bradley's own dogfood: its operators over its own leaf packages
+bash scripts/check_dogfood.sh
+```
+
+Feature parameters and the TOML configuration file are documented in
+[`docs/reporting.md`](docs/reporting.md) §4.1; annotations in
+[`docs/annotations.md`](docs/annotations.md).
+
+## Evaluation
+
+Accuracy on real code — viability, precision (equivalent-mutant rate) and comparison with stock
+PIT — is recorded in [`docs/G4-evaluation.md`](docs/G4-evaluation.md), covering jsoup,
+commons-lang3, jimfs and the Defects4J `Math` project (106/106 bugs, 56,727 mutants, viability
+99.80%, per-bug data in [`docs/results-math.json`](docs/results-math.json)).
+
 ## Guards
+
+Everything above is graded by a gate that is proven to fail when it should (`:checkGates` runs each
+guard against a planted violation). `verify` wires the architectural and guard checks below;
+`:checkDogfood` runs only on the pinned-PIT, JDK-25 leg. `:build` adds Error Prone `-Werror`,
+NullAway, PMD, SpotBugs and forbidden-APIs.
 
 | Command | Fails when |
 |---|---|
@@ -49,12 +83,17 @@ Needs a JDK 11+ (built and tested here on Temurin 25, targeting release 11).
 | `:checkReuse` (`scripts/check_reuse.py`) | reuse skips no unchanged mutant, or a test edit does not re-run |
 | `:checkCrossJdk` (`scripts/check_crossjdk.py`) | a fixture is not byte-identical across two JDK majors under `--release 17` |
 | `:checkOperatorTable` | `docs/operators.md` has drifted from the registered operators |
+| `:checkClaims` (`scripts/check_claims.py`) | a machine-checkable claim in `docs/claims.md` has drifted, or a `src/**/*.java` file has no SPDX header |
+| `:checkDogfood` (`scripts/check_dogfood.sh`) | Bradley's own operators gain a survivor not in the committed baseline (pinned-PIT runs only) |
+| `:checkStake` / `:checkSurvivable` / `:checkDomain` / `:checkMutate` / `:checkReport` / `:checkConfig` / `:checkSets` / `:checkExplain` / `:checkHistory` / `:checkMetrics` | the corresponding annotation, report, config, mutation-set or history behaviour changes end to end |
 | `:checkGates` (`scripts/selftest_gates.sh`) | a guard fails to fire on a planted violation (the guards are themselves tested) |
 | `:build` (errorprone `-Werror`, PMD, spotbugs) | static-analysis violations |
 
 Development-time scripts — `check_red_first.sh`, `check_revert.sh`, `check_dogfood.sh` — are run
 during a work item, not in the default `verify` gate.
 
-## Licence
+## Contributing and licence
 
-Apache-2.0. Every source file carries an SPDX header.
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for tests, the gates, the contract process and commit
+style. Licences and third-party attribution are in [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) —
+Apache-2.0; every source file under `src/` carries an SPDX header.
