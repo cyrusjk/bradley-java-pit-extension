@@ -4,6 +4,7 @@
  */
 package bradley.pit.report;
 
+import bradley.pit.accesspath.AccessPathDecision;
 import bradley.pit.history.MutantStatus;
 import bradley.pit.identity.MutantKey;
 import bradley.pit.stake.Stake;
@@ -29,11 +30,13 @@ public final class MutationFinding {
     private final Stake stake;
     private final Set<String> domains;
     private final @Nullable SurvivableAcknowledgement acknowledgement;
+    private final @Nullable AccessPathDecision accessPath;
 
     private MutationFinding(
             MutantKey key, String file, int line, MutantStatus status, String description,
             Stake stake, Set<String> domains,
-            @Nullable SurvivableAcknowledgement acknowledgement) {
+            @Nullable SurvivableAcknowledgement acknowledgement,
+            @Nullable AccessPathDecision accessPath) {
         this.key = key;
         this.file = file;
         this.line = line;
@@ -42,6 +45,7 @@ public final class MutationFinding {
         this.stake = stake;
         this.domains = Set.copyOf(Objects.requireNonNull(domains, "domains"));
         this.acknowledgement = acknowledgement;
+        this.accessPath = accessPath;
     }
 
     public static MutationFinding of(
@@ -67,7 +71,7 @@ public final class MutationFinding {
             String description,
             Stake stake,
             Set<String> domains) {
-        return new MutationFinding(key, file, line, status, description, stake, domains, null);
+        return new MutationFinding(key, file, line, status, description, stake, domains, null, null);
     }
 
     public static MutationFinding of(
@@ -80,7 +84,22 @@ public final class MutationFinding {
             Set<String> domains,
             @Nullable SurvivableAcknowledgement acknowledgement) {
         return new MutationFinding(
-                key, file, line, status, description, stake, domains, acknowledgement);
+                key, file, line, status, description, stake, domains, acknowledgement, null);
+    }
+
+    /** The P8.6 access-path facts on the finding: type role, matrix policy and its recorded reason. */
+    public static MutationFinding of(
+            MutantKey key,
+            String file,
+            int line,
+            MutantStatus status,
+            String description,
+            Stake stake,
+            Set<String> domains,
+            @Nullable SurvivableAcknowledgement acknowledgement,
+            @Nullable AccessPathDecision accessPath) {
+        return new MutationFinding(
+                key, file, line, status, description, stake, domains, acknowledgement, accessPath);
     }
 
     public MutantKey getKey() {
@@ -129,6 +148,15 @@ public final class MutationFinding {
         return acknowledgement;
     }
 
+    /**
+     * The mutant's access-path facts (contract P8.6) — its type's inferred role, the operator's
+     * matrix column, the decided policy with its reason — or {@code null} when no access-path
+     * model was attached to the run.
+     */
+    public @Nullable AccessPathDecision getAccessPath() {
+        return accessPath;
+    }
+
     @Override
     public boolean equals(Object other) {
         if (this == other) {
@@ -145,12 +173,14 @@ public final class MutationFinding {
                 && description.equals(that.description)
                 && stake.equals(that.stake)
                 && domains.equals(that.domains)
-                && Objects.equals(acknowledgement, that.acknowledgement);
+                && Objects.equals(acknowledgement, that.acknowledgement)
+                && Objects.equals(accessPath, that.accessPath);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(key, file, line, status, description, stake, domains, acknowledgement);
+        return Objects.hash(key, file, line, status, description, stake, domains, acknowledgement,
+                accessPath);
     }
 
     @Override
@@ -162,6 +192,7 @@ public final class MutationFinding {
                 + ", stake=" + stake
                 + ", domains=" + domains
                 + ", acknowledgement=" + acknowledgement
+                + ", accessPath=" + accessPath
                 + '}';
     }
 }
