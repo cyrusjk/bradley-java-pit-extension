@@ -5,8 +5,34 @@ leaf logic and demands that every surviving mutant be *killed by a new test* or 
 a reason*. This file is the second half of that obligation: the survivors that were examined and
 deliberately left un-killed, with the reason.
 
-**Current state** (last run): 1407 mutants, **1339 killed (95.2%)**, 24 SURVIVED, 41 NO_COVERAGE,
+**Current state** (last run): 1948 mutants, **1877 killed (96.4%)**, 27 SURVIVED, 41 NO_COVERAGE,
 3 TIMED_OUT.
+
+> **Change (2026-12-15):** R5 (three-tab report) merged and triaged — 1433 → 1948 mutants (+515:
+> the new `CoverageTab`/`DeltasTab`/`TrendsTab` renderers, `ClassCoverage`/`TabData`/`LogScan`, and
+> the R5 wiring in `CollectorListenerFactory`), kill rate 96.4%. The merged baseline had been the
+> pre-R5 one; the 424 untriaged keys from the fresh run were the new render surface plus re-keyed
+> known survivors. New tests killed every reachable R5 survivor (1500 → 1877 killed after triage):
+> - `TabsRenderContractTest` (12 tests) byte-pins the complete HTML of each tab — every branch
+>   (present/absent log, series and delta; coverage changed/unchanged/unreadable; rebaseline with
+>   and without a reason; all §6.2 diagnoses; both chart shapes with and without thresholds; every
+>   matrix column and dash) plus the tab block `ReportWriter` emits — killing the chained-append,
+>   swap, screening and helper return-value mutants across `CoverageTab`, `DeltasTab`, `TrendsTab`
+>   and `ReportWriter.appendTabs`.
+> - `LogScanTest` (3 tests) pins the run headers/counts and whitespace-line skipping in `LogScan`
+>   and `DeltasTab.readSeries`; `CollectorListenerFactoryTabDataTest` (3 tests) pins
+>   `buildTabData`'s coverage/source/series slots, the nested-class source file name, the absent
+>   locator's null source, and trimmed comma-separated exclusion globs.
+> - Remaining untriaged keys are re-keyed known survivors (same sites/categories below):
+>   `CollectorListenerFactory$1:166` synthetic captures (12), the `getListener` handler-list and
+>   `ConfigHash.of` swaps (2), `Baseline.render` delta tie-break, `ExplainPolicy.trace` equivalent
+>   swap, and the P7.4 scope package (`MutateInterceptor`/`MutatePolicy`/`MutateInterceptorFactory`/
+>   `MutateReader`, 45 keys absorbed as previously noted). `RatchetGate.check:35` flipped
+>   KILLED→SURVIVED — the recorded salt-luck sort tie-break, not a regression. The recorded
+>   `HistoryAnalyses.stableSurvivors:41,42` tie-breaks flip between runs the same way
+>   (`HashMap` salt); the baseline keeps both non-KILLED conservatively, so a later run may report
+>   1878 killed / 26 survived without any change.
+> Baseline regenerated (1948 mutants, 1877 killed, 27 survived); `docs/claims.md` tests 799 → 817.
 
 > **Change (2026-12-15):** P8.6 (access-path model) added `bradley.pit.accesspath` (not a dogfood
 > target), `Taxonomy`, and `report`/`collect`/`run` wiring (`ReportWriter.appendTaxonomy`,
