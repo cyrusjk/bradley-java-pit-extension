@@ -35,7 +35,7 @@ import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
 import org.pitest.mutationtest.engine.gregor.MutationEngineConfiguration;
 
 /**
- * Blind acceptance tests for {@code SWAP_ALL_MATCH}, derived from {@code docs/contracts/P2.2.md} only.
+ * Blind acceptance tests for {@code SWAP_ALL_MATCH}, derived from {@code docs/history/contracts/P2.2.md} only.
  *
  * <p>The mutator is driven through PIT's own engine over fixture classes compiled into this test
  * source set: mutants are enumerated with {@link Mutater#findMutations}, then generated and loaded

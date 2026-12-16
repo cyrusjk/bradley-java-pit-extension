@@ -11,7 +11,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Blind acceptance tests for {@link CoverageFingerprint}, derived from {@code docs/contracts/P6.3.md}.
+ * Blind acceptance tests for {@link CoverageFingerprint}, derived from {@code docs/history/contracts/P6.3.md}.
  * Each test names the contract row it encodes in its {@code spec:} line.
  */
 class CoverageFingerprintTest {

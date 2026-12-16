@@ -17,7 +17,7 @@ import org.pitest.reloc.asm.Opcodes;
 /**
  * {@code Predicate.negate()} and {@code Predicate.not(x)}: the negation is removed, so the receiver
  * (for {@code negate}) or the argument (for {@code not}) becomes the result. Contract:
- * {@code docs/contracts/P2.8.md}.
+ * {@code docs/history/contracts/P2.8.md}.
  */
 public final class RemovePredicateNegationMutator implements MethodMutatorFactory {
 

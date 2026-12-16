@@ -4,7 +4,7 @@
 1. Every @Test carries a `spec:` line (PLAN.md §2.2) — a test whose expected value came from
    watching the code is a transcript.
 2. Every `NS#ID` reference in a spec line resolves to a real obligation (`O<n>`) or invariant
-   (`I<n>`) in `docs/contracts/NS.md`. Forward-only: a pointer that names nothing must fail rather
+   (`I<n>`) in `docs/history/contracts/NS.md`. Forward-only: a pointer that names nothing must fail rather
    than silently point at air.
 
 `--matrix` inverts the links into a requirements traceability matrix — contract row → the test(s)
@@ -32,7 +32,7 @@ COMMENTISH = re.compile(r"^\s*(//|/\*|\*|@)")
 # matched case-insensitively so a mistyped `#o1` still resolves (and is caught if it names nothing)
 # instead of silently passing as unchecked prose.
 REF = re.compile(r"\b([A-Za-z0-9][A-Za-z0-9.]*)#([oOiI])(\d+)\b")
-CONTRACTS_DIR = Path("docs/contracts")
+CONTRACTS_DIR = Path("docs/history/contracts")
 
 
 def spec_window(lines, ann_idx):

@@ -138,7 +138,7 @@ in `PLAN.md`. There is exactly one frame model now: this one.
 **Generic signatures — not implemented (deferred).** The generic-signature half of this model is not
 built: the operators track erased shape only, so `SWAP_PARAMS`'s generic-type check (P2.2 O4/I2) is
 deferred to a type-inference subsystem. The reason it cannot be a small fix, and the trigger to
-revisit, are recorded in `docs/decisions.md` (2026-12-04). Erased shape satisfies every operator
+revisit, are recorded in `docs/history/decisions.md` (2026-12-04). Erased shape satisfies every operator
 shipped so far — removal and frame-neutral name swaps need no generic reasoning.
 
 Testability rule: operators are unit-testable by driving them through PIT's own `GregorMutationEngine`
@@ -326,7 +326,7 @@ Cost is dominated by JVM start and framework initialisation per test, not by tes
   far less.
 
 **SPI note (verified 2026-12-16, PIT 1.30.2 / 1.29.10).** PIT's `TestPrioritiser` assigns tests to
-a mutant once, before any mutant executes, and receives no results (`docs/decisions.md`
+a mutant once, before any mutant executes, and receives no results (`docs/history/decisions.md`
 2026-12-16). Killing-test memoisation is therefore not reachable from a plugin; only static or
 prior-run ordering is. A learned per-kill order needs an upstream hook, or the accelerated runner.
 

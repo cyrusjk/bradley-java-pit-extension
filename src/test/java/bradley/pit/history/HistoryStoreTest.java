@@ -22,7 +22,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Blind acceptance tests for the P4.3 {@link HistoryStore} reconstruction surface, derived from
- * {@code docs/contracts/P4.3.md} and the S1 skeleton's public types only. Every test here reaches
+ * {@code docs/history/contracts/P4.3.md} and the S1 skeleton's public types only. Every test here reaches
  * {@link HistoryStore#load}, which the skeleton stubs with {@link UnsupportedOperationException},
  * so the whole class is red until S5 lands — the correct failure mode, not a missing symbol. Each
  * test names the contract row it encodes — {@code P4.3#O<n>} or {@code P4.3#I<n>} — in its

@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Blind acceptance tests for the coverage-aware
  * {@link ReuseDecider#decide(MutantResult, String, String)} overload, derived from
- * {@code docs/contracts/P6.3.md}. Each test names the contract row it encodes in its {@code spec:}
+ * {@code docs/history/contracts/P6.3.md}. Each test names the contract row it encodes in its {@code spec:}
  * line.
  */
 class ReuseDeciderCoverageTest {

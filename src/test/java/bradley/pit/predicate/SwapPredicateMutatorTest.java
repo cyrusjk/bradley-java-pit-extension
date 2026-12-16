@@ -12,7 +12,7 @@ import org.pitest.mutationtest.engine.MutationDetails;
 
 /**
  * Blind acceptance tests for {@code SWAP_PREDICATE_OR} and {@code SWAP_PREDICATE_AND}, derived from
- * {@code docs/contracts/P2.8.md} only. The combinator's method name is rewritten (or&lt;-&gt;and); the
+ * {@code docs/history/contracts/P2.8.md} only. The combinator's method name is rewritten (or&lt;-&gt;and); the
  * receiver, argument and the call itself are unchanged.
  */
 class SwapPredicateMutatorTest extends PredicateMutatorHarness {

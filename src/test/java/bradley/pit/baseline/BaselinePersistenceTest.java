@@ -24,7 +24,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Blind acceptance tests for {@link Baseline} persistence, derived from
- * {@code docs/contracts/P5.3.md} and the S1 skeleton's public types only. The skeleton's
+ * {@code docs/history/contracts/P5.3.md} and the S1 skeleton's public types only. The skeleton's
  * {@code write()} and {@code load()} throw {@link UnsupportedOperationException}, so every test
  * here is red until S5 implements them. Each test names the contract row it encodes —
  * {@code P5.3#I<n>} — or the Failure behaviour it encodes, in its {@code spec:} line.

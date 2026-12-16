@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Blind acceptance tests for the P5.1 change-scope-selector contract, derived only from
- * {@code docs/contracts/P5.1.md} and the public API of the S1 skeleton. Every test that reaches
+ * {@code docs/history/contracts/P5.1.md} and the public API of the S1 skeleton. Every test that reaches
  * {@link ScopeSelector#evaluate} is expected to fail (red) with {@link UnsupportedOperationException}
  * until the selector algebra is implemented — that is the correct failure mode of the skeleton.
  */

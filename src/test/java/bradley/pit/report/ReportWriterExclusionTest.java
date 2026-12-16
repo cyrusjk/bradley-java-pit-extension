@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Unit acceptance tests for the report's exclusions section (contract P3.5), derived from
- * {@code docs/contracts/P3.5.md}. The section's condition is the configured pattern list: with
+ * {@code docs/history/contracts/P3.5.md}. The section's condition is the configured pattern list: with
  * patterns, every pattern's count is visible (zero included); without, the document is the
  * pre-P3.5 report, byte-identical.
  */

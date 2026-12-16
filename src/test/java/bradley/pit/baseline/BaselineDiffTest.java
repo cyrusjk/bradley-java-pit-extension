@@ -15,7 +15,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * Blind acceptance tests for {@link BaselineDiff}, derived from {@code docs/contracts/P5.3.md} and
+ * Blind acceptance tests for {@link BaselineDiff}, derived from {@code docs/history/contracts/P5.3.md} and
  * the S1 skeleton's public types only. The skeleton's {@code of()} and {@code state()} throw
  * {@link UnsupportedOperationException}, so every test here is red until S5 implements them — the
  * correct failure mode, not a missing symbol. Each test names the contract row it encodes —

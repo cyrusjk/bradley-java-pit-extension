@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Blind acceptance tests for the P4.2 transition-computation contract, derived from
- * {@code docs/contracts/P4.2.md} and the S1 skeleton's public types only. Every test calls
+ * {@code docs/history/contracts/P4.2.md} and the S1 skeleton's public types only. Every test calls
  * {@link TransitionComputation#compute}, which the S1 skeleton stubs with
  * {@link UnsupportedOperationException} — so the whole class is red until S5 lands. Each test
  * names the contract row it encodes — {@code P4.2#O<n>} or {@code P4.2#I<n>} — in its

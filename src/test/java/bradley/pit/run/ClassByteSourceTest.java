@@ -17,7 +17,7 @@ import org.pitest.reloc.asm.Opcodes;
 
 /**
  * Blind acceptance tests for the P5.4 class-byte source, derived from
- * {@code docs/contracts/P5.4.md} and the S1 skeleton's public API only. {@link ClassByteSource#apply}
+ * {@code docs/history/contracts/P5.4.md} and the S1 skeleton's public API only. {@link ClassByteSource#apply}
  * throws, so every test is red until S5 lands it. Each test names the contract row it encodes —
  * {@code P5.4#O<n>} — in its {@code spec:} line.
  */

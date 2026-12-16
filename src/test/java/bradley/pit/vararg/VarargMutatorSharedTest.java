@@ -12,7 +12,7 @@ import org.pitest.mutationtest.engine.MutationDetails;
 
 /**
  * Blind acceptance tests for the P2.9 rows that both {@code REMOVE_LAST_VARARG} and
- * {@code ADD_LAST_VARARG} share (O5-O15), derived from {@code docs/contracts/P2.9.md} only. The two
+ * {@code ADD_LAST_VARARG} share (O5-O15), derived from {@code docs/history/contracts/P2.9.md} only. The two
  * factories are driven together where a row is about the pair's behaviour on the same site, and
  * separately where the direction of the ±1 matters.
  */

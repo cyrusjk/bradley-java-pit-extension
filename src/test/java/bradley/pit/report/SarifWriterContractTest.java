@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Blind acceptance tests for the P5.2 SARIF-writer contract, derived only from
- * {@code docs/contracts/P5.2.md} and the public API of the S1 skeleton. Every test that reaches
+ * {@code docs/history/contracts/P5.2.md} and the public API of the S1 skeleton. Every test that reaches
  * {@link SarifWriter#write} is expected to fail (red) with {@link UnsupportedOperationException}
  * until the writer is implemented — that is the correct failure mode of the skeleton. Assertions
  * are structural (over a parsed tree) rather than exact-string, because SARIF prescribes no key

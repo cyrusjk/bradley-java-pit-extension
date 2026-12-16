@@ -26,7 +26,7 @@ import org.pitest.reloc.asm.Type;
 
 /**
  * Blind acceptance tests for the P6.2 dependency-closure invalidation, derived from
- * {@code docs/contracts/P6.2.md} and the S1 skeleton's public API only. {@link ClosureHash#compute}
+ * {@code docs/history/contracts/P6.2.md} and the S1 skeleton's public API only. {@link ClosureHash#compute}
  * throws, so every test is red until S5 lands it. Each test names the contract row it encodes —
  * {@code P6.2#O<n>} or {@code P6.2#I<n>} — in its {@code spec:} line.
  */

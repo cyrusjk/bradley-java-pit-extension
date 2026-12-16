@@ -58,7 +58,7 @@ import org.pitest.reloc.asm.Opcodes;
 import bradley.pit.Recorder;
 
 /**
- * Blind acceptance tests for P1.5, derived from {@code docs/contracts/P1.5.md} only.
+ * Blind acceptance tests for P1.5, derived from {@code docs/history/contracts/P1.5.md} only.
  *
  * <p>The mutator is driven through PIT's own engine over fixture classes compiled into this test
  * source set: mutants are enumerated with {@link Mutater#findMutations}, then generated and loaded

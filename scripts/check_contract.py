@@ -2,7 +2,7 @@
 """Validate contract files structurally: a contract that cannot be read mechanically is not a
 contract, it is a memo.
 
-Rules (see docs/contracts/TEMPLATE.md):
+Rules (see docs/history/contracts/TEMPLATE.md):
   * required sections present, in order
   * the Obligations table has exactly the four columns and no row is missing a cell
   * the trap cell begins with one of the four kinds, so it states *what* goes wrong

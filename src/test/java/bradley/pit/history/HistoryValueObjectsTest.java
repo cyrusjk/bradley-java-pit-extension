@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Blind acceptance tests for the P4.1 delta-log value objects, derived from
- * {@code docs/contracts/P4.1.md} and the S1 skeleton's public types only. These round-trip the
+ * {@code docs/history/contracts/P4.1.md} and the S1 skeleton's public types only. These round-trip the
  * already-implemented value types and are green from the start; the append tests live in
  * {@link DeltaLogAppendTest} and stay red until S5 lands. Each test names the contract row it
  * encodes — {@code P4.1#O<n>} or {@code P4.1#I<n>} — in its {@code spec:} line.

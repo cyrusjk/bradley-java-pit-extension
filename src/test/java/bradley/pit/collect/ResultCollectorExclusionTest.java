@@ -27,7 +27,7 @@ import org.pitest.mutationtest.engine.MutationIdentifier;
 
 /**
  * Unit acceptance tests for the exclusion diversion at the collection seam (contract P3.5),
- * derived from {@code docs/contracts/P3.5.md}. The fixture carries two classes whose methods
+ * derived from {@code docs/history/contracts/P3.5.md}. The fixture carries two classes whose methods
  * share the simple name {@code run} — the O2 discriminator: a class-qualified pattern must
  * exclude its own class's mutant only.
  */

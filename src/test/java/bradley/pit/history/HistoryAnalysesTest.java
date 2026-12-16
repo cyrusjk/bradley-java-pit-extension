@@ -18,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Blind acceptance tests for the P4.3 {@link HistoryAnalyses} surface — the stable-survivor ledger
- * (and each survivor's age) and per-operator yield — derived from {@code docs/contracts/P4.3.md}
+ * (and each survivor's age) and per-operator yield — derived from {@code docs/history/contracts/P4.3.md}
  * and the S1 skeleton's public types only. Every test reaches {@link HistoryAnalyses#of}, which
  * the skeleton stubs with {@link UnsupportedOperationException}, so the whole class is red until
  * S5 lands. Each test names the contract row it encodes — {@code P4.3#O<n>} or {@code P4.3#I<n>} —

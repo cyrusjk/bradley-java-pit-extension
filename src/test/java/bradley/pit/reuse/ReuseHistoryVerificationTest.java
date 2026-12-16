@@ -40,7 +40,7 @@ import org.pitest.mutationtest.engine.MutationIdentifier;
 
 /**
  * Acceptance tests for the P6.5 self-verification flow in {@link ReuseHistory}, derived from
- * {@code docs/contracts/P6.5.md}. Each test names the contract row it encodes — {@code P6.5#O<n>} —
+ * {@code docs/history/contracts/P6.5.md}. Each test names the contract row it encodes — {@code P6.5#O<n>} —
  * in its {@code spec:} line.
  */
 class ReuseHistoryVerificationTest {

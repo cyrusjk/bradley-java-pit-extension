@@ -19,7 +19,7 @@ import org.pitest.reloc.asm.Opcodes;
 
 /**
  * Blind acceptance tests for the P5.4 jar-backed class-byte source, derived from
- * {@code docs/contracts/P5.4.md}. Mirrors {@link ClassByteSourceTest} but resolves bytes from a jar
+ * {@code docs/history/contracts/P5.4.md}. Mirrors {@link ClassByteSourceTest} but resolves bytes from a jar
  * on the classpath rather than a directory. Each test names the contract row it encodes —
  * {@code P5.4#O<n>} — in its {@code spec:} line.
  */

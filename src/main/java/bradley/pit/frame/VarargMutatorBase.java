@@ -26,7 +26,7 @@ import org.pitest.reloc.asm.Type;
  * an {@code anewarray}/{@code newarray}, then one store block per element), then rewrite the length
  * constant and drop ({@link Direction#REMOVE}) or duplicate ({@link Direction#ADD}) the last element's
  * store block. Both rewrites are frame-neutral, so no frame adjustment is needed. Contract:
- * {@code docs/contracts/P2.9.md}.
+ * {@code docs/history/contracts/P2.9.md}.
  *
  * <p>Streams with a bounded window of the current trailing array literal, so it never buffers the
  * whole method and delays a downstream mutator's instruction index (the "one buffering mutator per

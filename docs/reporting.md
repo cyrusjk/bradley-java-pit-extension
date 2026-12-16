@@ -128,7 +128,7 @@ collapse to one delta; surviving pairs in one method classify INEFFECTIVE. No ke
 surface change — only the `d` string moves for those descriptions. Dogfood baseline: INEFFECTIVE
 duplicate-signature findings 18 → 24 among survivors (three new SWAP/STRICT survivor pairs), 2114
 mutants / 2037 killed (96.4%) with all new logic mutants killed except the six recorded in
-`docs/dogfood-backlog.md`.
+`docs/history/dogfood-backlog.md`.
 
 **Amended in C5 Amendment 2 (2026-12-16): non-boolean lambda effects.** PIT's arithmetic
 (`Replaced <from> with <to>`) and return-value (`replaced ... for <owner>::<method>`) descriptions

@@ -201,6 +201,6 @@ so the trigger has not fired and nothing below was run.
      (18,223 NO_COVERAGE was measured with the broken finder, so it is not a baseline for fixed
      PIT), and update the totals in `docs/G4-evaluation.md`
      (intro paragraph, aggregate table, failure modes, § JUnit 3 re-score → mark superseded with
-     the PIT version and date) and the `docs/decisions.md` entry that names `test_source_patch`.
+     the PIT version and date) and the `docs/history/decisions.md` entry that names `test_source_patch`.
    - `docs/upstream-junit3-suitemethod.md`: change status to the shipped fix (version) and close
      the `docs/upstream-opportunities.md` row.

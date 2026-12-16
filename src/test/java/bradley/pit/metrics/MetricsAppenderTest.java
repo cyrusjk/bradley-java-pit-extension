@@ -22,7 +22,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Acceptance tests for the P6.6 metrics-appender contract, derived from
- * {@code docs/contracts/P6.6.md}. Assertions parse each appended line with {@link Json#parse}
+ * {@code docs/history/contracts/P6.6.md}. Assertions parse each appended line with {@link Json#parse}
  * and read the contract's field names.
  */
 class MetricsAppenderTest {

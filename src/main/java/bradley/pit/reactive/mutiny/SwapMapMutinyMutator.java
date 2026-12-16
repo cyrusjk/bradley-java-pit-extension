@@ -14,7 +14,7 @@ import org.pitest.reloc.asm.Opcodes;
 
 /**
  * Swaps {@code Multi.flatMap} ⇄ {@code Multi.concatMap} (a pure name rename). See
- * {@code docs/contracts/P2.12.md}.
+ * {@code docs/history/contracts/P2.12.md}.
  */
 public final class SwapMapMutinyMutator implements MethodMutatorFactory {
 

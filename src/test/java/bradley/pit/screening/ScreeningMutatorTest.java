@@ -51,7 +51,7 @@ import reactor.core.publisher.Mono;
 
 /**
  * Blind acceptance tests for the screening-mutation family, derived from
- * {@code docs/contracts/P2.4.md} only.
+ * {@code docs/history/contracts/P2.4.md} only.
  *
  * <p>Each of the five ids replaces a whole method body with the single type-correct lattice value
  * for its return type, so the unit of mutation is the method, not the instruction. Every fixture is

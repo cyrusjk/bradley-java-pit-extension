@@ -30,7 +30,7 @@ import bradley.pit.reactive.akka.SwapMapAkkaMutator;
 import bradley.pit.reactive.mutiny.SwapMapMutinyMutator;
 
 /**
- * Blind acceptance tests for SWAP_MAP_AKKA, derived from docs/contracts/P2.12.md only. The swap is
+ * Blind acceptance tests for SWAP_MAP_AKKA, derived from docs/history/contracts/P2.12.md only. The swap is
  * arity-changing (flatMapConcat ⇄ flatMapMerge), so the direction is read from the emitted
  * bytecode: the invoked name, the presence/absence of the leading int in the descriptor, and the
  * inserted {@code iconst_1}.

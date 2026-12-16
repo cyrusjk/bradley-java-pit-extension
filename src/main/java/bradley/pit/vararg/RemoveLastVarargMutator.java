@@ -14,7 +14,7 @@ import bradley.pit.frame.VarargMutatorBase;
  * Drops the last element of an inline trailing array literal at a call site — the bytecode shape of
  * a varargs call {@code f(a, b, c)} or an explicit trailing array {@code f(new T[]{a, b})}. The
  * array length is decremented and the last element's store block is deleted. Contract:
- * {@code docs/contracts/P2.9.md}.
+ * {@code docs/history/contracts/P2.9.md}.
  */
 public final class RemoveLastVarargMutator implements MethodMutatorFactory {
 

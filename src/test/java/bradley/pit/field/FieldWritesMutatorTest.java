@@ -41,7 +41,7 @@ import org.pitest.reloc.asm.MethodVisitor;
 import org.pitest.reloc.asm.Opcodes;
 
 /**
- * Blind acceptance tests for {@code bradley.FIELD_WRITES}, derived from {@code docs/contracts/P2.11.md}
+ * Blind acceptance tests for {@code bradley.FIELD_WRITES}, derived from {@code docs/history/contracts/P2.11.md}
  * only. The mutator is driven through PIT's own engine over fixtures compiled into this source set, and
  * mutants are loaded in a throw-away class loader so the JVM verifier decides legality. Each test names
  * the contract row it encodes — {@code P2.11#O<n>} or {@code P2.11#I<n>} — in its {@code spec:} line.

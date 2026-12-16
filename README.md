@@ -13,7 +13,7 @@ and how one work item is executed in [`docs/PIPELINE.md`](docs/PIPELINE.md).
 | Mutant identity: semantic anchors, ordinal-within-line, reformatting-stable | **Shipped** | `bradley.pit.identity`; `:checkCorpus`, `:checkReuse` |
 | History — delta log, transition computation, structural analyses (orphan tests, equivalence clusters, operator-role matrix) | **Shipped** | `bradley.pit.history` / `baseline` |
 | Incremental reuse on the C3 identity — dependency-closure keys, test fingerprints, coverage fingerprints, statistical self-verification (`verifyRate`) | **Shipped** | PIT `History`/`HistoryFactory` SPI; `:checkReuse`, `:checkCrossJdk` |
-| Annotation-scoped policy — `@Mutate` (experimental, P7.4), `@Stake`, `@Survivable`, `@Domain` | **Shipped** (`@Mutate` experimental) | [`docs/annotations.md`](docs/annotations.md), [`docs/contracts/P7.4.md`](docs/contracts/P7.4.md) |
+| Annotation-scoped policy — `@Mutate` (experimental, P7.4), `@Stake`, `@Survivable`, `@Domain` | **Shipped** (`@Mutate` experimental) | [`docs/annotations.md`](docs/annotations.md), [`docs/history/contracts/P7.4.md`](docs/history/contracts/P7.4.md) |
 | Configuration — TOML `bradley.toml` (closed key set) and `--explain` (effective policy with origins) | **Shipped** | [`docs/reporting.md`](docs/reporting.md) §4.1; `:checkConfig`, `:checkExplain` |
 | Reporting — `baseline.jsonl`, `findings.jsonl`, `bradley.sarif`, `bradley-report.html` | **Shipped** | `:checkReport`, `:checkConfig` |
 | Long-term metrics series (per-run mutation line, per-class coverage line, separate retention) | **Shipped** | `:checkMetrics`, `:checkHistory` |

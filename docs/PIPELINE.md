@@ -29,9 +29,9 @@ INLINE.
 
 ## 2. The contract
 
-One file per work item: `docs/contracts/<ID>.md`. It is the only artifact both producers may read.
-The template is [`contracts/TEMPLATE.md`](contracts/TEMPLATE.md); the first real one is
-[`contracts/P1.5.md`](contracts/P1.5.md).
+One file per work item: `docs/history/contracts/<ID>.md`. It is the only artifact both producers may read.
+The template is [`history/contracts/TEMPLATE.md`](history/contracts/TEMPLATE.md); the first real one is
+[`history/contracts/P1.5.md`](history/contracts/P1.5.md).
 
 A contract is **not** a design document and **not** a test plan. It states what must be true, never
 how it is achieved and never the exact expected values (except where a value *is* the specification —
@@ -85,14 +85,14 @@ Rules:
 
 ## 3. The three agent briefs
 
-Each brief is committed: `docs/briefs/<ID>.{contract,test,impl}.md`. The archived brief is the
+Each brief is committed: `docs/history/briefs/<ID>.{contract,test,impl}.md`. The archived brief is the
 auditable evidence of what each agent was allowed to know.
 
 ### 3.1 Contract author
 
 **Sees:** the DESIGN section, the PIT SPI source for anything it names, existing contracts for
 sibling items, the current module layout.
-**Produces:** `docs/contracts/<ID>.md`, and the compiling skeleton.
+**Produces:** `docs/history/contracts/<ID>.md`, and the compiling skeleton.
 **Must not:** write a test, write a body, or reference the implementation of anything it defines.
 
 ### 3.2 Test author (blind)
@@ -127,9 +127,9 @@ on at least two, which is why the count is three plus a supervisor.
 | **Model** | mid-tier — bookkeeping and routing, not Java | strongest reasoning; abstraction and invariants | strong, **different family from the implementer** | strongest coding model | different family again; adversarial framing |
 | **Window** | spec, contracts, check output, this doc | DESIGN §, PIT SPI source, sibling contracts, module layout | approved contract, `javap` of the skeleton, fixtures, test commands | contract, tests, DESIGN, corpus | the diff, the contract, the check output — **not** the authoring briefs |
 | **Tools** | shell (checks), file write to `docs/` only, no compiler | shell, compiler, javap | compiler and test runner; file write to test paths only | everything | read-only + findings file |
-| **May write** | `docs/briefs/`, `docs/contracts/` (verbatim copies) | contract + skeleton (`… throws UnsupportedOperationException`) | test sources | `src/main`, unit tests, implementation notes | `docs/reviews/<ID>.md` |
+| **May write** | `docs/history/briefs/`, `docs/history/contracts/` (verbatim copies) | contract + skeleton (`… throws UnsupportedOperationException`) | test sources | `src/main`, unit tests, implementation notes | `docs/history/reviews/<ID>.md` |
 | **Must not** | paraphrase an implementation; retry a red gate | write a test or a body | see any body, any `src/main` beyond the skeleton | edit a test or a contract | modify code |
-| **Output** | stage transition + raw gate output | `docs/contracts/<ID>.md`, compiles | failing tests, each citing a clause | green gate + evidence block | findings incl. "tried and could not break it" |
+| **Output** | stage transition + raw gate output | `docs/history/contracts/<ID>.md`, compiles | failing tests, each citing a clause | green gate + evidence block | findings incl. "tried and could not break it" |
 
 **How the difference is enforced, not asserted.** Instructions are advisory; three structural
 controls are not:
@@ -165,7 +165,7 @@ eventually tune a test until it passes.
 | # | Stage | Artifact | Passed when | On failure |
 |---|---|---|---|---|
 | S0 | **Select** | work item from `PLAN.md`, type assigned | the type is argued in one sentence | back to planning |
-| S1 | **Contract** | `docs/contracts/<ID>.md` + skeleton | skeleton compiles; `javap` pasted; every invariant falsifiable | rewrite |
+| S1 | **Contract** | `docs/history/contracts/<ID>.md` + skeleton | skeleton compiles; `javap` pasted; every invariant falsifiable | rewrite |
 | S2 | **Approve** | reviewed contract | human signs the batch at the phase checkpoint | back to S1 |
 | S3 | **Tests** | failing tests + brief | tests compile, all fail, every one cites a clause | back to S2 (contract defect) |
 | S4 | **Red gate** | gate output | `check-red-first` green: every new test fails, and fails on an assertion, not a missing symbol | back to S3 |

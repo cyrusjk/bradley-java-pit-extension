@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.pitest.mutationtest.engine.MutationDetails;
 
 /**
- * Blind acceptance tests for {@code ADD_LAST_VARARG}, derived from {@code docs/contracts/P2.9.md}
+ * Blind acceptance tests for {@code ADD_LAST_VARARG}, derived from {@code docs/history/contracts/P2.9.md}
  * only. Each test drives the engine with the add factory and observes the callee's view of the
  * trailing array (its length and the duplicated last element) so a one-longer array kills the mutant.
  */

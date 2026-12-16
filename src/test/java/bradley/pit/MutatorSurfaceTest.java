@@ -63,13 +63,13 @@ class MutatorSurfaceTest {
 
     @Test
     void advertisesTheIdTheContractPromises() {
-        // spec: docs/contracts/P1.5.md, Surface — the id is the string a user writes in mutators=
+        // spec: docs/history/contracts/P1.5.md, Surface — the id is the string a user writes in mutators=
         assertEquals("bradley.REMOVE_STREAM_FILTER", new RemoveStreamFilterMutator().getName());
     }
 
     @Test
     void everyRemovalOperatorIsSelectableById() throws Exception {
-        // spec: docs/contracts/P2.1.md (Surface) and P1.5's "two ids, not one id and a flag" — a
+        // spec: docs/history/contracts/P2.1.md (Surface) and P1.5's "two ids, not one id and a flag" — a
         // baseline must record which removal semantics produced a mutant. Read from our own service
         // file rather than iterating ServiceLoader, which instantiates every PIT provider on the
         // classpath and one of PIT's own cannot be constructed that way.

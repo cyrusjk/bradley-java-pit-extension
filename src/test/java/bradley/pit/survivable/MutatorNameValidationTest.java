@@ -18,7 +18,7 @@ import org.pitest.reloc.asm.Opcodes;
 
 /**
  * Blind acceptance tests for P7.2's mutator-name validation (obligations O6 and O7), derived from
- * {@code docs/contracts/P7.2.md} Surface/Invariants/Obligations only. The startup sweep and the
+ * {@code docs/history/contracts/P7.2.md} Surface/Invariants/Obligations only. The startup sweep and the
  * result-time backup do not exist yet, so this class is expected to be red (it does not compile)
  * until S5 lands the feature.
  *

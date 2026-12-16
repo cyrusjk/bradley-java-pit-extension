@@ -12,7 +12,7 @@ import org.pitest.reloc.asm.MethodVisitor;
 
 /**
  * Removes a write to a non-static field and the instructions that produced the value, so a
- * side-effecting value expression does not run. See {@code docs/contracts/P2.11.md}.
+ * side-effecting value expression does not run. See {@code docs/history/contracts/P2.11.md}.
  */
 public final class FieldWritesStrictMutator implements MethodMutatorFactory {
 

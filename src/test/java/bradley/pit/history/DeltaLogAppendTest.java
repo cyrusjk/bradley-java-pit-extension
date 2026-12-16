@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Blind acceptance tests for {@link DeltaLog#append}, derived from {@code docs/contracts/P4.1.md}
+ * Blind acceptance tests for {@link DeltaLog#append}, derived from {@code docs/history/contracts/P4.1.md}
  * and the S1 skeleton's public types only. The skeleton's {@code append} throws
  * {@link UnsupportedOperationException}, so every test here is red until S5 implements it — the
  * correct failure mode, not a missing symbol. The exact JSONL byte format is S5's implementation

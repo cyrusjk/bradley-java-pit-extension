@@ -17,7 +17,7 @@ import org.pitest.mutationtest.engine.MutationIdentifier;
 
 /**
  * Blind acceptance tests for the P3.1 mutant-identity contract, derived from
- * {@code docs/contracts/P3.1.md} and the S1 skeleton's public types only. The derivation
+ * {@code docs/history/contracts/P3.1.md} and the S1 skeleton's public types only. The derivation
  * ({@link DefaultMutantIdentity}) throws, so every test is red until S5 lands it. Each test names
  * the contract row it encodes — {@code P3.1#O<n>} or {@code P3.1#I<n>} — in its {@code spec:} line.
  */

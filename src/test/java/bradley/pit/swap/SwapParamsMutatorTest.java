@@ -52,7 +52,7 @@ import org.pitest.reloc.asm.Opcodes;
 import bradley.pit.Recorder;
 
 /**
- * Blind acceptance tests for {@code SWAP_PARAMS}, derived from {@code docs/contracts/P2.2.md} only.
+ * Blind acceptance tests for {@code SWAP_PARAMS}, derived from {@code docs/history/contracts/P2.2.md} only.
  *
  * <p>The mutator is driven through PIT's own engine over fixture classes compiled into this test
  * source set: mutants are enumerated with {@link Mutater#findMutations}, then generated and loaded

@@ -18,7 +18,7 @@ import org.pitest.reloc.asm.Opcodes;
 
 /**
  * Blind acceptance tests for the P5.6 instruction-stream extractor, derived from
- * {@code docs/contracts/P5.6.md} and the S1 skeleton's public API only. {@link InstructionStream}
+ * {@code docs/history/contracts/P5.6.md} and the S1 skeleton's public API only. {@link InstructionStream}
  * throws, so every test is red until S5 lands it. Each test names the contract row it encodes —
  * {@code P5.6#O<n>} or {@code P5.6#I<n>} — in its {@code spec:} line.
  */
