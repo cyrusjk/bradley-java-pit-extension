@@ -9,6 +9,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 /**
@@ -23,10 +24,14 @@ import java.util.TreeMap;
  */
 final class CoverageTab {
 
+    private static final String SPAN_CLOSE = "</span> ";
+
     private CoverageTab() {}
 
     static String render(
-            List<ClassCoverage> coverage, Map<String, List<MutationFinding>> findingsByClass) {
+            List<ClassCoverage> coverage, Map<String, List<MutationFinding>> findingsByClass,
+            List<MutationFinding> allFindings) {
+        Set<String> duplicates = Taxonomy.duplicateDeltaSignatures(allFindings);
         StringBuilder sb = new StringBuilder();
         if (coverage.isEmpty()) {
             sb.append("<p class=\"muted\" data-classes=\"0\">No coverage data for this run.</p>\n");
@@ -67,7 +72,7 @@ final class CoverageTab {
                     .append('/').append(pkgCode).append(" (")
                     .append(percent(pkgCovered, pkgCode)).append("%)</summary>\n");
             for (ClassCoverage classCoverage : pkg.getValue()) {
-                appendClass(sb, classCoverage, findingsByClass);
+                appendClass(sb, classCoverage, findingsByClass, duplicates);
             }
             sb.append("</details>\n");
         }
@@ -76,7 +81,7 @@ final class CoverageTab {
 
     private static void appendClass(
             StringBuilder sb, ClassCoverage classCoverage,
-            Map<String, List<MutationFinding>> findingsByClass) {
+            Map<String, List<MutationFinding>> findingsByClass, Set<String> duplicates) {
         int covered = classCoverage.getCoveredCount();
         int code = classCoverage.getCodeCount();
         sb.append("<details class=\"cls\" data-class=\"").append(escape(classCoverage.getClassName()))
@@ -85,13 +90,13 @@ final class CoverageTab {
                 .append("<summary>").append(escape(classCoverage.getSimpleName()))
                 .append(" — ").append(covered).append('/').append(code).append(" (")
                 .append(percent(covered, code)).append("%)</summary>\n");
-        appendLines(sb, classCoverage, findingsByClass);
+        appendLines(sb, classCoverage, findingsByClass, duplicates);
         sb.append("</details>\n");
     }
 
     private static void appendLines(
             StringBuilder sb, ClassCoverage classCoverage,
-            Map<String, List<MutationFinding>> findingsByClass) {
+            Map<String, List<MutationFinding>> findingsByClass, Set<String> duplicates) {
         List<MutationFinding> classFindings = new ArrayList<>(
                 findingsByClass.getOrDefault(classCoverage.getClassName(), List.of()));
         classFindings.sort(Comparator.comparing(ReportWriter::sortKey));
@@ -120,12 +125,17 @@ final class CoverageTab {
             sb.append("<td class=\"mut\">");
             for (MutationFinding finding : byLine.getOrDefault(line, List.of())) {
                 String status = finding.getStatus().name();
+                Remediation remediation = Taxonomy.remediation(finding, duplicates);
                 sb.append("<span class=\"status status-").append(status).append("\">")
                         .append(status).append("</span> ")
                         .append("<span class=\"desc\">")
-                        .append(escape(finding.getDescription())).append("</span> ")
+                        .append(escape(finding.getDescription())).append(SPAN_CLOSE)
                         .append("<span class=\"loc\">")
-                        .append(escape(finding.getOperatorId())).append("</span> ");
+                        .append(escape(finding.getOperatorId())).append(SPAN_CLOSE)
+                        .append("<span class=\"action\" data-reviewer-action=\"")
+                        .append(escape(remediation.getAction())).append("\" data-reason=\"")
+                        .append(escape(remediation.getReason())).append("\">")
+                        .append(escape(remediation.getAction())).append(SPAN_CLOSE);
             }
             sb.append("</td></tr>\n");
         }

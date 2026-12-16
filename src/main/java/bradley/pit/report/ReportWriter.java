@@ -275,7 +275,8 @@ public final class ReportWriter {
                 .append("<input type=\"radio\" name=\"bradley-tab\" id=\"tab-trends\">\n")
                 .append("<label for=\"tab-trends\">Trends</label>\n")
                 .append("<section class=\"tab-panel\" id=\"panel-coverage\">\n<h2>Coverage</h2>\n")
-                .append(CoverageTab.render(tabs.getCoverage(), tabs.getFindingsByClass()))
+                .append(CoverageTab.render(tabs.getCoverage(), tabs.getFindingsByClass(),
+                        findings))
                 .append(SECTION_CLOSE)
                 .append("<section class=\"tab-panel\" id=\"panel-deltas\">\n<h2>Deltas</h2>\n")
                 .append(DeltasTab.render(historyPath, tabs.getCurrentDelta(), findings,

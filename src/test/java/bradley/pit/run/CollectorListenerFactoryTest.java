@@ -166,17 +166,21 @@ class CollectorListenerFactoryTest {
         assertTrue(multi.contains("\"payments\"") && multi.contains("\"critical\""),
                 "both conferred domains appear in the array");
         assertTrue(multi.endsWith("],\"acknowledgement\":{\"element\":null,\"text\":\"\","
-                        + "\"domains\":[]}}"),
-                "an unacknowledged finding carries a null element and empty text/domains");
+                        + "\"domains\":[]},\"remediation\":{\"action\":\"write a test\","
+                        + "\"reason\":\"taxonomy SURVIVED\"}}"),
+                "an unacknowledged finding carries a null element, empty text/domains and its remediation");
         assertEquals("{\"h\":\"h2\",\"op\":\"bradley.FIELD_WRITES\",\"d\":\"d2\","
                         + "\"file\":\"src/Other.java\",\"line\":20,\"desc\":\"removed write to <field>\","
-                        + "\"domains\":[],\"acknowledgement\":{\"element\":null,\"text\":\"\",\"domains\":[]}}",
+                        + "\"domains\":[],\"acknowledgement\":{\"element\":null,\"text\":\"\",\"domains\":[]},"
+                        + "\"remediation\":{\"action\":\"write a test\",\"reason\":"
+                        + "\"no taxonomy classification for status KILLED: default to the safe action\"}}",
                 lines.get(1), "the killed, ungrouped finding is a full record with an empty array");
         assertEquals("{\"h\":\"h3\",\"op\":\"bradley.SCREENING_ZERO\",\"d\":\"d3\","
                         + "\"file\":\"src/Fixture.java\",\"line\":30,\"desc\":\"replaced 0 with 1\","
                         + "\"domains\":[],\"acknowledgement\":{\"element\":\"FixtureTest#acknowledgedIsTouched\","
                         + "\"text\":\"summary figure stays until the redesign\","
-                        + "\"domains\":[\"payments\"]}}",
+                        + "\"domains\":[\"payments\"]},\"remediation\":{\"action\":\"write a test\","
+                        + "\"reason\":\"taxonomy SURVIVED\"}}",
                 lines.get(2), "an acknowledged finding carries element, text and domains");
     }
 

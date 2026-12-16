@@ -40,7 +40,9 @@ import bradley.pit.report.ExplainPolicy;
 import bradley.pit.report.MutationFinding;
 import bradley.pit.report.ReportConfig;
 import bradley.pit.report.ReportWriter;
+import bradley.pit.report.Remediation;
 import bradley.pit.report.SarifWriter;
+import bradley.pit.report.Taxonomy;
 import bradley.pit.report.TabData;
 import bradley.pit.stake.StakeHandler;
 import bradley.pit.stake.StakeResolver;
@@ -462,9 +464,11 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
      */
     static String renderFindings(List<MutationFinding> findings) {
         StringBuilder sb = new StringBuilder();
+        Set<String> duplicates = Taxonomy.duplicateDeltaSignatures(findings);
         for (MutationFinding finding : findings) {
             MutantKey key = finding.getKey();
             SurvivableAcknowledgement ack = finding.getAcknowledgement();
+            Remediation remediation = Taxonomy.remediation(finding, duplicates);
             sb.append("{\"h\":").append(Json.quote(key.getMethodContentHash()))
                     .append(",\"op\":").append(Json.quote(key.getOperatorId()))
                     .append(",\"d\":").append(Json.quote(key.getDeltaSignature()))
@@ -478,7 +482,9 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
                     .append(",\"text\":").append(Json.quote(null == ack ? "" : ack.getText()))
                     .append(",\"domains\":[");
             appendStringArray(sb, null == ack ? Set.of() : ack.getDomains());
-            sb.append("]}}\n");
+            sb.append("]},\"remediation\":{\"action\":")
+                    .append(Json.quote(remediation.getAction()))
+                    .append(",\"reason\":").append(Json.quote(remediation.getReason())).append("}}\n");
         }
         return sb.toString();
     }

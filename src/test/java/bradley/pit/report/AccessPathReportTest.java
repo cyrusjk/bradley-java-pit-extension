@@ -64,7 +64,7 @@ class AccessPathReportTest {
                         + " data-unfalsifiable=\"2\" data-ineffective=\"0\" data-dead=\"1\""
                         + " data-suppressed=\"1\" data-relocated=\"1\">"),
                 "the totals attributes disagree");
-        assertTrue(html.contains("<li data-classification=\"SURVIVED\" data-count=\"1\">SURVIVED — test gap</li>"),
+        assertTrue(html.contains("<li data-classification=\"SURVIVED\" data-count=\"1\">SURVIVED — write a test</li>"),
                 "the SURVIVED row is missing or wrong");
         assertTrue(html.contains("<li data-classification=\"DEAD\" data-count=\"1\">DEAD — delete the code</li>"),
                 "the DEAD row is missing or wrong");
@@ -100,7 +100,7 @@ class AccessPathReportTest {
                 + "<p class=\"muted\">1 survived · 2 unfalsifiable · 0 ineffective · 1 dead ·"
                 + " 1 suppressed · 1 relocated</p>\n"
                 + "<h3>By classification</h3>\n<ul>\n"
-                + "<li data-classification=\"SURVIVED\" data-count=\"1\">SURVIVED — test gap</li>\n"
+                + "<li data-classification=\"SURVIVED\" data-count=\"1\">SURVIVED — write a test</li>\n"
                 + "<li data-classification=\"UNFALSIFIABLE\" data-count=\"2\">UNFALSIFIABLE — none —"
                 + " not assertable in a unit test</li>\n"
                 + "<li data-classification=\"INEFFECTIVE\" data-count=\"0\">INEFFECTIVE — none, or mark"

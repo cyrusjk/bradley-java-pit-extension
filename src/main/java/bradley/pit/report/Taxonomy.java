@@ -22,7 +22,7 @@ import org.jspecify.annotations.Nullable;
  */
 public enum Taxonomy {
 
-    SURVIVED("test gap"),
+    SURVIVED("write a test"),
     UNFALSIFIABLE("none — not assertable in a unit test"),
     INEFFECTIVE("none, or mark equivalent"),
     DEAD("delete the code");
@@ -64,6 +64,22 @@ public enum Taxonomy {
             }
         }
         return SURVIVED;
+    }
+
+    /**
+     * The reviewer action for a finding (contract R2): the §5 action of its taxonomy
+     * classification, or — for a finding the taxonomy does not classify (a non-survivor or an
+     * absent classification) — the safe SURVIVED action with a reason naming its status.
+     */
+    public static Remediation remediation(
+            MutationFinding finding, Set<String> duplicateDeltaSignatures) {
+        Taxonomy taxonomy = classify(finding, duplicateDeltaSignatures);
+        if (null != taxonomy) {
+            return new Remediation(taxonomy.reviewerAction(), "taxonomy " + taxonomy.name());
+        }
+        return new Remediation(SURVIVED.reviewerAction(),
+                "no taxonomy classification for status " + finding.getStatus().name()
+                        + ": default to the safe action");
     }
 
     /**

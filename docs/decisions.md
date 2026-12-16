@@ -701,4 +701,33 @@ internal timings.
 half of total wall (C9's case), or after the report-render and memoisation levers land and the
 remaining test-execution share is re-measured.
 
+---
+
+## 2026-12-16 — R2 shipped: per-status remediation is derived from the classification, rendered in all three outputs
+
+**Decision.** Each finding carries a derived `Remediation` — an `action` and a `reason` (contract
+`R2.md`) — computed by `Taxonomy.remediation(finding, duplicateDeltaSignatures)` from the finding's
+status and the P8.6 classification; it is never stored and no `MutantStatus` value is added:
+
+- A survivor takes its classification's §5 action: SURVIVED `write a test`, UNFALSIFIABLE `none —
+  not assertable in a unit test`, INEFFECTIVE `none, or mark equivalent`, DEAD `delete the code`.
+  `Taxonomy.SURVIVED.reviewerAction()` is aligned to the §5 wording (`test gap` → `write a test`).
+- Every finding the taxonomy does not classify (all non-survivor statuses) defaults to the safe
+  SURVIVED action with a reason naming its status: `no taxonomy classification for status <X>:
+  default to the safe action`.
+- The derivation is computed once per output over the run's whole finding set (duplicates
+  included): `remediation:{action,reason}` on every `findings.jsonl` line, an
+  `<span class="action" data-reviewer-action data-reason>` per finding on the Coverage tab, and
+  `bradley/reviewerAction` / `bradley/remediationReason` on each non-killed SARIF result's
+  properties. All three agree for the same finding.
+- Suppression stays a classification: no finding, result, baseline entry or total changes.
+
+**The alternative that lost.** A per-status action table for the eight non-survivor statuses and a
+per-operator canned table — rejected: D3 rules remediation access-path-derived, and the safe
+SURVIVED default is the one action that never hides a test gap; a reason naming the defaulted
+status keeps it visible.
+
+**Revisit when.** A status needs a distinct reviewer action beyond the safe default (e.g.
+EQUIVALENT suggesting an equivalence annotation); then extend the derivation, not the enum.
+
 
