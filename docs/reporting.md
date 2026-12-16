@@ -99,8 +99,10 @@ every non-survivor status — defaults to the safe `write a test` action with a 
 status that defaulted; no `MutantStatus` value is added and no finding is filtered. The
 remediation appears as `remediation:{action,reason}` on every `findings.jsonl` line (killed
 included), as `bradley/reviewerAction` and `bradley/remediationReason` on each non-killed SARIF
-result's `properties`, and as an `<span class="action" data-reviewer-action data-reason>` on every
-mutant annotation in the report's Coverage tab. The taxonomy section's classification rows now
+result's `properties`, as an `<span class="action" data-reviewer-action data-reason>` on every
+mutant annotation in the report's Coverage tab, and (follow-on, 2026-12-16) as
+`remediation:{action,reason}` on every mutant record in the `--explain` trace, all from the same
+derivation over the full finding set. The taxonomy section's classification rows now
 line up with the §5 wording (`SURVIVED — write a test`).
 
 ---
@@ -160,7 +162,10 @@ policy record and then carries one provenance record per mutant: why it exists (
 description, location, status, killing test) and which rule decided its handling — the stake,
 acknowledgement and domain rules with annotation origins, the acknowledgement naming its declaring
 element. Generation-time skip reasons stay on the run-log channel: a skipped mutant produces no
-result and carries no key, so the trace — keyed on results — does not recapture them.
+result and carries no key, so the trace — keyed on results — does not recapture them. Each mutant
+record also carries the R2 derived `remediation:{action,reason}` (follow-on, 2026-12-16),
+computed over the full finding set from the same derivation as `findings.jsonl`, the HTML report
+and SARIF.
 
 ---
 
@@ -485,7 +490,9 @@ is ordered until D1–D5 are decided.
   `P8.6.md` — the access-path facts, the applicability matrix and the derived taxonomy with its
   reviewer action. *Done:* shipped 2026-12-16 (contract `R2.md`) — the derived
   `remediation:{action,reason}` on every findings record, the Coverage tab's per-finding action
-  span, and the SARIF result's `bradley/reviewerAction`/`bradley/remediationReason`; unknown or
+  span, the SARIF result's `bradley/reviewerAction`/`bradley/remediationReason`, and the
+  `--explain` trace's mutant-record `remediation:{action,reason}` (follow-on, 2026-12-16);
+  unknown or
   unclassified findings default to the safe `write a test` action with their status named, and
   `MutantStatus` stays 9-valued.
 - **R3 — minimal `--explain`/provenance.** Per D4. *Done:* shipped as P3.2 (2026-12-15), at full

@@ -216,17 +216,22 @@ class ExplainPolicyTest {
                 + "\"file\":\"src/Fixture.java\",\"line\":5,\"status\":\"KILLED\","
                 + "\"desc\":\"replaced 0 with 1\","
                 + "\"killingTest\":\"FixtureTest#exactValueIsExact\","
+                + "\"remediation\":{\"action\":\"write a test\","
+                + "\"reason\":\"no taxonomy classification for status KILLED:"
+                + " default to the safe action\"},"
                 + "\"decidedBy\":[{\"rule\":\"stake\",\"originKind\":\"default\",\"originName\":\"\","
                 + "\"level\":\"NORMAL\"}]}", lines.get(1),
                 "the killed record names its killing test");
         assertEquals("{\"kind\":\"mutant\",\"h\":\"h2\",\"op\":\"bradley.SCREENING_ZERO\",\"d\":\"d2\","
                 + "\"file\":\"src/Fixture.java\",\"line\":10,\"status\":\"SURVIVED\","
                 + "\"desc\":\"replaced 0 with 1\",\"killingTest\":null,"
+                + "\"remediation\":{\"action\":\"write a test\",\"reason\":\"taxonomy SURVIVED\"},"
                 + "\"decidedBy\":[{\"rule\":\"stake\",\"originKind\":\"default\",\"originName\":\"\","
                 + "\"level\":\"NORMAL\"}]}", lines.get(2), "findings order is kept");
         assertEquals("{\"kind\":\"mutant\",\"h\":\"h3\",\"op\":\"bradley.SCREENING_ZERO\",\"d\":\"d3\","
                 + "\"file\":\"src/Fixture.java\",\"line\":30,\"status\":\"SURVIVED\","
                 + "\"desc\":\"replaced 0 with 1\",\"killingTest\":null,"
+                + "\"remediation\":{\"action\":\"write a test\",\"reason\":\"taxonomy SURVIVED\"},"
                 + "\"decidedBy\":["
                 + "{\"rule\":\"stake\",\"originKind\":\"default\",\"originName\":\"\",\"level\":\"NORMAL\"},"
                 + "{\"rule\":\"acknowledgement\",\"originKind\":\"annotation\",\"originName\":\"@Survivable\","

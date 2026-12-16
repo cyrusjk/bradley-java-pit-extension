@@ -213,4 +213,37 @@ class RemediationTest {
         }
         assertNotNull(results.get(0));
     }
+
+    @Test
+    void explainTraceCarriesTheRemediationDerivedOverTheFullFindingSet() {
+        // spec: R2#O10 — every explain-trace mutant record carries remediation:{action,reason}
+        // computed over the full finding set (duplicates included), matching the derivation the
+        // findings record and SARIF use; the killed finding still carries one.
+        MutationFinding killed = finding("h", "bradley.FIELD_WRITES", "d",
+                MutantStatus.KILLED, null);
+        MutationFinding duplicate = finding("h", "bradley.SCREENING_ZERO", "d",
+                MutantStatus.SURVIVED, null);
+        MutationFinding plain = finding("h2", "bradley.SCREENING_ZERO", "d2",
+                MutantStatus.SURVIVED, null);
+        MutationFinding dead = finding("h3", "bradley.FIELD_WRITES", "d3",
+                MutantStatus.SURVIVED, decision(TypeRole.UNCLASSIFIED,
+                        ApplicabilityPolicy.MUTATE, OperatorRole.FIELD_WRITE, false));
+        List<MutationFinding> all = List.of(killed, duplicate, plain, dead);
+        Set<String> duplicates = Taxonomy.duplicateDeltaSignatures(all);
+
+        List<String> lines = ExplainPolicy
+                .resolve(null, null, null, ReportConfig.defaults(), "report-dir")
+                .trace(all, Map.of()).lines().collect(java.util.stream.Collectors.toList());
+        assertEquals(5, lines.size(), "one policy record plus one record per finding");
+        for (int i = 0; i < all.size(); i++) {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> record = (Map<String, Object>) Json.parse(lines.get(i + 1));
+            @SuppressWarnings("unchecked")
+            Map<String, Object> remediation = (Map<String, Object>) record.get("remediation");
+            assertNotNull(remediation, lines.get(i + 1));
+            Remediation expected = Taxonomy.remediation(all.get(i), duplicates);
+            assertEquals(expected.getAction(), remediation.get("action"), lines.get(i + 1));
+            assertEquals(expected.getReason(), remediation.get("reason"), lines.get(i + 1));
+        }
+    }
 }
