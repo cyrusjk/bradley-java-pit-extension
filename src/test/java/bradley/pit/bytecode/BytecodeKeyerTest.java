@@ -56,7 +56,8 @@ class BytecodeKeyerTest {
         assertEquals(sha256Hex(closure), key.getMethodContentHash(),
                 "the content hash is the SHA-256 of the closure hash");
         assertEquals(FIELD_WRITES, key.getOperatorId(), "operatorId comes from the mutant");
-        assertEquals("10", key.getDeltaSignature(), "deltaSignature comes from the mutant's index");
+        assertEquals("pos:10#no-target", key.getDeltaSignature(),
+                "a description naming no target falls back to the positional signature");
     }
 
     @Test

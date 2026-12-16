@@ -730,4 +730,44 @@ status keeps it visible.
 **Revisit when.** A status needs a distinct reviewer action beyond the safe default (e.g.
 EQUIVALENT suggesting an equivalence annotation); then extend the derivation, not the enum.
 
+---
+
+## 2026-12-16 — C5 shipped: semantic delta signatures drive INEFFECTIVE classification
+
+**Decision.** The delta signature in the key triple is semantic where the operator's mutation
+description names the change and its target (`C5.md`): `sem:<effect>:<target>@L<line>` for the
+field-write effects (`field-write-removed:<field>`, `field-default-written:<field>`), so
+`bradley.FIELD_WRITES` and `bradley.FIELD_WRITES_STRICT` on the same field and source line share
+one delta signature while the operator id still keeps their keys distinct. INEFFECTIVE stays
+derived downstream by `Taxonomy` from `methodContentHash + deltaSignature`; no `MutantStatus`
+value is added. Every case where the semantic signature cannot be computed falls back to the
+positional instruction indexes with the reason recorded in the signature itself:
+`pos:<indexes>#no-target` (description names no recognised target), `#no-description`,
+`#no-source-line`. The fallback is total: no mutant is dropped and no key changes shape beyond
+its `d` string.
+
+**Measured effect.** Dogfood corpus: INEFFECTIVE findings 0 before → 19 after (18 of them the
+semantic field-write pairs, 1 an existing cross-operator positional-fallback collision). The
+dogfood baseline was regenerated: 1968 → 1977 mutants because `DeltaSignature` is a new class and
+`DefaultMutantIdentity` changed inside the mutated identity package; KILLED 1898 → 1902,
+SURVIVED 26 → 28, NO_COVERAGE 41 → 44, TIMED_OUT 3 → 3. The unchanged fixture checkAccessPath has
+no duplicate field-write site, so its 14 findings and 0 INEFFECTIVE stay put.
+
+**The alternative that lost.** Keeping the positional instruction indexes and relying on the
+taxonomy alone (INEFFECTIVE rare), or dropping the site anchor (description-only delta): the
+former makes real equivalent field-write pairs invisible; the latter collapses two writes to the
+same field on different lines into one key and silently drops a mutant from the results map. Also
+rejected: putting the operator id in the delta signature (kills cross-operator equality) or a
+bytecode offset (differs between operators on one site, not JDK-stable).
+
+**Cost / known limits.** The semantic form covers target-bearing field-write descriptions only;
+cross-class lambda/stream collapse from DESIGN §C5 stays deferred (needs constant-pool resolution).
+The site anchor is the source line, so a reformatting that moves a line changes that mutant's
+key (the method content hash is still line-invariant). Shared field-write key shape means a
+same-operator repeated write to one field on one line is the same mutation.
+
+**Revisit when.** Cross-class lambda/stream delta collapse is implemented, or a non-field-write
+operator needs cross-operator equivalence; extend the recognised effects in `DeltaSignature`, not
+the key shape or the status enum.
+
 
