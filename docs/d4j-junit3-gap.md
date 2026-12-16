@@ -146,3 +146,61 @@ Evidence, on Math-105 (single test class in the package):
   is 56,727 mutants, 37,474 killed (66.1%; 76.5% of covered), viability 99.79%. The pre-re-score
   aggregate is kept in `docs/results-math.json` as `aggregate_unpatched_baseline`; see
   `docs/G4-evaluation.md` § JUnit 3 re-score.
+
+## When PIT fixes it — re-verification procedure (trigger not fired)
+
+The re-score above is a workaround; the rows in `docs/results-math.json` carrying
+`test_source_patch` should be replaced by **unpatched**-source numbers once a PIT release fixes
+`isJUnitThreeSuiteMethodNotForOwnClass`. Checked 2026-12-16: the latest release is **1.31.0**
+(2026-12-14) and its `pitest-1.31.0-sources.jar` (and `master`) still contain the unchanged
+method (one `getDescription().getClassName().equals(className)` check, no child-class lookahead),
+so the trigger has not fired and nothing below was run.
+
+1. **Confirm the fix is in a release.** Download the newest `pitest-<ver>-sources.jar` from Maven
+   Central and grep `org/pitest/junit/JUnitCustomRunnerTestUnitFinder.java` for
+   `isJUnitThreeSuiteMethodNotForOwnClass` — it must accept a renamed suite whose children belong
+   to `className` (the diff in `docs/upstream-junit3-suitemethod.md`). If not, stop here.
+
+2. **Build the runtime with that PIT version.** The `pitestRuntime` configuration follows the
+   `pitestVersion` property, so no source edit is needed:
+
+   ```bash
+   cd /home/operator/git/mutation-tooling
+   ./gradlew preparePitestRuntime -PpitestVersion=<ver>
+   ```
+
+   If the version gaps matter (e.g. 1.31.0 raises the minimum runtime Java) or the change holds,
+   bump `pinnedPitestVersion` in `build.gradle` instead and run `./gradlew build verify` with it.
+
+3. **Re-run the 11 bugs on unpatched sources.** Use a fresh work dir so `defects4j checkout`
+   yields pristine test sources (no `suite.setName` stripping) — `/tmp/d4j-rescore` from 2026-12-16
+   is the *patched* scratch copy; do not reuse it. Write to a separate results file first:
+
+   ```bash
+   export BRADLEY_RUNTIME_DIR=/home/operator/git/mutation-tooling/build/pitest-runtime \
+          DEFECTS4J_HOME=/tmp/defects4j D4J_JAVA_HOME=~/.local/jdk11 \
+          BRADLEY_JAVA_HOME=~/.jdks/jdk-25.0.5.1+2
+   python3 scripts/d4j_evaluate.py --project Math \
+       --bugs 75,76,77,80,81,86,89,90,98,102,105 \
+       --work-dir /tmp/d4j-reverify --reports-dir /tmp/d4j-reverify/reports \
+       --out /tmp/d4j-reverify/results.json --threads 4 --rescan
+   ```
+
+4. **Compare** `/tmp/d4j-reverify/results.json` against the `test_source_patch` rows currently in
+   `docs/results-math.json`, per bug: `total` (mutants) must be identical (mutation is unaffected
+   by discovery); `killed`, `survived`, `no_coverage`, `timed_out`, `non_viable`, `statuses` and
+   `by_mutator` should match the patched rows. Expect the patched totals (10,402 / 16,060 killed,
+   2,252 NO_COVERAGE, viability 99.91%) — any gap means the upstream fix discovers a different
+   test set than stripping `suite.setName(...)` did (e.g. nested-suite caveat in
+   `docs/upstream-junit3-suitemethod.md`), so report the new numbers as-is rather than
+   reconciling them.
+
+5. **If they match (or after deciding to adopt the new numbers)** update:
+   - `docs/results-math.json`: replace the 11 rows with the unpatched results, delete
+     `test_source_patch` from each, recompute `aggregate`, drop `aggregate_unpatched_baseline`
+     (18,223 NO_COVERAGE was measured with the broken finder, so it is not a baseline for fixed
+     PIT), and update the totals in `docs/G4-evaluation.md`
+     (intro paragraph, aggregate table, failure modes, § JUnit 3 re-score → mark superseded with
+     the PIT version and date) and the `docs/decisions.md` entry that names `test_source_patch`.
+   - `docs/upstream-junit3-suitemethod.md`: change status to the shipped fix (version) and close
+     the `docs/upstream-opportunities.md` row.
