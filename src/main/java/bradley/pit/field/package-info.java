@@ -5,6 +5,6 @@
 /**
  * The field-write family ({@code FIELD_WRITES}, {@code FIELD_WRITES_STRICT}): drop a field write
  * while keeping the object and value expressions evaluated, or drop the value expression too.
- * See {@code docs/operators.md}.
+ * See {@code docs/mutators.md}.
  */
 package bradley.pit.field;

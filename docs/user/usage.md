@@ -115,13 +115,13 @@ Written on a test class and a method, the method's annotation overrides the clas
 | `@Stake` | test class, test method | Weight the significance of an outcome involving this test. `CRITICAL` findings fail the run; `IGNORABLE` findings are excluded from the score; the level also sets the SARIF severity. | `level` (`IGNORABLE`/`NORMAL`/`IMPORTANT`/`CRITICAL`, default `NORMAL`), `mutators` (string ids), `text` |
 | `@Survivable` | test class, test method | Acknowledge these mutations: their results (killed, survived or timed out) leave the run's totals and appear in the survivable report section instead. Never fails the run. | `mutators` (string ids), `text` |
 | `@Domain` | test package, test class, test method (repeatable) | Label the capability the element covers (e.g. `"payments"`). A grouping fact: it does not scope discovery or exclude mutants. A mutant's domains are the union of its owning tests' labels. | `value` (open string) |
-| `@Mutate` | test class, test method | **Experimental** (feature `bradley-scope`, on by default; disable with `--features -bradley-scope`). Narrow or widen the operators applied to the code the test covers. Policies from overlapping tests combine by union. | `operators` (string ids), `scope` (`NARROW` default, `WIDEN`) |
+| `@Mutate` | test class, test method | **Experimental** (feature `bradley-scope`, on by default; disable with `--features -bradley-scope`). Narrow or widen the mutators applied to the code the test covers. Policies from overlapping tests combine by union. | `operators` (string ids), `scope` (`NARROW` default, `WIDEN`) |
 
-`mutators`/`operators` name operators by id as in [`docs/operators.md`](../operators.md) (e.g.
-`bradley.SCREENING_ZERO`, `MATH`), validated against the run's configured operator set before any
+`mutators`/`operators` name mutators by id as in [`docs/mutators.md`](../mutators.md) (e.g.
+`bradley.SCREENING_ZERO`, `MATH`), validated against the run's configured mutator set before any
 mutation work; an unknown name fails the run naming the element and the valid set.
 
-- `mutators`/`operators` **omitted** = applies to all operators; **explicitly empty** (`{}`) = applies
+- `mutators`/`operators` **omitted** = applies to all mutators; **explicitly empty** (`{}`) = applies
   to none (inert, and a warning is logged). For `@Stake` an explicitly empty list falls through
   to the class stake.
 - `text` contextualises a finding; it never replaces the mutation's own description.
@@ -187,7 +187,7 @@ never generated, and PIT's own totals stay unfiltered).
 
 ### Named mutation sets (`-Dbradley.mutatorSets`)
 
-A sets file lets you name your own operator combinations and select them through PIT's own
+A sets file lets you name your own mutator combinations and select them through PIT's own
 `--mutators`:
 
 ```toml

@@ -1,6 +1,6 @@
 # Bradley user documentation
 
-Bradley is a suite of PIT plugins: mutation operators, annotation-driven policy, history and
+Bradley is a suite of PIT plugins: mutation mutators, annotation-driven policy, history and
 incremental reuse, and reporting. The engine is PIT — Bradley plugs into it, it does not replace
 it.
 
@@ -11,6 +11,6 @@ it.
 | [Interpreting the report](interpreting-the-report.md) | The status taxonomy and remediation, the HTML report's tabs and sections, and the `baseline.jsonl` / `findings.jsonl` / `bradley.sarif` files. |
 
 Related references: [`docs/annotations.md`](../annotations.md) (annotation design),
-[`docs/operators.md`](../operators.md) (the full operator list, generated),
+[`docs/mutators.md`](../mutators.md) (the full mutator table, generated),
 [`docs/reporting.md`](../reporting.md) (the reporting/config design record), and
 [`README.md`](../../README.md) (the capability table — what is shipped, partial or planned).

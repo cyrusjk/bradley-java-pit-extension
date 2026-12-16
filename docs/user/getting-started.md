@@ -5,10 +5,10 @@
 Bradley makes mutation testing with [PIT](https://pitest.org) answer the questions a developer,
 engineer or tester actually has about their test suite:
 
-- **Where is the suite thin?** 35 mutation operators in 11 families (stream, chain, swap,
+- **Where is the suite thin?** 35 mutators in 11 families (stream, chain, swap,
   screening, env, predicate, vararg, reactive, field, akka, mutiny), the kinds of change that
   break real code but that common PIT mutators do not generate. See
-  [`docs/operators.md`](../operators.md).
+  [`docs/mutators.md`](../mutators.md).
 - **What should I do about a survivor?** Every finding carries a derived reviewer action (write a
   test, delete the code, mark equivalent, or nothing — not assertable in a unit test), computed
   from the mutant's status and an access-path classification of the code it mutates.
@@ -26,7 +26,7 @@ report, data files and SARIF alongside whatever PIT output formats you ask for.
 - **Java 11+** for the code being mutated — Bradley's bytecode targets Java 11.
 - **JUnit 5** tests (via `pitest-junit5-plugin`). JUnit 3 suites are a known gap: the JUnit 5
   runtime plugin does not execute them, so those results read as zero or low coverage. See
-  [`docs/G4-evaluation.md`](../G4-evaluation.md).
+  [`docs/research/G4-evaluation.md`](../research/G4-evaluation.md).
 - For a Gradle build of Bradley itself: JDK 17+ to run Gradle 9 (see
   [`CONTRIBUTING.md`](../../CONTRIBUTING.md)).
 
@@ -57,7 +57,7 @@ pitest {
     outputFormats = ['bradley']             // selects Bradley's listener (and artifact set)
     timestampedReports = false              // deterministic report directory
     features = ['+bradley']                 // the bradley feature is on by default; pass params here
-    mutators = ['bradley.SCREENING_ZERO']   // Bradley operator ids; see docs/operators.md
+    mutators = ['bradley.SCREENING_ZERO']   // Bradley mutator ids; see docs/mutators.md
 }
 ```
 
@@ -99,10 +99,10 @@ writes PIT's formats too — Bradley's own artifacts are written either way.)
 To try Bradley before a release is published, build it locally and put its jar on PIT's classpath:
 
 ```bash
-git clone <repository-url> bradley && cd bradley
+git clone https://github.com/cyrusjk/bradley-java-pit-extension.git bradley && cd bradley
 ./gradlew build verify          # compile, unit tests, static analysis, gates
 ./gradlew preparePitestRuntime  # PIT runtime + the bradley jar in build/pitest-runtime
-bash scripts/check_dogfood.sh   # Bradley's own operators over its own leaf packages
+bash scripts/check_dogfood.sh   # Bradley's own mutators over its own leaf packages
 ```
 
 ## A first run

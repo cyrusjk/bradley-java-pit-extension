@@ -31,7 +31,7 @@ itself; PIT's own totals stay unfiltered.
 ## Survivor classifications and remediation
 
 For survivors, Bradley derives one of four classifications (the "taxonomy") from the code the
-mutant mutates (its access-path facts: type role, operator role, policy, whether the state is
+mutant mutates (its access-path facts: type role, mutator role, policy, whether the state is
 read) and from duplicate delta signatures — two surviving mutants in the same method that
 represent the same change by construction:
 
@@ -63,7 +63,7 @@ appear in this order, each controlled by config keys where noted:
 2. **Three tabs** (always rendered, in this order):
    - **Coverage** — *where is the suite?* A collapsible package → class tree with every source
      line marked covered, uncovered or non-code. Each line that carries a mutant is annotated
-     with the status, the mutation's own description, the operator id and the reviewer action
+     with the status, the mutation's own description, the mutator id and the reviewer action
      (with its reason). The whole tree starts collapsed.
    - **Deltas** — *what changed since the last run?* Read from the delta log (`historyPath`).
      Shows the window of recorded runs since the last re-baseline plus the current run, a per-run
@@ -74,7 +74,7 @@ appear in this order, each controlled by config keys where noted:
      `coveragePath`). With no delta log, the tab renders its absent state — never a failure.
    - **Trends** — *is it getting better or worse?* Bradley score per run (and line coverage per
      run) charted against the optional `trends.score_target` / `trends.coverage_target` lines,
-     verdict changes per run, survivors by domain, and per-operator kill rate (excluding
+     verdict changes per run, survivors by domain, and per-mutator kill rate (excluding
      acknowledged and ignorable results).
 3. **Survivor taxonomy** (rendered when the findings carry access-path facts): counts for the
    four classifications with their reviewer actions, plus suppression and relocation counts per
@@ -117,7 +117,7 @@ One JSON line per mutant, plus one line per class coverage fingerprint:
 | Field | Meaning |
 |---|---|
 | `h` | method content hash — the method part of the content-addressed mutant key |
-| `op` | operator id |
+| `op` | mutator id |
 | `d` | delta signature (the change the mutant makes; semantic where it can be read, positional fallback otherwise) |
 | `s` | status: one of the nine values above |
 | `t` | killing test identifier, or `null` when none killed it |
@@ -153,7 +153,7 @@ One JSON line per mutant, **killed included** — the record the report is built
 ### `bradley.sarif`
 
 SARIF 2.1.0, one `result` per **non-killed** mutant (a killed mutant emits no result), with one
-`rule` per operator id. Per result:
+`rule` per mutator id. Per result:
 
 - `level` comes from the `@Stake` significance, not the status: `CRITICAL` → `error`,
   `IMPORTANT` → `warning`, `NORMAL` → `note`, `IGNORABLE` → `none`;
