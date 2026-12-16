@@ -26,6 +26,8 @@ in each registry entry (`coordinates`).
 | `eclipse-collections` | `core-collections` | `13.0.0` (`cff067d4fb8b306f394a140d043ec6ee1666093d`) | Temurin 25.0.5.1+2 | 38.257 | 247 (233) | 11918 (0 skipped) | none |
 | `hibernate-validator` | `engine-core` | `9.2.0.Final` (`504d8bbfa81a97aa1245ca556160849b0f99132b`) | Temurin 25.0.5.1+2 | 37.445 | 297 (272) | 1433 (27 skipped) | none |
 | `jackson-databind` | `databind-core` | `jackson-databind-3.3.1` (`b9f9caa8a70a604667a27472725bf513471400f6`) | Temurin 25.0.5.1+2 | 56.515 | 154 (149) | 650 (0 skipped) | none |
+| `netty` | `buffer-util` | `netty-4.2.22.Final` (`047be555991da782e37ede6bfcbad5d61ceec294`) | Temurin 11.0.33.1+1 | 57.082 | 204 (199) | 15701 (1399 skipped) | none |
+| `conductor` | `core-engine` | `main` (`548f386c2c6c1e4d467b8551edbb6182881004ae`) | Temurin 17.0.21.1+2 | 29.443 | 179 (176) | 498 (7 skipped) | none |
 
 For the three corpus-B entries the registry `exclusions` lists code-generated classes that PIT would
 otherwise mutate (not test classes); see each project section below.
@@ -241,6 +243,105 @@ from the two green verification runs.
   `source_dirs`.
 - Excluded test classes: none.
 
+## `netty` — `buffer-util`
+
+- Repo: `https://github.com/netty/netty.git`
+- Pin: `netty-4.2.22.Final` (latest 4.x release tag) → `047be555991da782e37ede6bfcbad5d61ceec294`
+- JDK: Temurin 11.0.33.1+1 (`~/.local/jdk11`); the project compiles with
+  `maven.compiler.release=8` on both JDK 11 and JDK 25, but on JDK 25 the buffer suite's
+  unsafe tests abort on the `sun.misc.Unsafe not found` assumption (2,299 skipped vs 1,399 on
+  JDK 11). JDK 11 is recorded so the unsafe buffer tests actually run.
+- Build (three modules: `common`, `buffer`, `codec-base`, plus their reactor dependencies;
+  classes/resources are merged into one `classes` dir and test classes into one `test-classes`
+  dir because the registry schema has one classes/tests/classpath set per scope):
+  ```sh
+  cd $BRADLEY_VET_HOME/src/netty
+  JAVA_HOME=~/.local/jdk11 ~/.local/apache-maven-3.9.9/bin/mvn -q -DskipTests \
+    -pl common,buffer,codec-base -am test-compile dependency:build-classpath \
+    -Dmdep.includeScope=test -Dmdep.outputFile=$BRADLEY_VET_HOME/netty/cp-raw.txt
+  mkdir -p $BRADLEY_VET_HOME/netty/classes $BRADLEY_VET_HOME/netty/test-classes
+  for m in common buffer codec-base transport resolver testsuite-common; do
+    cp -r $m/target/classes/. $BRADLEY_VET_HOME/netty/classes/
+  done
+  for m in common buffer codec-base; do
+    cp -r $m/target/test-classes/. $BRADLEY_VET_HOME/netty/test-classes/
+  done
+  # drop reactor/installed netty jars from the classpath: the merged classes dir is the same code
+  tr ':' '\n' < $BRADLEY_VET_HOME/netty/cp-raw.txt \
+    | grep -v "$BRADLEY_VET_HOME/src/netty/" | grep -v '/io/netty/netty-' \
+    | sort -u > $BRADLEY_VET_HOME/netty/cp.txt
+  ```
+- Test: three modules, five surefire patterns (see registry `test_cmd`), both runs
+  `BUILD SUCCESS` in ~2:10 per run:
+  **97 test classes, 15,701 tests, 0 failures/errors, 1,399 skipped** (1,388 skips in the
+  `buffer` module's allocator/unsafe test hierarchy; abstract base classes contribute no
+  executed tests). On JDK 25 the same command was also green twice but skipped 2,299 tests
+  (unsafe buffer variants such as `BigEndianUnsafeDirectByteBufTest` skipped 433/433 on
+  `sun.misc.Unsafe not found`), which is why the JDK-11 run is the recorded one.
+- Scope (5 packages in 3 modules): `io.netty.buffer` + `io.netty.buffer.search` (module
+  `buffer`), `io.netty.util` direct package + `io.netty.util.concurrent` (module `common`),
+  `io.netty.handler.codec.string` (module `codec-base` in 4.2; the plan note's `codec`
+  module no longer contains it). `io.netty.util.internal` (16.6 kSLOC of platform/host
+  internals) and the templated `io.netty.util.collection` package are excluded. Rationale:
+  the plan's byte-buffer, charset codec and `System.nanoTime` timer subjects — 204 main
+  sources, 57.082 kSLOC, 199 top-level target classes. `buffer` + `util` matches `jts`
+  scope size (57.9 kSLOC); keeping `io.netty.util.internal` out holds the mutant band.
+- Generated-class separation: `common/src/main/templates/io/netty/util/collection/*.template`
+  generates the `KObjectHashMap`-style collections into `target/generated-sources/collections`;
+  that package is excluded by the target regex (and not in `source_dirs`), so the census and
+  mutation scope are hand-written sources only. No generated class sits in a scoped package.
+- Excluded test classes: none.
+
+## `conductor` — `core-engine`
+
+- Repo: `https://github.com/Netflix/conductor.git`
+- Pin: `main` (archived repository; latest commit 2023-12-13) →
+  `548f386c2c6c1e4d467b8551edbb6182881004ae`
+- JDK: Temurin 17.0.21.1+2 (`~/.local/jdk17`); the build declares a Java 17 toolchain and the
+  Gradle 7.6.2 wrapper runs on JDK 17. A machine-wide `org.gradle.java.home` pinning JDK 25
+  makes Gradle 7.6.2 fail in Groovy with `Unsupported class file major version 69`, so the
+  recipe overrides it with `-Dorg.gradle.java.home=~/.local/jdk17`.
+- Build (Gradle multi-module; `core/build.gradle` depends on `:conductor-common`, so both
+  modules are built and merged into one `classes` / `test-classes` dir):
+  ```sh
+  cd $BRADLEY_VET_HOME/src/conductor
+  JAVA_HOME=~/.local/jdk17 ./gradlew :conductor-core:testClasses :conductor-common:testClasses \
+    -Dorg.gradle.java.home=~/.local/jdk17
+  ```
+  The test runtime classpath is printed by a small Gradle init script
+  (`$BRADLEY_VET_HOME/conductor/printcp.gradle`) that registers `:conductor-core:printTestCp`
+  and prints `sourceSets.test.runtimeClasspath.asPath`:
+  ```groovy
+  allprojects { p ->
+    p.afterEvaluate {
+      if (p.path == ':conductor-core') {
+        p.tasks.register('printTestCp') { doLast { println p.sourceSets.test.runtimeClasspath.asPath } }
+      }
+    }
+  }
+  ```
+  The `:conductor-core` test runtime
+  path already includes `:conductor-common`'s test output. The merged `classes` dir also
+  receives the `conductor-annotations` jar classes and `META-INF/conductor-common.properties`
+  so no local-build jars remain in `cp.txt` (registry `build_cmd` has the full recipe).
+- Test: both modules, `cleanTest test` in each, green twice (`BUILD SUCCESSFUL` in ~26 s per
+  run): `conductor-core` **64 classes, 452 tests (7 skipped)**, `conductor-common` **10
+  classes, 46 tests** — **74 test classes, 498 tests, 0 failures/errors** (JUnit 5 + Spock
+  specs). `LocalOnlyLockTest` methods are skipped by the suite's own assumption.
+- Scope (2 modules, 39 packages): all main sources in `core` (137 files) and `common` (42
+  files) — `com.netflix.conductor.core.*` (execution engine, mappers, event processors, DAO
+  facade, services, validations), `com.netflix.conductor.common.*` (metadata models, config,
+  validation, utils). 179 main sources, 29.443 kSLOC, 176 top-level target classes (the 3
+  annotation definitions under `core/.../annotations` are outside the target regex). Rationale:
+  `core` alone is 21.8 kSLOC, just over the plan's 20 kSLOC floor and below the size band;
+  adding `common` brings it to 29.4 kSLOC while keeping it the application-shaped archived
+  subject (no Docker/DB/network tests in the scoped suites). `System.getenv` sites live in
+  `common.utils.EnvUtils`, `System.currentTimeMillis` is dense across execution/service code.
+- Generated-class separation: neither module has generated main sources in the build output
+  (the annotation processor output is used only by the separate `grpc`/proto generation, not
+  compiled into `core`/`common`).
+- Excluded test classes: none.
+
 ## Construct census (scoped main sources, pre-mutation)
 
 Raw source-text counts from a grep pass over the scoped main sources (numbers are
@@ -302,6 +403,42 @@ Census notes (corpus B):
   its whole main source tree at 3.3.1.
 - Vararg counts are comment-stripped declaration sites; call sites are not reported.
 
+Wave-1 corpus C, same families and patterns, counted on the scoped `source_dirs` hand-written
+sources with comments stripped (`stream-importing files` is the number of files):
+
+| Family | Pattern | netty | conductor |
+|---|---|---|---|
+| env/charset/locale/clock | `Charset.defaultCharset(` | 2 | 0 |
+| | `System.getenv(` | 0 | 2 |
+| | `Locale.getDefault(` | 0 | 0 |
+| | `System.currentTimeMillis` | 0 | 60 |
+| | `System.nanoTime` | 10 | 0 |
+| stream | `.filter(` | 0 | 52 |
+| | `.distinct(` | 0 | 2 |
+| | `.limit(` | 39 | 1 |
+| | `.skip(` | 0 | 0 |
+| | `.sorted(` | 0 | 3 |
+| | files importing `java.util.stream` | 0 | 22 |
+| predicate | `java.util.function.Predicate` usage | 0 | 2 |
+| | `.and(` | 0 | 1 |
+| | `.or(` | 0 | 0 |
+| | `.negate(` | 0 | 0 |
+| | `Predicate.not(` | 0 | 0 |
+| vararg | method declarations with `...` | 41 | 12 |
+| reactive | `flatMapConcat` / `flatMapMerge`; Flux/Mono/Mutiny names | 0 | 0 |
+
+Census notes (corpus C):
+
+- `netty` `Charset.defaultCharset(` 2 sites are `StringDecoder`/`StringEncoder` charset
+  construction; `System.nanoTime` 10 sites are 4 in `HashedWheelTimer` and 2 each in
+  `DefaultPromise`, `MultithreadEventExecutorGroup`, `SystemTicker`. The 39 `.limit(` hits are
+  not stream pipelines (`java.util.stream` import count is zero — buffer `limit`/size methods
+  and comments stripped); another grep false positive for the stream family.
+- `conductor` `System.getenv(` 2 sites are both in `common.utils.EnvUtils`;
+  `System.currentTimeMillis` 60 sites across execution/service/DAO code; 52 `.filter(` hits
+  with 22 files importing `java.util.stream` (a few `.filter(` calls are non-stream callbacks,
+  not separated here). No `Charset`/`Locale`/`nanoTime` construct in the scoped sources.
+
 Census notes:
 
 - `System.getenv(` in config: 2 executable call sites (`EnvironmentConfiguration` constructor,
@@ -324,4 +461,9 @@ env-site mislabel in the plan note; harness `--excluded-classes` vs PIT
 `--excludedTestClasses`; PIT `*` glob semantics vs surefire test filtering; shallow-clone
 committer history; grep census false positives; hibernate-validator Maven-enforcer/wrapper and
 `disableDistributionBuild` build friction; annotation-processor-generated and code-generated
-main classes sitting inside scoped packages for all three corpus-B projects).
+main classes sitting inside scoped packages for all three corpus-B projects; multi-module
+class-dir merging and duplicate reactor classes on the Maven/Gradle classpath for `netty` and
+`conductor`; the Gradle init script needed to extract a test runtime classpath; stale netty
+module/package layout in the plan note (`codec.string` is in `codec-base`, `util.*` crosses
+into `util.internal` and templated `util.collection`); the large JDK-conditioned skipped share
+in netty's buffer suite).
