@@ -86,6 +86,55 @@ established opportunities.
 
 | Point | Bradley status | Notes |
 |---|---|---|
-| RTA precision (reachable test analysis) | untouched | the "walk project code + one step into dependencies" thread — tuning PIT's reachability for precision vs cost. |
+| RTA precision (reachable test analysis) | blocked from a plugin (no PIT seam) | PIT 1.30.2 has no reachability-analysis phase to tune. Test selection is exact dynamic block coverage (`DefaultTestPrioritiser.pickTests` → `CoverageDatabase.getTestsForBlockLocation`), and the instrumented class set is fixed from `ReportOptions` in `SettingsFactory.createCoverageOptions` / `CoverageOptions.getFilter` with no plugin SPI. `TestPrioritiserFactory` can only re-order/filter the candidate tests already derived from coverage; `CoverageTransformer` runs after test assignment (report-only). Bradley's own RTA is `RtaPolicy`/`ClosureHash` (P6.2), not a PIT extension point. Evidence below. |
 | Test prioritisation (fail-fast kill) | blocked from a plugin | PIT's `TestPrioritiser` is called once per mutant while mutations are generated, before any test runs, and gets no results (`MutationSource.createMutations`; `assignTests(MutationDetails)`), so neither within-run killing-test memoisation nor "order tests by last killer" has a plugin seam — verified 1.30.2/1.29.10 (`docs/decisions.md` 2026-12-16). Static or prior-run ordering is reachable, but a persisted prior killer only exists for the mutants Bradley's reuse already skips (unchanged key + class fingerprint), so it has no measured benefit; per-mutant result feedback is the upstream candidate. |
 | Test-framework plugins (`TestPluginFactory`) | rides PIT's JUnit/TestNG | Bradley relies on PIT's adapters; a custom plugin is a possible seam for framework-specific hooks. Needs SPI verification. |
+
+## RTA precision — SPI verification (PIT 1.30.2)
+
+**Verdict: blocked from a plugin — PIT has no reachability analysis, so there is nothing to tune.**
+
+- **No reachability phase.** No class, interface or method in the `pitest` / `pitest-entry` 1.30.2
+  sources matches "reachability" (grep for `reachab` over all extracted `.java` sources hits one
+  javadoc sentence in `ClientClasspathPlugin`). PIT selects tests from measured block coverage, not a static
+  call graph, and walks neither project code nor dependencies.
+- **Coverage collection is fixed before plugins see it.** `CoverageMinion.main` installs
+  `CoverageTransformer` with `CoverageOptions.getFilter()` (`execute/CoverageMinion.java:79`,
+  `execute/CoverageOptions.java:48`), built in `SettingsFactory.createCoverageOptions()`
+  (`config/SettingsFactory.java:230-234`) solely from `ReportOptions.getTargetClasses()` and
+  `getExcludedClasses()` plus hard-coded `commonClasses()` (`org.pitest.*`, `java.*`, …). There is
+  no factory or plugin SPI for the instrument filter.
+- **Test assignment is a coverage lookup.** `MutationCoverage.buildMutationTests` resolves the
+  prioritiser through `TestPrioritiserFactory.makeTestPrioritiser(Properties, CodeSource,
+  CoverageDatabase)` (`tooling/MutationCoverage.java:362-363`; `build/TestPrioritiserFactory.java:11`)
+  and `MutationSource.createMutations` calls `assignTests(MutationDetails)`
+  (`build/MutationSource.java:63,73`). The default `DefaultTestPrioritiser.pickTests`
+  (`build/DefaultTestPrioritiser.java:38-42`) is the union of
+  `CoverageDatabase.getTestsForBlockLocation(BlockLocation)` over the mutant's blocks, sorted by
+  `TestInfoPriorisationComparator`. `CoverageDatabase` exposes only `testCount()`,
+  `getTestsForClass`, `getTestsForBlockLocation`, `getCoverageIdForClass` (`CoverageDatabase.java:8-18`).
+- **Adjacent seams give no RTA tuning.**
+  - `TestPrioritiserFactory`: a plugin can re-order or filter the candidate set (and could build its
+    own call graph from `CodeSource` bytes), but the candidates already come from exact dynamic
+    coverage — no precision gain and no coverage cost reduction.
+  - `CoverageTransformerFactory` (`build/CoverageTransformerFactory.java:6`): `transformCoverage` is
+    called after `buildMutationTests` (`tooling/MutationCoverage.java:173` then `184,206`), and the
+    code comment marks the transform cosmetic so it "cannot affect results".
+  - `History.limitTests(List<MutationDetails>) -> Predicate<ClassName>` (`History.java:14`, called at
+    `tooling/MutationCoverage.java:162`): a coarse test-class filter for the coverage run, not
+    reachability.
+- **Bradley already has an RTA.** `bradley.pit.bytecode.RtaPolicy` + `ClosureHash` (opt-in via
+  `rtaSafeTypes` / `rtaClosedWorld`, P6.2, `docs/DESIGN.md` C7) is Bradley's own dependency-closure
+  invalidation for history reuse, not a PIT extension point and unrelated to PIT's test selection.
+
+**Evidence.** Sources read from the Gradle cache: `pitest-1.30.2-sources.jar` and
+`pitest-entry-1.30.2-sources.jar` (`~/.gradle/caches/modules-2/files-2.1/org.pitest/{pitest,pitest-entry}/1.30.2/`).
+Files read: `tooling/MutationCoverage.java`, `build/MutationSource.java`,
+`build/DefaultTestPrioritiser.java`, `build/TestPrioritiserFactory.java`,
+`build/FilteringPrioritiser.java`, `build/CoverageTransformer*.java`, `coverage/CoverageDatabase.java`,
+`coverage/CoverageData.java`, `coverage/LegacyClassCoverage.java`, `coverage/TestInfo.java`,
+`coverage/execute/CoverageOptions.java`, `coverage/execute/CoverageMinion.java`,
+`config/SettingsFactory.java`, `config/PluginServices.java`, `History.java`, plus a full-tree grep for
+`reachab` / dependency / analysis classes. **Not verified:** PIT 1.29.10 for this seam (1.30.2 only);
+no runtime probe, since there is no candidate class or method to load — the finding is an absence in
+the source; third-party plugins (arcmutate) and future PIT plans were not checked.
