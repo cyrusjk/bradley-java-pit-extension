@@ -58,21 +58,41 @@ public final class TypeRoleClassifier {
             this.generatingAnnotation = generatingAnnotation;
         }
 
+        /**
+         * The inferred role.
+         *
+         * @return the type role
+         */
         public TypeRole role() {
             return role;
         }
 
+        /**
+         * Why this role was inferred (or why the type was unclassifiable).
+         *
+         * @return the inference reason
+         */
         public String reason() {
             return reason;
         }
 
-        /** The dotted annotation that marked the type generated, or {@code null} when a synthetic member did. */
+        /**
+         * The dotted annotation that marked the type generated, or {@code null} when a synthetic
+         * member did.
+         *
+         * @return the generating annotation, or {@code null}
+         */
         public @Nullable String generatingAnnotation() {
             return generatingAnnotation;
         }
     }
 
-    /** Infers the role of one class from its bytes; {@code null} bytes are unclassifiable. */
+    /**
+     * Infers the role of one class from its bytes; {@code null} bytes are unclassifiable.
+     *
+     * @param classBytes the class's bytecode, or {@code null}
+     * @return the inference
+     */
     public static Inference infer(byte @Nullable [] classBytes) {
         if (null == classBytes) {
             return new Inference(TypeRole.UNCLASSIFIED, "class bytes unavailable", null);

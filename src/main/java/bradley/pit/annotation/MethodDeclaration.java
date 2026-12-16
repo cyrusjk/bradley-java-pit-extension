@@ -24,16 +24,31 @@ public final class MethodDeclaration {
         this.declarationLists = new LinkedHashMap<>();
     }
 
+    /**
+     * The method name.
+     *
+     * @return the method name
+     */
     public String getName() {
         return name;
     }
 
-    /** The method's JVM descriptor, e.g. {@code "()V"} or {@code "(I)V"}. */
+    /**
+     * The method's JVM descriptor, e.g. {@code "()V"} or {@code "(I)V"}.
+     *
+     * @return the JVM descriptor
+     */
     public String getDescriptor() {
         return descriptor;
     }
 
-    /** The typed declaration for {@code type}, or {@code null} when the method does not carry it. */
+    /**
+     * The typed declaration for {@code type}, or {@code null} when the method does not carry it.
+     *
+     * @param type the declaration type
+     * @param <D> the declaration type
+     * @return the declaration, or {@code null}
+     */
     @SuppressWarnings("unchecked")
     public <D> D declaration(Class<D> type) {
         Object single = declarations.get(type);
@@ -51,6 +66,10 @@ public final class MethodDeclaration {
      * Every declaration of {@code type} the method carries, in bytecode order — for a repeatable
      * annotation (contract P7.3). Returns the single declaration (if any) plus any list values, so
      * a non-repeatable annotation's method-level declaration is also visible through this seam.
+     *
+     * @param type the declaration type
+     * @param <D> the declaration type
+     * @return the declarations, empty when none
      */
     @SuppressWarnings("unchecked")
     public <D> List<D> declarations(Class<D> type) {

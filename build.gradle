@@ -109,6 +109,12 @@ tasks.withType(JavaCompile).configureEach {
 
 tasks.named('test') { useJUnitPlatform() }
 
+// The java-library plugin already provides the `javadoc` task; pin the source charset so the
+// Javadoc tool reads the UTF-8 sources the compiler reads (the build runs on non-UTF-8 hosts).
+tasks.named('javadoc') {
+    options.encoding = 'UTF-8'
+}
+
 // ---- static analysis ------------------------------------------------------
 
 pmd {

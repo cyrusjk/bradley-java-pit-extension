@@ -26,6 +26,13 @@ public final class ApplicabilityMatrix {
      * bean's field write is suppressed only when the field is not read directly (reflective access);
      * {@code generatingAnnotation} is the relocation target for a generated type whose role came
      * from an annotation, {@code null} when no annotation is identifiable.
+     *
+     * @param typeRole the mutated type's inferred role
+     * @param typeRoleReason why the role was inferred
+     * @param operatorRole the operator's matrix column
+     * @param stateRead whether the mutated state is read directly
+     * @param generatingAnnotation the generating annotation, or {@code null}
+     * @return the decision with its policy, reason and relocation target
      */
     public static AccessPathDecision decide(
             TypeRole typeRole,

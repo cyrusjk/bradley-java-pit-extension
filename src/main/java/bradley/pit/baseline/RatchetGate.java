@@ -19,6 +19,13 @@ public final class RatchetGate {
 
     private RatchetGate() {}
 
+    /**
+     * Checks the current results against the baseline for regressions.
+     *
+     * @param current the current run's results
+     * @param baseline the baseline snapshot
+     * @return the ratchet outcome with the regressed keys, sorted deterministically
+     */
     public static RatchetResult check(Map<MutantKey, MutantResult> current, Baseline baseline) {
         List<MutantKey> regressions = new ArrayList<>();
         for (Map.Entry<MutantKey, MutantResult> entry : baseline.getResults().entrySet()) {

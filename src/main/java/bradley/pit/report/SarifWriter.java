@@ -24,6 +24,14 @@ public final class SarifWriter {
 
     private SarifWriter() {}
 
+    /**
+     * Serializes the run's findings to a SARIF 2.1.0 document: one result per non-killed mutant
+     * carrying its stable partial fingerprints, status, remediation and access-path properties.
+     *
+     * @param findings the run's findings
+     * @param toolName the SARIF tool name to report
+     * @return the SARIF JSON document
+     */
     public static String write(List<MutationFinding> findings, String toolName) {
         Map<String, Integer> ruleIndex = new LinkedHashMap<>();
         List<MutationFinding> nonKilled = new ArrayList<>();

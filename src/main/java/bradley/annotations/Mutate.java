@@ -32,9 +32,15 @@ public @interface Mutate {
     /**
      * Operator ids (e.g. {@code MATH}, {@code bradley.SCREENING_ZERO}). Omitted or explicitly
      * empty = inert (the explicit empty form logs a warning).
+     *
+     * @return the operator ids to narrow or widen with
      */
     String[] operators() default {};
 
-    /** What {@code operators} does: narrow (default) or widen. */
+    /**
+     * What {@code operators} does: narrow (default) or widen.
+     *
+     * @return the scope applied to the listed operators
+     */
     MutateScope scope() default MutateScope.NARROW;
 }

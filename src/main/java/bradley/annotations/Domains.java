@@ -18,6 +18,10 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.CLASS)
 public @interface Domains {
 
-    /** The repeated {@link Domain} occurrences. */
+    /**
+     * The repeated {@link Domain} occurrences.
+     *
+     * @return the domain annotations on the element
+     */
     Domain[] value();
 }

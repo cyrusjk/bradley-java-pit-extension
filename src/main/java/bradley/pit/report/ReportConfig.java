@@ -122,7 +122,11 @@ public final class ReportConfig {
         this.explicit = Set.copyOf(explicit);
     }
 
-    /** The shipped defaults: every switch on, output under the run's reportDir, trace off. */
+    /**
+     * The shipped defaults: every switch on, output under the run's reportDir, trace off.
+     *
+     * @return the default configuration
+     */
     public static ReportConfig defaults() {
         return new ReportConfig(
                 true, true, true, true, null, true, null, false,
@@ -131,7 +135,13 @@ public final class ReportConfig {
                 Set.of());
     }
 
-    /** Parses and validates a TOML config file (contract P8.2). */
+    /**
+     * Parses and validates a TOML config file (contract P8.2).
+     *
+     * @param file the TOML file to read
+     * @return the parsed configuration
+     * @throws IllegalArgumentException when the file cannot be read or is malformed
+     */
     public static ReportConfig load(Path file) {
         try {
             ReportConfig config = parse(Files.readString(file, StandardCharsets.UTF_8));
@@ -143,7 +153,13 @@ public final class ReportConfig {
         }
     }
 
-    /** Parses and validates TOML config text; the file-loading entry point is {@link #load}. */
+    /**
+     * Parses and validates TOML config text; the file-loading entry point is {@link #load}.
+     *
+     * @param text the TOML document
+     * @return the parsed configuration
+     * @throws IllegalArgumentException when the document is malformed or names an unknown key
+     */
     public static ReportConfig parse(String text) {
         boolean totals = true;
         boolean survivable = true;
@@ -399,63 +415,119 @@ public final class ReportConfig {
         return new IllegalArgumentException(CONFIG_LINE + lineNo + ": " + message);
     }
 
+    /**
+     * The report totals section switch; default true.
+     *
+     * @return whether the totals section is rendered
+     */
     public boolean totals() {
         return totals;
     }
 
+    /**
+     * The survivable section switch; default true.
+     *
+     * @return whether the survivable section is rendered
+     */
     public boolean survivable() {
         return survivable;
     }
 
+    /**
+     * The P8.3 history-bars switch; default true.
+     *
+     * @return whether history bars are rendered
+     */
     public boolean historyBars() {
         return historyBars;
     }
 
+    /**
+     * The SARIF output switch; default true.
+     *
+     * @return whether SARIF is written
+     */
     public boolean sarif() {
         return sarif;
     }
 
-    /** The explain console-logging switch (contract P3.2); default true. */
+    /**
+     * The explain console-logging switch (contract P3.2); default true.
+     *
+     * @return whether the console policy block is enabled
+     */
     public boolean explainConsole() {
         return explainConsole;
     }
 
-    /** The configured trace file path (contract P3.2), or {@code null} when the key is absent. */
+    /**
+     * The configured trace file path (contract P3.2), or {@code null} when the key is absent.
+     *
+     * @return the trace path, or {@code null}
+     */
     public @Nullable Path explainPath() {
         return explainPath;
     }
 
-    /** The explain trace disable key (contract P3.2); default false. */
+    /**
+     * The explain trace disable key (contract P3.2); default false.
+     *
+     * @return whether trace writing is disabled
+     */
     public boolean explainDisabled() {
         return explainDisabled;
     }
 
-    /** The configured delta-log path (contract P3.3), or {@code null} when the key is absent. */
+    /**
+     * The configured delta-log path (contract P3.3), or {@code null} when the key is absent.
+     *
+     * @return the delta-log path, or {@code null}
+     */
     public @Nullable String historyPath() {
         return historyPath;
     }
 
-    /** The configured mutation-series path (contract P6.6), or {@code null} when absent. */
+    /**
+     * The configured mutation-series path (contract P6.6), or {@code null} when absent.
+     *
+     * @return the mutation-series path, or {@code null}
+     */
     public @Nullable String metricsPath() {
         return metricsPath;
     }
 
-    /** The configured mutation-series retention (contract P6.6), or {@code null} when absent. */
+    /**
+     * The configured mutation-series retention (contract P6.6), or {@code null} when absent.
+     *
+     * @return the retention policy, or {@code null}
+     */
     public @Nullable String metricsRetention() {
         return metricsRetention;
     }
 
-    /** The configured coverage-series path (contract P3.3), or {@code null} when absent. */
+    /**
+     * The configured coverage-series path (contract P3.3), or {@code null} when absent.
+     *
+     * @return the coverage-series path, or {@code null}
+     */
     public @Nullable String coveragePath() {
         return coveragePath;
     }
 
-    /** The configured coverage retention (contract P3.3), or {@code null} when absent. */
+    /**
+     * The configured coverage retention (contract P3.3), or {@code null} when absent.
+     *
+     * @return the retention policy, or {@code null}
+     */
     public @Nullable String coverageRetention() {
         return coverageRetention;
     }
 
-    /** The configured domain fail threshold (contract P3.3), or {@code null} when absent. */
+    /**
+     * The configured domain fail threshold (contract P3.3), or {@code null} when absent.
+     *
+     * @return the domain fail threshold, or {@code null}
+     */
     public @Nullable String domainFailThreshold() {
         return domainFailThreshold;
     }
@@ -464,6 +536,8 @@ public final class ReportConfig {
      * The configured exclusion globs (contract P3.5) — the raw comma-separated spec — or
      * {@code null} when the key is absent. The pattern grammar is enforced where the patterns are
      * consumed, as with the other spec-carrying keys.
+     *
+     * @return the raw exclusion glob spec, or {@code null}
      */
     public @Nullable String exclusionGlobs() {
         return exclusionGlobs;
@@ -473,32 +547,54 @@ public final class ReportConfig {
      * The configured Trends score target (contract R5) — the raw spec string — or {@code null}
      * when the key is absent. The number grammar is enforced where the target is consumed, as
      * with the other spec-carrying keys.
+     *
+     * @return the raw score target, or {@code null}
      */
     public @Nullable String scoreTarget() {
         return scoreTarget;
     }
 
-    /** The configured Trends coverage target (contract R5), or {@code null} when absent. */
+    /**
+     * The configured Trends coverage target (contract R5), or {@code null} when absent.
+     *
+     * @return the raw coverage target, or {@code null}
+     */
     public @Nullable String coverageTarget() {
         return coverageTarget;
     }
 
-    /** The configured HTML report file name (contract P8.5); default {@code bradley-report.html}. */
+    /**
+     * The configured HTML report file name (contract P8.5); default {@code bradley-report.html}.
+     *
+     * @return the report file name
+     */
     public String reportFile() {
         return reportFile;
     }
 
-    /** The configured baseline file name (contract P8.5); default {@code baseline.jsonl}. */
+    /**
+     * The configured baseline file name (contract P8.5); default {@code baseline.jsonl}.
+     *
+     * @return the baseline file name
+     */
     public String baselineFile() {
         return baselineFile;
     }
 
-    /** The configured findings file name (contract P8.5); default {@code findings.jsonl}. */
+    /**
+     * The configured findings file name (contract P8.5); default {@code findings.jsonl}.
+     *
+     * @return the findings file name
+     */
     public String findingsFile() {
         return findingsFile;
     }
 
-    /** The configured SARIF file name (contract P8.5); default {@code bradley.sarif}. */
+    /**
+     * The configured SARIF file name (contract P8.5); default {@code bradley.sarif}.
+     *
+     * @return the SARIF file name
+     */
     public String sarifFile() {
         return sarifFile;
     }
@@ -507,6 +603,9 @@ public final class ReportConfig {
      * Overlays {@code overrides} on this config (contract P8.5): every key the override names
      * explicitly wins, every other value stays this config's, and the explicit-key set is the
      * union of both files' keys.
+     *
+     * @param overrides the overlay config
+     * @return the merged config
      */
     public ReportConfig overlay(ReportConfig overrides) {
         Set<String> merged = new HashSet<>(explicit);
@@ -549,7 +648,11 @@ public final class ReportConfig {
                 merged);
     }
 
-    /** The keys a parsed file named explicitly; empty for the shipped defaults. */
+    /**
+     * The keys a parsed file named explicitly; empty for the shipped defaults.
+     *
+     * @return the explicitly named config keys
+     */
     public Set<String> explicitKeys() {
         return explicit;
     }
@@ -557,6 +660,9 @@ public final class ReportConfig {
     /**
      * The configured output directory when {@code report.output.path} is set, otherwise the run's
      * {@code reportDir} ({@code null} when neither is available).
+     *
+     * @param reportDir the run's report directory, or {@code null}
+     * @return the output directory, or {@code null}
      */
     public @Nullable Path outputDir(@Nullable String reportDir) {
         if (null != outputPath) {

@@ -125,7 +125,12 @@ public final class ReportWriter {
 
     private ReportWriter() {}
 
-    /** Renders the report document for the run's findings, without history bars (P8.1). */
+    /**
+     * Renders the report document for the run's findings, without history bars (P8.1).
+     *
+     * @param findings the run's findings
+     * @return the HTML report document
+     */
     public static String write(List<MutationFinding> findings) {
         return write(findings, null);
     }
@@ -133,6 +138,10 @@ public final class ReportWriter {
     /**
      * Renders the report document with the P8.3 survivable history bars: {@code historyPath} is the
      * delta log to read, or {@code null} when the run sets none — no bars either way.
+     *
+     * @param findings the run's findings
+     * @param historyPath the delta log path, or {@code null}
+     * @return the HTML report document
      */
     public static String write(List<MutationFinding> findings, @Nullable Path historyPath) {
         return write(findings, historyPath, ReportConfig.defaults());
@@ -141,6 +150,11 @@ public final class ReportWriter {
     /**
      * Renders the report document with the P8.2 config gates: a disabled section is absent from
      * the document, and {@code history_bars = false} suppresses the P8.3 bar cells.
+     *
+     * @param findings the run's findings
+     * @param historyPath the delta log path, or {@code null}
+     * @param config the parsed TOML configuration
+     * @return the HTML report document
      */
     public static String write(
             List<MutationFinding> findings, @Nullable Path historyPath, ReportConfig config) {
@@ -152,6 +166,13 @@ public final class ReportWriter {
      * the configured glob list (every pattern's match count is listed, zero included) and
      * {@code exclusions} the run's exclusion records. An empty pattern list renders no section —
      * absence is today's behaviour.
+     *
+     * @param findings the run's findings
+     * @param historyPath the delta log path, or {@code null}
+     * @param config the parsed TOML configuration
+     * @param exclusionPatterns the configured exclusion globs, in configured order
+     * @param exclusions the run's exclusion records
+     * @return the HTML report document
      */
     public static String write(
             List<MutationFinding> findings, @Nullable Path historyPath, ReportConfig config,
@@ -164,6 +185,14 @@ public final class ReportWriter {
      * per-class coverage, the per-class findings, the coverage series path and the current run's
      * delta. A null {@code tabs} renders the pre-R5 document — the tabs are the grown structure,
      * not a replacement for the sections around them.
+     *
+     * @param findings the run's findings
+     * @param historyPath the delta log path, or {@code null}
+     * @param config the parsed TOML configuration
+     * @param exclusionPatterns the configured exclusion globs, in configured order
+     * @param exclusions the run's exclusion records
+     * @param tabs the three-tab inputs, or {@code null}
+     * @return the HTML report document
      */
     public static String write(
             List<MutationFinding> findings, @Nullable Path historyPath, ReportConfig config,

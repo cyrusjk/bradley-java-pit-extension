@@ -27,6 +27,10 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.CLASS)
 public @interface Domain {
 
-    /** The capability name. An open string — Bradley does not enumerate domains. */
+    /**
+     * The capability name. An open string — Bradley does not enumerate domains.
+     *
+     * @return the capability label
+     */
     String value();
 }

@@ -14,15 +14,31 @@ public final class Remediation {
     private final String action;
     private final String reason;
 
+    /**
+     * Composes a remediation from its reviewer action and the reason that selected it.
+     *
+     * @param action the reviewer action
+     * @param reason why that action was selected
+     */
     public Remediation(String action, String reason) {
         this.action = action;
         this.reason = reason;
     }
 
+    /**
+     * The reviewer action (e.g. {@code write a test}).
+     *
+     * @return the reviewer action
+     */
     public String getAction() {
         return action;
     }
 
+    /**
+     * Why that action was selected (the taxonomy class or the defaulted status).
+     *
+     * @return the reason
+     */
     public String getReason() {
         return reason;
     }

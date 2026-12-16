@@ -32,34 +32,72 @@ public final class ExclusionRecord {
         this.status = Objects.requireNonNull(status, "status");
     }
 
+    /**
+     * Creates the excluded-mutant record.
+     *
+     * @param pattern the matching glob pattern
+     * @param className the mutant's class name
+     * @param methodName the mutant's method name
+     * @param operatorId the mutant's operator id
+     * @param status the result status the mutant carried
+     * @return the record
+     */
     public static ExclusionRecord of(
             String pattern, String className, String methodName, String operatorId,
             MutantStatus status) {
         return new ExclusionRecord(pattern, className, methodName, operatorId, status);
     }
 
-    /** The glob pattern that matched — the recorded reason. */
+    /**
+     * The glob pattern that matched — the recorded reason.
+     *
+     * @return the pattern
+     */
     public String getPattern() {
         return pattern;
     }
 
+    /**
+     * The excluded mutant's class name.
+     *
+     * @return the class name
+     */
     public String getClassName() {
         return className;
     }
 
+    /**
+     * The excluded mutant's method name.
+     *
+     * @return the method name
+     */
     public String getMethodName() {
         return methodName;
     }
 
+    /**
+     * The excluded mutant's operator id.
+     *
+     * @return the operator id
+     */
     public String getOperatorId() {
         return operatorId;
     }
 
+    /**
+     * The result status the excluded mutant carried.
+     *
+     * @return the status
+     */
     public MutantStatus getStatus() {
         return status;
     }
 
-    /** The class-qualified method address — the report's and the trace's rendering of the target. */
+    /**
+     * The class-qualified method address — the report's and the trace's rendering of the target.
+     *
+     * @return {@code className#methodName}
+     */
     public String getAddress() {
         return className + "#" + methodName;
     }

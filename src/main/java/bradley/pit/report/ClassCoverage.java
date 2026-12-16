@@ -36,6 +36,15 @@ public final class ClassCoverage {
         this.coveredLines = Set.copyOf(coveredLines);
     }
 
+    /**
+     * A class's coverage value object.
+     *
+     * @param className the fully-qualified class name
+     * @param sourceLines the class's source lines, or {@code null} when unavailable
+     * @param codeLines the code line numbers
+     * @param coveredLines the covered line numbers
+     * @return the coverage record
+     */
     public static ClassCoverage of(
             String className, @Nullable List<String> sourceLines,
             Collection<Integer> codeLines, Collection<Integer> coveredLines) {
@@ -43,35 +52,67 @@ public final class ClassCoverage {
                 List.copyOf(new TreeSet<>(codeLines)), new TreeSet<>(coveredLines));
     }
 
+    /**
+     * The fully-qualified class name.
+     *
+     * @return the fully-qualified class name
+     */
     public String getClassName() {
         return className;
     }
 
-    /** The class's simple name — the tree labels classes by it, packages by the dotted prefix. */
+    /**
+     * The class's simple name — the tree labels classes by it, packages by the dotted prefix.
+     *
+     * @return the simple class name
+     */
     public String getSimpleName() {
         int dot = className.lastIndexOf('.');
         return dot < 0 ? className : className.substring(dot + 1);
     }
 
-    /** The dotted package prefix, or the empty string for a default-package class. */
+    /**
+     * The dotted package prefix, or the empty string for a default-package class.
+     *
+     * @return the package prefix
+     */
     public String getPackageName() {
         int dot = className.lastIndexOf('.');
         return dot < 0 ? "" : className.substring(0, dot);
     }
 
+    /**
+     * The class's source lines, or {@code null} when the source locator could not find them.
+     *
+     * @return the source lines, or {@code null}
+     */
     public @Nullable List<String> getSourceLines() {
         return sourceLines;
     }
 
+    /**
+     * The class's code line numbers, ascending.
+     *
+     * @return the code line numbers
+     */
     public List<Integer> getCodeLines() {
         return codeLines;
     }
 
+    /**
+     * The covered line numbers.
+     *
+     * @return the covered line numbers
+     */
     public Set<Integer> getCoveredLines() {
         return coveredLines;
     }
 
-    /** The covered code-line count — covered lines that are code lines, never a phantom. */
+    /**
+     * The covered code-line count — covered lines that are code lines, never a phantom.
+     *
+     * @return the covered code-line count
+     */
     public int getCoveredCount() {
         int covered = 0;
         for (Integer line : codeLines) {
@@ -82,6 +123,11 @@ public final class ClassCoverage {
         return covered;
     }
 
+    /**
+     * The total code-line count.
+     *
+     * @return the total code-line count
+     */
     public int getCodeCount() {
         return codeLines.size();
     }

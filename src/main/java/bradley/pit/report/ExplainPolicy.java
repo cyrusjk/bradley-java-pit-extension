@@ -56,6 +56,13 @@ public final class ExplainPolicy {
      * Resolves the explain switches and the policy rules: a feature parameter wins over a config
      * key, a config key over the shipped default. An invalid parameter value fails loudly,
      * naming the parameter.
+     *
+     * @param consoleParam the {@code explainConsole} feature parameter, or {@code null}
+     * @param pathParam the {@code explainPath} feature parameter, or {@code null}
+     * @param disabledParam the {@code explainDisabled} feature parameter, or {@code null}
+     * @param config the parsed TOML configuration
+     * @param reportDir the run's report directory, or {@code null}
+     * @return the effective explain policy with origins
      */
     public static ExplainPolicy resolve(
             @Nullable String consoleParam, @Nullable String pathParam,
@@ -120,27 +127,47 @@ public final class ExplainPolicy {
         return new ExplainPolicy(console, path, disabled, rules);
     }
 
-    /** Whether the console carries the policy block (on by default). */
+    /**
+     * Whether the console carries the policy block (on by default).
+     *
+     * @return whether the console block is enabled
+     */
     public boolean consoleLogging() {
         return consoleLogging;
     }
 
-    /** The resolved trace file path, or {@code null} when no path is configured. */
+    /**
+     * The resolved trace file path, or {@code null} when no path is configured.
+     *
+     * @return the trace path, or {@code null}
+     */
     public @Nullable Path tracePath() {
         return tracePath;
     }
 
-    /** Whether the disable key resolved true. */
+    /**
+     * Whether the disable key resolved true.
+     *
+     * @return whether trace writing is disabled
+     */
     public boolean traceDisabled() {
         return traceDisabled;
     }
 
-    /** Whether the trace file will be written: a path is set and the disable key did not win. */
+    /**
+     * Whether the trace file will be written: a path is set and the disable key did not win.
+     *
+     * @return whether a trace file is written
+     */
     public boolean writesTrace() {
         return null != tracePath && !traceDisabled;
     }
 
-    /** The console block: the effective policy with origins, and where the trace went. */
+    /**
+     * The console block: the effective policy with origins, and where the trace went.
+     *
+     * @return the console output text
+     */
     public String console() {
         StringBuilder sb = new StringBuilder();
         sb.append("bradley explain — effective policy\n")
@@ -167,6 +194,10 @@ public final class ExplainPolicy {
      * test (from {@code results}, {@code null} when none), the R2 remediation ({@code action} and
      * {@code reason} over the full finding set) and the rules that decided its handling, each
      * with its origin.
+     *
+     * @param findings the run's findings
+     * @param results the run's raw results, keyed by mutant key
+     * @return the JSON-lines trace document
      */
     public String trace(List<MutationFinding> findings, Map<MutantKey, MutantResult> results) {
         return trace(findings, results, List.of(), DEFAULT_ORIGIN, "");
@@ -178,6 +209,13 @@ public final class ExplainPolicy {
      * origin of the pattern list — {@code parameter excludeGlobs} or {@code config
      * exclusions.globs}. An empty exclusion list adds nothing: the document is byte-identical to
      * the two-argument form.
+     *
+     * @param findings the run's findings
+     * @param results the run's raw results, keyed by mutant key
+     * @param exclusions the excluded mutants, in discovery order
+     * @param exclusionOriginKind where the pattern list came from ({@code parameter}/{@code config})
+     * @param exclusionOriginName the parameter or config key name
+     * @return the JSON-lines trace document
      */
     public String trace(
             List<MutationFinding> findings, Map<MutantKey, MutantResult> results,

@@ -13,6 +13,8 @@ package bradley.annotations;
  * </ul>
  */
 public enum MutateScope {
+    /** Only the listed operators apply (the default). */
     NARROW,
+    /** The listed operators are added to the run's configured operator set. */
     WIDEN
 }

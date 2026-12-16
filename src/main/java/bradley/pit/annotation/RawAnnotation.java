@@ -21,17 +21,33 @@ public final class RawAnnotation {
         this.members = members;
     }
 
-    /** Whether the member was written at all (an omitted member never fires ASM's visit). */
+    /**
+     * Whether the member was written at all (an omitted member never fires ASM's visit).
+     *
+     * @param name the member name
+     * @return whether the member was present
+     */
     public boolean has(String name) {
         return members.containsKey(name);
     }
 
-    /** A scalar or enum member's value (an enum as its constant name), or {@code null} when absent. */
+    /**
+     * A scalar or enum member's value (an enum as its constant name), or {@code null} when absent.
+     *
+     * @param name the member name
+     * @return the string value, or {@code null}
+     */
     public String string(String name) {
         return (String) members.get(name);
     }
 
-    /** An array member's values, or {@code null} when the member was omitted (present-empty is an empty array). */
+    /**
+     * An array member's values, or {@code null} when the member was omitted (present-empty is an
+     * empty array).
+     *
+     * @param name the member name
+     * @return the array values, or {@code null}
+     */
     public String[] strings(String name) {
         return (String[]) members.get(name);
     }

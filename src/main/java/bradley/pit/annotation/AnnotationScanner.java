@@ -33,11 +33,22 @@ public final class AnnotationScanner {
         }
     }
 
+    /**
+     * Builds a scanner over the given readers.
+     *
+     * @param readers the readers whose annotations the scan collects
+     * @return the scanner
+     */
     public static AnnotationScanner of(AnnotationReader<?>... readers) {
         return new AnnotationScanner(List.of(readers));
     }
 
-    /** Scans one class's declaration annotations; {@code null} bytes yield an empty scan. */
+    /**
+     * Scans one class's declaration annotations; {@code null} bytes yield an empty scan.
+     *
+     * @param classBytes the class's bytecode, or {@code null}
+     * @return the scanned declarations
+     */
     public ScannedClass scan(byte[] classBytes) {
         ScannedClass scanned = new ScannedClass();
         if (null == classBytes) {

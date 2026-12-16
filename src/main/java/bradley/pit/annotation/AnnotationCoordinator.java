@@ -23,6 +23,12 @@ public final class AnnotationCoordinator {
     private final Function<String, byte[]> classBytes;
     private final Map<String, ScannedClass> scanCache = new ConcurrentHashMap<>();
 
+    /**
+     * Composes the handlers over one shared scanner.
+     *
+     * @param handlers the annotation handlers to dispatch to
+     * @param classBytes supplies a test class's bytes by name, or {@code null} when absent
+     */
     public AnnotationCoordinator(
             List<TestAnnotationHandler<?>> handlers, Function<String, byte[]> classBytes) {
         this.handlers = List.copyOf(handlers);
@@ -35,12 +41,22 @@ public final class AnnotationCoordinator {
         this.scanner = AnnotationScanner.of(readers.toArray(new AnnotationReader<?>[0]));
     }
 
-    /** A coordinator with no handlers: every result resolves to the defaults (no effects). */
+    /**
+     * A coordinator with no handlers: every result resolves to the defaults (no effects).
+     *
+     * @return an empty coordinator
+     */
     public static AnnotationCoordinator empty() {
         return new AnnotationCoordinator(List.of(), className -> null);
     }
 
-    /** Resolves the owning tests' declarations for one mutant result and dispatches every handler. */
+    /**
+     * Resolves the owning tests' declarations for one mutant result and dispatches every handler.
+     *
+     * @param owningTests the owning test identifiers
+     * @param operator the mutant's operator id
+     * @return the combined disposition
+     */
     public Disposition resolve(List<String> owningTests, String operator) {
         Disposition disposition = new Disposition();
         for (TestAnnotationHandler<?> handler : handlers) {

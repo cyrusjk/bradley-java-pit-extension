@@ -22,9 +22,13 @@ import org.jspecify.annotations.Nullable;
  */
 public enum Taxonomy {
 
+    /** A surviving mutant with no equivalent-by-construction or reflective explanation. */
     SURVIVED("write a test"),
+    /** Reflectively accessed or generated state; not assertable in a unit test. */
     UNFALSIFIABLE("none — not assertable in a unit test"),
+    /** Equivalent by construction: its delta duplicates another finding's in the same method. */
     INEFFECTIVE("none, or mark equivalent"),
+    /** Nothing reads the mutated state. */
     DEAD("delete the code");
 
     private final String reviewerAction;
@@ -33,7 +37,11 @@ public enum Taxonomy {
         this.reviewerAction = reviewerAction;
     }
 
-    /** The reviewer's action for the classification (DESIGN.md §5 table). */
+    /**
+     * The reviewer's action for the classification (DESIGN.md §5 table).
+     *
+     * @return the reviewer action
+     */
     public String reviewerAction() {
         return reviewerAction;
     }
@@ -44,6 +52,10 @@ public enum Taxonomy {
      * UNFALSIFIABLE when the matrix suppressed or relocated the mutant (reflective or
      * generated access), DEAD when a field-write mutant on a mutating policy has a state no
      * analysed class reads, and SURVIVED — a test gap — for the rest.
+     *
+     * @param finding the finding to classify
+     * @param duplicateDeltaSignatures keys from {@link #duplicateDeltaSignatures}
+     * @return the classification, or {@code null} for a non-survivor
      */
     public static @Nullable Taxonomy classify(
             MutationFinding finding, Set<String> duplicateDeltaSignatures) {
@@ -70,6 +82,10 @@ public enum Taxonomy {
      * The reviewer action for a finding (contract R2): the §5 action of its taxonomy
      * classification, or — for a finding the taxonomy does not classify (a non-survivor or an
      * absent classification) — the safe SURVIVED action with a reason naming its status.
+     *
+     * @param finding the finding to advise on
+     * @param duplicateDeltaSignatures keys from {@link #duplicateDeltaSignatures}
+     * @return the action and the reason that selected it
      */
     public static Remediation remediation(
             MutationFinding finding, Set<String> duplicateDeltaSignatures) {
@@ -86,6 +102,9 @@ public enum Taxonomy {
      * The signature keys carried by more than one finding: a key is the method content hash and
      * the delta signature — two mutants in the same method with the same delta are equivalent by
      * construction (C5 delta equality).
+     *
+     * @param findings the run's findings
+     * @return the duplicated signature keys
      */
     public static Set<String> duplicateDeltaSignatures(Collection<MutationFinding> findings) {
         Set<String> seen = new HashSet<>();
