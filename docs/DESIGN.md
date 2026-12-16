@@ -325,6 +325,11 @@ Cost is dominated by JVM start and framework initialisation per test, not by tes
   appear. Highest maintenance risk on the list; C7+C8 deliver most of the per-PR speedup for
   far less.
 
+**SPI note (verified 2026-12-16, PIT 1.30.2 / 1.29.10).** PIT's `TestPrioritiser` assigns tests to
+a mutant once, before any mutant executes, and receives no results (`docs/decisions.md`
+2026-12-16). Killing-test memoisation is therefore not reachable from a plugin; only static or
+prior-run ordering is. A learned per-kill order needs an upstream hook, or the accelerated runner.
+
 ### C10 — Declarative surfaces — REJECTED (2026-12-05)
 
 Dropped as a mutation-operator family: annotation mutants are observable only when a test exercises
