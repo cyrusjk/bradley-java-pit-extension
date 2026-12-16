@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Acceptance tests for the P6.5 {@code verifyRate} feature-parameter parsing in
- * {@link ReuseHistoryFactory}, derived from {@code docs/contracts/P6.5.md}. Each test names the
+ * {@link ReuseHistoryFactory}, derived from {@code docs/history/contracts/P6.5.md}. Each test names the
  * contract clause it encodes — {@code P6.5 failure behaviour} — in its {@code spec:} line.
  */
 class ReuseHistoryFactoryTest {

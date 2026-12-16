@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Acceptance tests for the P6.2 classpath index, derived from {@code docs/contracts/P6.2.md} and the
+ * Acceptance tests for the P6.2 classpath index, derived from {@code docs/history/contracts/P6.2.md} and the
  * public API only. Each test names the contract row it encodes — {@code P6.2#O<n>} or
  * {@code P6.2#I<n>} — in its {@code spec:} line.
  */

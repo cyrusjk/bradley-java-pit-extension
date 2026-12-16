@@ -60,8 +60,8 @@ Every work item is executed by [`docs/PIPELINE.md`](docs/PIPELINE.md). In short:
 1. **Classify the item** — FULL (externally observable behaviour, contract required), INLINE
    (internal mechanism, single agent + review), MECHANICAL (fixture/script), or SPIKE (an answer,
    not code). The default is INLINE; promotion to FULL must be argued.
-2. **Write the contract** `docs/contracts/<ID>.md` from
-   [`docs/contracts/TEMPLATE.md`](docs/contracts/TEMPLATE.md): Specification, Surface (compiling
+2. **Write the contract** `docs/history/contracts/<ID>.md` from
+   [`docs/history/contracts/TEMPLATE.md`](docs/history/contracts/TEMPLATE.md): Specification, Surface (compiling
    skeleton + `javap`), Invariants, Obligations table, Failure behaviour, Non-goals, Acceptance.
    The contract states *what must be true*, never how, and names no implementation nouns.
 3. **Approval** is batched per phase by the maintainer at the phase checkpoint (S2).
@@ -71,7 +71,7 @@ Every work item is executed by [`docs/PIPELINE.md`](docs/PIPELINE.md). In short:
    must break each new test) and `check_mutation.sh` (each new test kills at least one mutant of
    PIT's own operators) are the backstops against vacuous tests.
 6. **Review** (S7): self-review in a fresh session plus an adversarial pass that is asked to
-   break the change, not approve it. Findings go in `docs/reviews/<ID>.md`.
+   break the change, not approve it. Findings go in `docs/history/reviews/<ID>.md`.
 7. **Record** (S8): evidence block — the proving command and its real output, what was not
    verified, the doc delta, and the blast radius.
 

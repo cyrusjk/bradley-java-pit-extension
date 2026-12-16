@@ -14,7 +14,7 @@ import bradley.pit.frame.VarargMutatorBase;
  * Appends a copy of the last element of an inline trailing array literal at a call site — the
  * bytecode shape of a varargs call {@code f(a, b)} becomes {@code f(a, b, b)} (the last value
  * re-evaluated). The array length is incremented and a copy of the last element's store block is
- * appended. Contract: {@code docs/contracts/P2.9.md}.
+ * appended. Contract: {@code docs/history/contracts/P2.9.md}.
  */
 public final class AddLastVarargMutator implements MethodMutatorFactory {
 

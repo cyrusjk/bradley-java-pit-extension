@@ -24,7 +24,7 @@ import org.pitest.reloc.asm.Opcodes;
 
 /**
  * Blind acceptance tests for the {@link StakeResolver} surface (contract P7.1). Each test encodes
- * one obligation or invariant row from {@code docs/contracts/P7.1.md}; the methods under test are
+ * one obligation or invariant row from {@code docs/history/contracts/P7.1.md}; the methods under test are
  * currently throwing skeletons, so the whole class is expected to be red until S5 lands.
  */
 class StakeResolverTest {

@@ -29,7 +29,7 @@ import org.pitest.mutationtest.engine.gregor.MutationEngineConfiguration;
 
 /**
  * Blind acceptance tests for {@code bradley.FIELD_WRITES_STRICT}, derived from
- * {@code docs/contracts/P2.11.md} only. The strict form deletes the instructions that produced the
+ * {@code docs/history/contracts/P2.11.md} only. The strict form deletes the instructions that produced the
  * value, so a side-effecting value expression does not run, and refuses (rather than guesses) when the
  * value expression spans a jump target.
  */

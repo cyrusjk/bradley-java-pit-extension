@@ -339,7 +339,7 @@ unfiltered base, as §4 already records.
    no dedicated exit code (PIT has none — the exception surfaces non-zero through the existing
    path; JUnit's ConsoleLauncher is binary 0/1); no BuildMessage complement (PIT's verify channel
    is advisory only — it never fails the run). `@Survivable` warns on an explicit-empty array
-   exactly as `@Stake` does (warn only — obligation O8). Contract: `docs/contracts/P7.2.md`.
+   exactly as `@Stake` does (warn only — obligation O8). Contract: `docs/history/contracts/P7.2.md`.
 
 *Parked:* `@Forget`/`@Remember` (reuse override), `@MustKill` — see
 `parking-lot.md`.

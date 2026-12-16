@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Acceptance tests for the P6.6 metrics-event value object, derived from
- * {@code docs/contracts/P6.6.md}.
+ * {@code docs/history/contracts/P6.6.md}.
  */
 class MetricsEventTest {
 

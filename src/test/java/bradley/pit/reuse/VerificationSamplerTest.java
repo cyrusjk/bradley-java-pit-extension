@@ -12,7 +12,7 @@ import bradley.pit.identity.MutantKey;
 import org.junit.jupiter.api.Test;
 
 /**
- * Acceptance tests for the P6.5 verification sampler, derived from {@code docs/contracts/P6.5.md}.
+ * Acceptance tests for the P6.5 verification sampler, derived from {@code docs/history/contracts/P6.5.md}.
  * Each test names the contract row it encodes — {@code P6.5#O<n>} — in its {@code spec:} line.
  */
 class VerificationSamplerTest {

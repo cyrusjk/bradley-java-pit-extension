@@ -237,7 +237,7 @@ provable: the tests exist and fail before the implementation exists.
 | Builds each brief by copying the spec section and the `javap` output verbatim | Paraphrases the implementation into a brief |
 | Runs the gate and reports raw output | Retries a failed gate with a friendlier brief — that is oracle-fitting with extra steps |
 | Escalates an ambiguous failure to the spec, or to the human | Edits the spec to make a test pass; spec changes are human/gate events |
-| Archives each brief under `docs/briefs/<phase>-<item>.md` | Holds design rationale that exists only in its context — it is lost at session end |
+| Archives each brief under `docs/history/briefs/<phase>-<item>.md` | Holds design rationale that exists only in its context — it is lost at session end |
 
 **Briefs are committed.** The barrier is a claim of independence, so it has to be auditable: the
 archived brief plus the diff show exactly what the test author was allowed to know.
@@ -412,7 +412,7 @@ duplicate `aload` instructions, `Optional<Stream>` receivers, `try/finally`, `tr
 `synchronized`, loops, switches, ternaries and lambdas with captures. Every invariant held — no
 valid-but-wrong mutant, no false refusal, correct line/ordinal positions, and a clean refusal
 (named, reason "jump target") where the argument spans a jump. Findings recorded as
-`docs/contracts/P1.5.md`-adjacent evidence in the review transcript; no contract changes were forced.
+`docs/history/contracts/P1.5.md`-adjacent evidence in the review transcript; no contract changes were forced.
 
 **Why this phase is the real risk:** it is the first place where wrong code compiles, produces no
 mutants, and reports success.
@@ -701,7 +701,7 @@ are deliberately allowed to run long because they are cheap to extend and expens
 - One checklist per phase, in the tracker of choice, mirrored from §5.
 - `DESIGN.md` is updated at every gate, not continuously — a design doc that changes daily is a
   diary.
-- A single `docs/decisions.md` holds one-paragraph records for decisions that were not obvious,
+- A single `docs/history/decisions.md` holds one-paragraph records for decisions that were not obvious,
   appended at the moment of the decision, with the alternative that lost. No ADR ceremony beyond
   that.
 - Anything learned about PIT's behaviour belongs in the skill's reference, not in prose buried in a

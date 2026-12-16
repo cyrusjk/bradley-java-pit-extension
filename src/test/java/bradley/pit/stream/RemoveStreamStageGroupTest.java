@@ -19,7 +19,7 @@ class RemoveStreamStageGroupTest {
 
     @Test
     void aliasSelectsTheSwapFormsOnly() {
-        // spec: docs/contracts/P2.1.md, Surface — the alias is the default removal; the _STRICT forms
+        // spec: docs/history/contracts/P2.1.md, Surface — the alias is the default removal; the _STRICT forms
         // delete the argument expression too (a different semantic), so they are opt-in, not alias members.
         final List<MethodMutatorFactory> all = List.of(
                 new RemoveStreamFilterMutator(), new StrictRemoveStreamFilterMutator(),

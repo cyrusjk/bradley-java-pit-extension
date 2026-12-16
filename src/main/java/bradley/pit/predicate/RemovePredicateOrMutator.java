@@ -13,7 +13,7 @@ import bradley.pit.frame.RemoveCallBase;
 
 /**
  * {@code Predicate.or(x)}: the {@code or} clause is removed — the receiver becomes the result and
- * the argument's value is discarded. Contract: {@code docs/contracts/P2.8.md}.
+ * the argument's value is discarded. Contract: {@code docs/history/contracts/P2.8.md}.
  */
 public final class RemovePredicateOrMutator implements MethodMutatorFactory {
 

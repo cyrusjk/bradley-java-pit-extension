@@ -14,7 +14,7 @@ import org.pitest.reloc.asm.Opcodes;
 
 /**
  * {@code Predicate.and(x)} rewritten to {@code Predicate.or(x)}: the receiver and argument are
- * unchanged, only the method name differs. Contract: {@code docs/contracts/P2.8.md}.
+ * unchanged, only the method name differs. Contract: {@code docs/history/contracts/P2.8.md}.
  */
 public final class SwapPredicateAndMutator implements MethodMutatorFactory {
 

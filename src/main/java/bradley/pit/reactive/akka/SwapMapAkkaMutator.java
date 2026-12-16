@@ -20,7 +20,7 @@ import bradley.pit.frame.AbstractFrameMutator;
 
 /**
  * Swaps {@code flatMapConcat(Function)} ⇄ {@code flatMapMerge(int, Function)} on Akka Streams
- * {@code Source}/{@code Flow} — an arity-changing swap. See {@code docs/contracts/P2.12.md}.
+ * {@code Source}/{@code Flow} — an arity-changing swap. See {@code docs/history/contracts/P2.12.md}.
  */
 public final class SwapMapAkkaMutator implements MethodMutatorFactory {
 

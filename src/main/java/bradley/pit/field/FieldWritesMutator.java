@@ -12,7 +12,7 @@ import org.pitest.reloc.asm.MethodVisitor;
 
 /**
  * Removes a write to a non-static field (the {@code PUTFIELD} instruction), leaving the field at its
- * prior value; the value and target expressions are still evaluated. See {@code docs/contracts/P2.11.md}.
+ * prior value; the value and target expressions are still evaluated. See {@code docs/history/contracts/P2.11.md}.
  */
 public final class FieldWritesMutator implements MethodMutatorFactory {
 

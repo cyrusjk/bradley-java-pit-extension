@@ -185,7 +185,7 @@ tasks.register('assertNoUnrelocatedAsm') {
 tasks.register('checkContracts', Exec) {
     group = 'verification'
     description = 'Contract files are structurally valid: sections, five columns, unique ids, tagged traps.'
-    def contracts = fileTree('docs/contracts') { include '*.md' }
+    def contracts = fileTree('docs/history/contracts') { include '*.md' }
     inputs.files(contracts).withPropertyName('contracts')
     inputs.file('scripts/check_contract.py').withPropertyName('checker')
     outputs.upToDateWhen { false }
@@ -278,7 +278,7 @@ tasks.register('checkSpec', Exec) {
     group = 'verification'
     description = 'Every @Test names a spec, and every NS#ID reference resolves to a contract row.'
     inputs.file('scripts/check_spec.py')
-    inputs.files(fileTree('docs/contracts') { include '*.md' })
+    inputs.files(fileTree('docs/history/contracts') { include '*.md' })
     inputs.files(fileTree('src/test') { include '**/*.java' })
     outputs.upToDateWhen { false }
     commandLine(['python3', 'scripts/check_spec.py'])
@@ -289,7 +289,7 @@ tasks.register('traceMatrix', Exec) {
     group = 'verification'
     inputs.file('scripts/check_spec.py')
     inputs.files(fileTree('src/test') { include '**/*.java' })
-    inputs.files(fileTree('docs/contracts') { include '*.md' })
+    inputs.files(fileTree('docs/history/contracts') { include '*.md' })
     def matrix = layout.buildDirectory.file('reports/trace-matrix.md')
     outputs.file(matrix)
     commandLine(['python3', 'scripts/check_spec.py', '--matrix', '--output', matrix.get().asFile.absolutePath])

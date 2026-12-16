@@ -76,7 +76,7 @@ C-11–C-13 carry the D4J, G4 viability and equivalent-mutant numbers.
 
 `CONTRIBUTING.md` covers: JDK setup (Gradle JVM 17+/25, Java 11 toolchain leg), the build/test
 commands and compat-matrix flags, the gate table and the rules about not weakening or regenerating
-baselines, the contract process (FULL/INLINE/MECHANICAL/SPIKE, `docs/contracts/TEMPLATE.md`,
+baselines, the contract process (FULL/INLINE/MECHANICAL/SPIKE, `docs/history/contracts/TEMPLATE.md`,
 S0–S8, approval at phase checkpoints, linking `docs/PIPELINE.md`), the structural constraints
 (no PIT types outside `bradley.pit.*`, no unrelocated ASM, forbidden APIs), derived docs, the
 commit style (`type(scope): summary` from the existing history), and licence/SPDX/NOTICE duties.
@@ -131,7 +131,7 @@ descriptors as JVM types so enum-switch methods no longer pick up the random unr
 dependency nonce. Three consecutive identical runs produced the same keys/statuses and gate
 verdict, re-confirmed by key/status-identical runs after the C5 lambda amendments; the committed
 `docs/dogfood-baseline.jsonl` on `670a8cd` has **2,127 rows — 2,050 KILLED (96.4%), 33 SURVIVED,
-41 NO_COVERAGE, 3 TIMED_OUT** and the gate passes on current `main`. See `docs/dogfood-backlog.md`
+41 NO_COVERAGE, 3 TIMED_OUT** and the gate passes on current `main`. See `docs/history/dogfood-backlog.md`
 for the triage.
 
 **Not verified:** the workflow has not run on GitHub-hosted runners (no remote yet); the

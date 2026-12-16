@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Unit acceptance tests for the glob-exclusion matcher (contract P3.5), derived from
- * {@code docs/contracts/P3.5.md}. The vocabulary is PIT's own {@code Glob}: full-string matching,
+ * {@code docs/history/contracts/P3.5.md}. The vocabulary is PIT's own {@code Glob}: full-string matching,
  * {@code *} any characters, {@code ?} one character, {@code **.} zero or more packages, a leading
  * {@code ~} a raw regex — verified against the PIT 1.30.2 source, no second dialect.
  */

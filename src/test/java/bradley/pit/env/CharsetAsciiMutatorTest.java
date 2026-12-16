@@ -32,7 +32,7 @@ import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
 import org.pitest.mutationtest.engine.gregor.MutationEngineConfiguration;
 
 /**
- * Blind acceptance tests for {@code CHARSET_ASCII}, derived from {@code docs/contracts/P2.5.md} only.
+ * Blind acceptance tests for {@code CHARSET_ASCII}, derived from {@code docs/history/contracts/P2.5.md} only.
  */
 class CharsetAsciiMutatorTest {
 

@@ -21,7 +21,7 @@ import org.pitest.reloc.asm.Opcodes;
  * descriptor alone (pop its arguments, push the boundary value), so there is no operand-stack
  * simulation and no buffering.
  *
- * <p>Contract: {@code docs/contracts/P2.5.md}.
+ * <p>Contract: {@code docs/history/contracts/P2.5.md}.
  */
 abstract class EnvironmentMutatorFactory implements MethodMutatorFactory {
 

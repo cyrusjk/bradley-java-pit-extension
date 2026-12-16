@@ -45,7 +45,7 @@ phase-7 entry committed (`a8c3658`).
 **Broken / not done**
 
 - The 36 remaining non-KILLED mutants (29 SURVIVED, 4 NO_COVERAGE, 3 TIMED_OUT) are in
-  `docs/dogfood-backlog.md`. They fall in three buckets: provably equivalent or internal-state
+  `docs/history/dogfood-backlog.md`. They fall in three buckets: provably equivalent or internal-state
   mutants; and the Json parser's hang-on-no-advance paths, where the correct kill is a
   timeout-oracle test (run the parse in a thread, join with a timeout) rather than a value
   assertion — a different testing pattern, not attempted.
@@ -53,11 +53,11 @@ phase-7 entry committed (`a8c3658`).
 
 ## What's next (pick up here)
 
-1. **P8.3 history bars** — S2 on `docs/contracts/P8.3.md`, blind tests, implementation (read the
+1. **P8.3 history bars** — S2 on `docs/history/contracts/P8.3.md`, blind tests, implementation (read the
    delta log at `historyPath` in `runEnd`), extend `checkReport` with a two-run fixture.
 2. **P8.2 config surface** for the report's switches.
 3. Optional: timeout-oracle tests for the 3 TIMED_OUT Json mutants, and a second pass on the
-   29 SURVIVED in `docs/dogfood-backlog.md` if the user wants the last points.
+   29 SURVIVED in `docs/history/dogfood-backlog.md` if the user wants the last points.
 
 ## Commands you'll need
 

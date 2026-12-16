@@ -41,7 +41,7 @@ import org.pitest.reloc.asm.Opcodes;
 
 /**
  * Blind acceptance tests for the P5.5 run-result-collector contract, derived from
- * {@code docs/contracts/P5.5.md} and the S1 skeleton's public types only. The skeleton
+ * {@code docs/history/contracts/P5.5.md} and the S1 skeleton's public types only. The skeleton
  * ({@link ResultCollector}) throws, so every test is red until S5 lands it. Each test names the
  * contract row it encodes — {@code P5.5#O<n>} or {@code P5.5#I<n>} — in its {@code spec:} line.
  */

@@ -17,7 +17,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * Blind acceptance tests for {@link RatchetGate}, derived from {@code docs/contracts/P5.3.md} and
+ * Blind acceptance tests for {@link RatchetGate}, derived from {@code docs/history/contracts/P5.3.md} and
  * the S1 skeleton's public types only. The skeleton's {@code check()} throws
  * {@link UnsupportedOperationException}, so every test here is red until S5 implements it. Each
  * test names the contract row it encodes — {@code P5.3#O<n>} or {@code P5.3#I<n>} — in its

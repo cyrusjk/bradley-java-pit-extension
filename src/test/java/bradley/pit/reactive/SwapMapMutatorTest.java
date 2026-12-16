@@ -35,7 +35,7 @@ import org.pitest.reloc.asm.Opcodes;
 import reactor.core.publisher.Flux;
 
 /**
- * Blind acceptance tests for SWAP_MAP, derived from docs/contracts/P2.10.md only.
+ * Blind acceptance tests for SWAP_MAP, derived from docs/history/contracts/P2.10.md only.
  *
  * <p>The mutator is driven through PIT's engine over fixture classes compiled into this test
  * source set: mutants are enumerated with {@link Mutater#findMutations}, then generated and loaded

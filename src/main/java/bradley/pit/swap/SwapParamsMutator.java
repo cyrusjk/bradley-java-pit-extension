@@ -14,7 +14,7 @@ import bradley.pit.frame.SwapParamsBase;
  * {@code SWAP_PARAMS}: the last two arguments of a method call exchange values, when they share an
  * erased type and are not the same parameter. Owner-agnostic — any static or instance call.
  *
- * <p>Contract: {@code docs/contracts/P2.2.md}.
+ * <p>Contract: {@code docs/history/contracts/P2.2.md}.
  */
 public final class SwapParamsMutator implements MethodMutatorFactory {
 

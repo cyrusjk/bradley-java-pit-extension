@@ -40,7 +40,7 @@ class StrictRemoveStreamFilterMutatorTest {
 
     @Test
     void aSiteWhoseArgumentSpansAJumpTargetIsRefusedAndNamed() {
-        // spec: docs/contracts/P1.5.md Amendment 2 — the strict operator may refuse, and must say so.
+        // spec: docs/history/contracts/P1.5.md Amendment 2 — the strict operator may refuse, and must say so.
         // The swap operator is the precondition: the site is matched, it is the deletion that cannot be
         // expressed, so a zero here cannot mean "no filter call was found".
         assertEquals(1, mutants(RemoveStreamFilterMutator.ID, SpanFixture.class).size(),
@@ -101,7 +101,7 @@ class StrictRemoveStreamFilterMutatorTest {
 
     @Test
     void theTwoOperatorsAreDistinctMutantsOfTheSameSite() throws Exception {
-        // spec: docs/contracts/P1.5.md Surface — two ids, so a baseline always records which
+        // spec: docs/history/contracts/P1.5.md Surface — two ids, so a baseline always records which
         // semantics produced a mutant and two runs cannot be compared across them by accident.
         List<MutationDetails> swap = mutants(RemoveStreamFilterMutator.ID);
         List<MutationDetails> strict = mutants(StrictRemoveStreamFilterMutator.ID);

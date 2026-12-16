@@ -135,7 +135,7 @@ executions):
   The saving is bounded to ~14% of wall, so its expected wall benefit is only ~1–2% — and it is
   **not reachable from a plugin**: verified against PIT 1.30.2 / 1.29.10, `TestPrioritiser`
   assigns tests per mutant before execution starts (`buildMutationTests` → `MutationSource`) and
-  never sees a result, so within-run "last killer" feedback has no SPI seam (`docs/decisions.md`
+  never sees a result, so within-run "last killer" feedback has no SPI seam (`docs/history/decisions.md`
   2026-12-16). The measurement is the upper bound if PIT gains that hook.
 - **Prioritisation**: 66.5% of killed mutants are already killed by the first test PIT tries (mean
   killer position 1.8). The oracle ceiling ("killer always first") cuts test executions from 5,765
@@ -154,7 +154,7 @@ total cost, and its maintenance risk is the highest on the roadmap. Instead:
 1. Profile and trim the Bradley listener `runEnd` (~49 s / 29% here) — the cheapest measured win.
 2. Killing-test memoisation (per `(class, method)` or `(class, method, operator)`) would save ~9%
    of test executions (~1–2% wall), but PIT's `TestPrioritiser` SPI is pre-execution only and gets
-   no result feedback, so it is blocked from a plugin (`docs/decisions.md` 2026-12-16); needs an
+   no result feedback, so it is blocked from a plugin (`docs/history/decisions.md` 2026-12-16); needs an
    upstream hook first.
 3. If more speed is needed, a history-driven test prioritiser has a 59% test-execution ceiling to
    aim at; revisit C9 only after 1–3 and only if a quiet-machine profile shows JUnit 5 container
@@ -236,7 +236,7 @@ target itself includes `bradley.pit.bytecode.*` and `bradley.pit.run.*`, editing
 cache code; `docs/dogfood-baseline.jsonl` was regenerated (1990 mutants, 1918 killed / 96.4%,
 28 SURVIVED, 41 NO_COVERAGE, 3 TIMED_OUT; the known `RatchetGate.check` d=76 flake is recorded
 non-KILLED conservatively) and the two new cache-miss-equivalent `Map.put` swaps were recorded in
-`docs/dogfood-backlog.md`. All existing byte-pin/contract gates are green.
+`docs/history/dogfood-backlog.md`. All existing byte-pin/contract gates are green.
 
 ---
 
@@ -246,7 +246,7 @@ non-KILLED conservatively) and the two new cache-miss-equivalent `Map.put` swaps
 wall-equivalent) after the report-render trim, but PIT's `TestPrioritiser` cannot order tests by
 the last killer from a Bradley plugin: `assignTests(MutationDetails)` runs once per mutant at
 mutation-generation time, before any minion executes, and receives no results
-(`docs/decisions.md` 2026-12-16, killing-test memoisation). The only plugin-reachable ordering is
+(`docs/history/decisions.md` 2026-12-16, killing-test memoisation). The only plugin-reachable ordering is
 static/prior-run (a persisted baseline), and that data exists only for mutants Bradley's reuse
 already skips.
 

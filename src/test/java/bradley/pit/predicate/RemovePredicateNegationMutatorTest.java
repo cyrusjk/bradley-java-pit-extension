@@ -12,7 +12,7 @@ import org.pitest.mutationtest.engine.MutationDetails;
 
 /**
  * Blind acceptance tests for {@code REMOVE_PREDICATE_NEGATION}, derived from
- * {@code docs/contracts/P2.8.md} only. The negation is removed: the receiver ({@code negate}) or
+ * {@code docs/history/contracts/P2.8.md} only. The negation is removed: the receiver ({@code negate}) or
  * the argument ({@code not}) becomes the result.
  */
 class RemovePredicateNegationMutatorTest extends PredicateMutatorHarness {

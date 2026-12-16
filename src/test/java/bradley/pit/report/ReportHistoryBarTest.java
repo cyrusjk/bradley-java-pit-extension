@@ -34,7 +34,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Blind acceptance tests for contract P8.3 (the survivable history bars), derived from
- * {@code docs/contracts/P8.3.md} only. The bars are rendered by {@link ReportWriter}, which
+ * {@code docs/history/contracts/P8.3.md} only. The bars are rendered by {@link ReportWriter}, which
  * currently exposes just {@code write(List)}; P8.3 adds history.
  *
  * <p><b>API shape pinned here (S5 must implement, or re-point these tests):</b>

@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Blind acceptance tests for the P4.4 structural-analyses contract, derived from
- * {@code docs/contracts/P4.4.md} and the public types only. Test-cluster redundancy is deferred
+ * {@code docs/history/contracts/P4.4.md} and the public types only. Test-cluster redundancy is deferred
  * (the single killing test yields disjoint kill sets, so "identical kill sets" cannot fire), so
  * these cover orphan tests, equivalence clusters, and the operator-role matrix. Each test names
  * the contract row it encodes — {@code P4.4#O<n>} or {@code P4.4#I<n>} — in its {@code spec:} line.

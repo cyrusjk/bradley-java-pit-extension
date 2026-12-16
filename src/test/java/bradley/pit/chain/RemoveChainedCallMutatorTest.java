@@ -38,7 +38,7 @@ import org.pitest.mutationtest.engine.gregor.MutationEngineConfiguration;
 
 /**
  * Blind acceptance tests for the chained-call removal operator, derived from
- * {@code docs/contracts/P2.3.md} only.
+ * {@code docs/history/contracts/P2.3.md} only.
  *
  * <p>The two ids are two factories, not one id and a flag: the swap form
  * ({@link RemoveChainedCallMutator}) discards the argument but still evaluates it; the strict form

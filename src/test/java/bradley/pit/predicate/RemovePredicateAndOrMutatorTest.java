@@ -14,7 +14,7 @@ import org.pitest.mutationtest.engine.MutationDetails;
 
 /**
  * Blind acceptance tests for {@code REMOVE_PREDICATE_AND} and {@code REMOVE_PREDICATE_OR}, derived
- * from {@code docs/contracts/P2.8.md} only. The clause is removed: the receiver becomes the result,
+ * from {@code docs/history/contracts/P2.8.md} only. The clause is removed: the receiver becomes the result,
  * the argument's value is discarded while its evaluation is preserved.
  */
 class RemovePredicateAndOrMutatorTest extends PredicateMutatorHarness {

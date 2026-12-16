@@ -23,7 +23,7 @@ import org.pitest.reloc.asm.Opcodes;
 
 /**
  * Blind acceptance tests for the {@code @Survivable} acknowledgement surface (contract P7.2),
- * derived from {@code docs/contracts/P7.2.md} Surface/Invariants/Obligations only. The annotation,
+ * derived from {@code docs/history/contracts/P7.2.md} Surface/Invariants/Obligations only. The annotation,
  * the totals exclusion and the mutator-name validation do not exist yet, so this class is expected
  * to be red (it does not compile) until S5 lands the feature.
  *

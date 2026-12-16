@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Unit acceptance tests for the explain trace's exclusion records (contract P3.5), derived from
- * {@code docs/contracts/P3.5.md}. The P3.2 console block and policy record do not grow: the
+ * {@code docs/history/contracts/P3.5.md}. The P3.2 console block and policy record do not grow: the
  * exclusion records are the explain surface, self-describing with the origin of the pattern list.
  */
 class ExplainPolicyExclusionTest {

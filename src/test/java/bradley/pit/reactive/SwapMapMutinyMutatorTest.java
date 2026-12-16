@@ -24,7 +24,7 @@ import bradley.pit.reactive.akka.SwapMapAkkaMutator;
 import bradley.pit.reactive.mutiny.SwapMapMutinyMutator;
 
 /**
- * Blind acceptance tests for SWAP_MAP_MUTINY, derived from docs/contracts/P2.12.md only. The
+ * Blind acceptance tests for SWAP_MAP_MUTINY, derived from docs/history/contracts/P2.12.md only. The
  * direction of each mutant is read from the emitted bytecode (the invoked combinator name, owner
  * and descriptor), never from runtime behaviour, which the two combinators do not distinguish on a
  * synchronous source.

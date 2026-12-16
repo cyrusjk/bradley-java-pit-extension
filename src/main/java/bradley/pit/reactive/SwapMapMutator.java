@@ -16,7 +16,7 @@ import org.pitest.reloc.asm.Opcodes;
  * Swaps a reactive flattening combinator ({@code concatMap}/{@code flatMap}/{@code switchMap}) for
  * each of the other two, on {@code reactor.core.publisher.Flux} and RxJava 3's
  * {@code Observable}/{@code Flowable}. The three combinators share one erased descriptor, so the
- * swap is a pure method-name rename. See {@code docs/contracts/P2.10.md}.
+ * swap is a pure method-name rename. See {@code docs/history/contracts/P2.10.md}.
  */
 public final class SwapMapMutator implements MethodMutatorFactory {
 
