@@ -39,6 +39,12 @@ public final class AccessPathResolver {
     private final Map<String, TypeRoleClassifier.Inference> inferences = new ConcurrentHashMap<>();
     private volatile @Nullable Set<String> fieldReads;
 
+    /**
+     * A resolver over the run's class bytes and analysed classes.
+     *
+     * @param classBytes supplies a class's bytes by name, or {@code null} when absent
+     * @param analysedClasses the classes whose field reads are indexed
+     */
     public AccessPathResolver(
             Function<String, byte[]> classBytes, Collection<String> analysedClasses) {
         this.classBytes = classBytes;
@@ -48,6 +54,11 @@ public final class AccessPathResolver {
     /**
      * The access-path decision for one mutant: its type's inferred role, its operator's matrix
      * column, the state's read fact and the matrix's policy with the recorded reason.
+     *
+     * @param className the mutated class's Java name
+     * @param operatorId the mutant's operator id
+     * @param description the operator's mutation description
+     * @return the decision
      */
     public AccessPathDecision decide(String className, String operatorId, String description) {
         OperatorRole operatorRole = OperatorRole.of(operatorId);

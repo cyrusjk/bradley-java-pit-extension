@@ -13,13 +13,23 @@ public final class IdentifierParser {
 
     private IdentifierParser() {}
 
-    /** The class name (everything before the {@code .[engine:} segment). */
+    /**
+     * The class name (everything before the {@code .[engine:} segment).
+     *
+     * @param identifier the PIT/JUnit test identifier
+     * @return the class name
+     */
     public static String classNameOf(String identifier) {
         int engine = identifier.indexOf(".[engine:");
         return engine < 0 ? identifier : identifier.substring(0, engine);
     }
 
-    /** The {@code [method:…]} segment's method name, parameters stripped; {@code ""} when absent. */
+    /**
+     * The {@code [method:…]} segment's method name, parameters stripped; {@code ""} when absent.
+     *
+     * @param identifier the PIT/JUnit test identifier
+     * @return the method name, or empty when the identifier carries none
+     */
     public static String methodNameOf(String identifier) {
         String segment = methodSegmentOf(identifier);
         if (null == segment) {
@@ -29,7 +39,13 @@ public final class IdentifierParser {
         return open < 0 ? segment : segment.substring(0, open);
     }
 
-    /** The {@code [method:…]} segment's parameter types as a JVM parameter descriptor, or {@code null}. */
+    /**
+     * The {@code [method:…]} segment's parameter types as a JVM parameter descriptor, or {@code
+     * null}.
+     *
+     * @param identifier the PIT/JUnit test identifier
+     * @return the descriptor (e.g. {@code "(I)"}), or {@code null} when no parameters are present
+     */
     public static String paramDescriptorOf(String identifier) {
         String segment = methodSegmentOf(identifier);
         if (null == segment) {

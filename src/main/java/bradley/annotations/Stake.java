@@ -23,15 +23,25 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.CLASS)
 public @interface Stake {
 
-    /** The significance level. Defaults to {@link StakeLevel#NORMAL}. */
+    /**
+     * The significance level. Defaults to {@link StakeLevel#NORMAL}.
+     *
+     * @return the significance level
+     */
     StakeLevel level() default StakeLevel.NORMAL;
 
     /**
      * The operators this level applies to. Omitted = all operators; an explicitly empty array =
      * none (the annotation is inert and a warning is logged).
+     *
+     * @return the operator ids the level applies to
      */
     String[] mutators() default {};
 
-    /** A short contextual note. */
+    /**
+     * A short contextual note.
+     *
+     * @return the note, or empty when absent
+     */
     String text() default "";
 }

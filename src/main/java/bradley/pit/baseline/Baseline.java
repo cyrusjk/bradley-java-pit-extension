@@ -40,19 +40,45 @@ public final class Baseline {
         this.fingerprints = Map.copyOf(fingerprints);
     }
 
+    /**
+     * A baseline with no per-class coverage fingerprints.
+     *
+     * @param results the mutant results
+     * @return the baseline
+     */
     public static Baseline of(Map<MutantKey, MutantResult> results) {
         return new Baseline(results, Map.of());
     }
 
+    /**
+     * A baseline with both mutant results and per-class coverage fingerprints.
+     *
+     * @param results the mutant results
+     * @param fingerprints per-class coverage fingerprints keyed by class name
+     * @return the baseline
+     */
     public static Baseline of(Map<MutantKey, MutantResult> results, Map<String, String> fingerprints) {
         return new Baseline(results, fingerprints);
     }
 
+    /**
+     * Reads a baseline JSONL file.
+     *
+     * @param path the file to read
+     * @return the parsed baseline
+     * @throws IOException when the file cannot be read or contains a malformed entry
+     */
     public static Baseline load(Path path) throws IOException {
         return parse(Files.readAllLines(path, StandardCharsets.UTF_8), path.toString());
     }
 
-    /** Reads the baseline from a stream — the reuse engine's SPI input is a {@link Reader}. */
+    /**
+     * Reads the baseline from a stream — the reuse engine's SPI input is a {@link Reader}.
+     *
+     * @param reader the stream to read
+     * @return the parsed baseline
+     * @throws IOException when the stream cannot be read or contains a malformed entry
+     */
     public static Baseline load(Reader reader) throws IOException {
         return parse(new BufferedReader(reader).lines().collect(Collectors.toList()), "<baseline reader>");
     }
@@ -135,11 +161,22 @@ public final class Baseline {
         return (Boolean) ack;
     }
 
+    /**
+     * Writes the baseline as deterministic JSONL to a file.
+     *
+     * @param path the file to write
+     * @throws IOException when the file cannot be written
+     */
     public void write(Path path) throws IOException {
         Files.writeString(path, render(), StandardCharsets.UTF_8);
     }
 
-    /** Writes the baseline to a stream — the reuse engine's SPI output is a {@link PrintWriter}. */
+    /**
+     * Writes the baseline to a stream — the reuse engine's SPI output is a {@link Writer}.
+     *
+     * @param writer the stream to write
+     * @throws IOException when the stream cannot be written
+     */
     public void write(Writer writer) throws IOException {
         writer.write(render());
     }
@@ -178,10 +215,20 @@ public final class Baseline {
         return sb.toString();
     }
 
+    /**
+     * The mutant results, in the order the baseline was constructed with.
+     *
+     * @return the mutant results
+     */
     public Map<MutantKey, MutantResult> getResults() {
         return results;
     }
 
+    /**
+     * Per-class coverage fingerprints keyed by class name.
+     *
+     * @return the fingerprints
+     */
     public Map<String, String> getFingerprints() {
         return fingerprints;
     }

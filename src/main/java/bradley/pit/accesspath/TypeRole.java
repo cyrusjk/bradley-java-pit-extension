@@ -11,12 +11,19 @@ package bradley.pit.accesspath;
  */
 public enum TypeRole {
 
+    /** Directly-accessed service code; mutate normally. */
     PLAIN_SERVICE("plain service"),
+    /** Framework-managed bean; suppress field writes when the state is not read directly. */
     FRAMEWORK_BEAN("framework bean"),
+    /** Configuration holder bound reflectively; suppress field writes. */
     CONFIG_HOLDER("config holder"),
+    /** Entity / DTO / serialised record; suppress field writes and contract removals. */
     ENTITY_RECORD("entity / DTO / serialised record"),
+    /** Generated code; relocate field writes, suppress screening. */
     GENERATED("generated"),
+    /** Test double / wiring; suppress field writes and screening. */
     TEST_DOUBLE("test double / wiring"),
+    /** No role signature found; mutate by default. */
     UNCLASSIFIED("unclassified");
 
     private final String label;
@@ -25,7 +32,11 @@ public enum TypeRole {
         this.label = label;
     }
 
-    /** The DESIGN §5 wording of the role — the value the report and the trace carry. */
+    /**
+     * The DESIGN §5 wording of the role — the value the report and the trace carry.
+     *
+     * @return the role label
+     */
     public String label() {
         return label;
     }

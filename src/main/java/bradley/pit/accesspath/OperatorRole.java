@@ -13,10 +13,15 @@ package bradley.pit.accesspath;
  */
 public enum OperatorRole {
 
+    /** Field-write operators. */
     FIELD_WRITE("fieldWrite"),
+    /** Framework-contract removal (no shipped operator yet). */
     CONTRACT_REMOVAL("contractRemoval"),
+    /** Declarative annotation removal (no shipped operator yet). */
     DECLARATIVE("declarative"),
+    /** Whole-body constant replacement. */
     SCREENING("screening"),
+    /** Any operator outside the matrix; always mutates. */
     OTHER("other");
 
     private final String label;
@@ -25,6 +30,11 @@ public enum OperatorRole {
         this.label = label;
     }
 
+    /**
+     * The operator role's §5 label — the value the report and the trace carry.
+     *
+     * @return the role label
+     */
     public String label() {
         return label;
     }
@@ -32,6 +42,9 @@ public enum OperatorRole {
     /**
      * The operator's matrix column: the two field-write operators are {@link #FIELD_WRITE}, the
      * {@code bradley.SCREENING_*} family is {@link #SCREENING}, everything else is {@link #OTHER}.
+     *
+     * @param operatorId the operator id, or {@code null}
+     * @return the operator's matrix column
      */
     public static OperatorRole of(String operatorId) {
         if (null == operatorId) {

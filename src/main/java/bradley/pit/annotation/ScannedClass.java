@@ -22,7 +22,14 @@ public final class ScannedClass {
         this.methods = new ArrayList<>();
     }
 
-    /** The class-level declaration for {@code type}, or {@code null} when the class does not carry it. */
+    /**
+     * The class-level declaration for {@code type}, or {@code null} when the class does not carry
+     * it.
+     *
+     * @param type the declaration type
+     * @param <D> the declaration type
+     * @return the declaration, or {@code null}
+     */
     @SuppressWarnings("unchecked")
     public <D> D classLevel(Class<D> type) {
         return (D) classLevel.get(type);
@@ -33,6 +40,10 @@ public final class ScannedClass {
      * annotation whose occurrences javac collapses into one container (contract P7.3). Returns the
      * single class-level value (if any) plus any list values, so a non-repeatable annotation's
      * class-level declaration is also visible through this seam.
+     *
+     * @param type the declaration type
+     * @param <D> the declaration type
+     * @return the declarations, empty when none
      */
     @SuppressWarnings("unchecked")
     public <D> List<D> classLevelAll(Class<D> type) {
@@ -50,7 +61,11 @@ public final class ScannedClass {
         return result;
     }
 
-    /** Every method, in declaration order. */
+    /**
+     * Every method, in declaration order.
+     *
+     * @return the methods
+     */
     public List<MethodDeclaration> getMethods() {
         return List.copyOf(methods);
     }

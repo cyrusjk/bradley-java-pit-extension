@@ -28,9 +28,15 @@ public @interface Survivable {
     /**
      * The operators this acknowledgement covers. Omitted = all operators; an explicitly empty
      * array = none (the annotation is inert and a warning is logged).
+     *
+     * @return the operator ids the acknowledgement covers
      */
     String[] mutators() default {};
 
-    /** A short contextual note. */
+    /**
+     * A short contextual note.
+     *
+     * @return the note, or empty when absent
+     */
     String text() default "";
 }

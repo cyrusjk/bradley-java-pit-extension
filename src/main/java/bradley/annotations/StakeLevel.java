@@ -19,8 +19,12 @@ package bradley.annotations;
  * < IMPORTANT < CRITICAL}.
  */
 public enum StakeLevel {
+    /** Reported as ignored, excluded from the main stats. */
     IGNORABLE,
+    /** A plain finding (the implicit default). */
     NORMAL,
+    /** A top-of-report callout. */
     IMPORTANT,
+    /** Fails the build, after all mutation tests complete. */
     CRITICAL;
 }
