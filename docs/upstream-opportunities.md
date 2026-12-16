@@ -88,4 +88,108 @@ established opportunities.
 |---|---|---|
 | RTA precision (reachable test analysis) | untouched | the "walk project code + one step into dependencies" thread — tuning PIT's reachability for precision vs cost. |
 | Test prioritisation (fail-fast kill) | blocked from a plugin | PIT's `TestPrioritiser` is called once per mutant while mutations are generated, before any test runs, and gets no results (`MutationSource.createMutations`; `assignTests(MutationDetails)`), so neither within-run killing-test memoisation nor "order tests by last killer" has a plugin seam — verified 1.30.2/1.29.10 (`docs/decisions.md` 2026-12-16). Static or prior-run ordering is reachable, but a persisted prior killer only exists for the mutants Bradley's reuse already skips (unchanged key + class fingerprint), so it has no measured benefit; per-mutant result feedback is the upstream candidate. |
-| Test-framework plugins (`TestPluginFactory`) | rides PIT's JUnit/TestNG | Bradley relies on PIT's adapters; a custom plugin is a possible seam for framework-specific hooks. Needs SPI verification. |
+| Test-framework plugins (`TestPluginFactory`) | reachable seam (not built) | A custom `TestPluginFactory` owns test discovery (`TestUnitFinder`/`TestSuiteFinder`), environment check and full test execution (`TestUnit.execute(ResultCollector)`), including container/engine lifecycle; PIT loads every `TestPluginFactory` on the client classpath via `META-INF/services` and combines them by `Configuration.priority()` — `--testPlugin` is **defunct** in 1.30.2. It cannot change test selection/order (`testsInOrder` is fixed before execution) or hot-swap. Candidate use is C9's accelerated/container-reusing JUnit 5 runner, bounded by the measured test-execution slice (~20% wall); revisit only on C9's quiet-machine trigger (`docs/execution-economy.md`, `docs/DESIGN.md` C9). Also the discovery-time seam for test-side control annotations (`docs/annotations.md` §3). Evidence below. |
+
+## Test-framework plugins (`TestPluginFactory`) — SPI verification (PIT 1.30.2)
+
+**Verdict: reachable seam, not built.** A Bradley-supplied `TestPluginFactory` can replace test
+discovery and test execution (including framework container lifecycle) wholesale; it cannot change
+test selection/order or hot-swap. There is no `TestFrameworkPlugin` type in 1.30.2 — the factory
+returns `org.pitest.testapi.Configuration` (the task body's name predates this check).
+
+**The contract as shipped**
+
+- `org.pitest.testapi.TestPluginFactory extends ClientClasspathPlugin`:
+  `Configuration createTestFrameworkConfiguration(TestGroupConfig config, ClassByteArraySource source,
+  Collection<String> excludedRunners, Collection<String> includedTestMethods)`, `String name()`, and
+  `description()` from `ClientClasspathPlugin`. Javadoc: the plugin sits on the client classpath, so
+  its dependencies must be shaded under distinct packages. The `source`/`config`/`excludedRunners`/
+  `includedTestMethods` arguments are the only config inputs.
+- The returned `Configuration` has four overridable members:
+  - `testUnitFinder()` → `TestUnitFinder.findTestUnits(Class<?> clazz, TestUnitExecutionListener
+    listener)` returns the `List<TestUnit>` for one class (empty = "not mine"). The listener exists
+    for frameworks whose test execution happens during discovery (JUnit 5) and is passed through
+    `TestUnitExecutionListener.executionStarted` / `executionFinished`.
+  - `testSuiteFinder()` → `TestSuiteFinder` (a `Function<Class<?>, List<Class<?>>>`) expands a class
+    to nested/suite classes before the finder runs (`FindTestUnits.findTestUnitsForAllSuppliedClasses`).
+  - `verifyEnvironment()` → `Optional<PitHelpError>`; a non-empty result excludes that config when
+    another one works.
+  - `priority()` (default `Configuration.DEFAULT_PRIORITY = 10`, lower sorts first).
+- `TestUnit` is the execution unit: `void execute(ResultCollector rc)` plus `getDescription()`.
+  `AbstractTestUnit` supplies the description; a plugin can implement `TestUnit` directly and own
+  the entire engine/container lifecycle inside `execute`. `ExecutedInDiscovery` marks units already
+  run during discovery so PIT does not re-run them.
+- That is the full seam: discovery, test execution, environment check, priority. `TestUnit` is
+  executed by `MutationTestWorker` via `MultipleTestGroup` in the pre-computed `testsInOrder` order,
+  with early-exit at the first failure (unless `fullMutationMatrix`), and `HotSwap.insertClass` is
+  outside it.
+
+**How PIT loads and selects it**
+
+- Registration is plain `ServiceLoader`: `META-INF/services/org.pitest.testapi.TestPluginFactory`.
+  The `pitest-1.30.2.jar` service file registers `org.pitest.junit.JUnitTestPlugin`;
+  `pitest-junit5-plugin-1.2.3.jar` registers `org.pitest.junit5.JUnit5TestPluginFactory`
+  (`jar tf` / extracted service file). `ClientPluginServices.findTestFrameworkPlugins` loads them
+  with `ServiceLoader.load(TestPluginFactory.class, loader)` on the minion's context classloader.
+- `--testPlugin` does **not** select a plugin: `ConfigOption.TEST_PLUGIN` is annotated
+  `"Defunct parameter, to be removed once gradle plugin updated"`, `ReportOptions.testPlugin` is
+  only echoed by `toString()`, and no code reads it.
+- Selection is by combining all discovered factories: `MinionSettings.getTestFrameworkPlugin` calls
+  every `createTestFrameworkConfiguration(...)`, drops `NullConfiguration` results, and wraps the
+  rest in `PrioritisingTestConfiguration`. That filters to `verifyEnvironment().isEmpty()`, sorts
+  by `priority()` ascending, and for each test class takes the first `TestUnitFinder` (and suite
+  finder) that returns non-empty. Built-in `JUnitCompatibleConfiguration` returns
+  `DEFAULT_PRIORITY + 1` (11) "to be used after any test plugins added to the classpath";
+  `JUnit5Configuration` uses the default 10, so a custom plugin at 10 is ordered by ServiceLoader
+  order against it — overriding `priority()` below 10 is the reliable way to win.
+- Both minion sides use it: `MutationTestMinion.createTestPlugin` → `findTestsForTestClasses`
+  (discovery once per minion, before any mutant runs) and `CoverageMinion.createTestPlugin` →
+  `discoverTests` (coverage phase).
+
+**What it can and cannot influence against the measured slice**
+
+- `docs/execution-economy.md` (clean-machine re-measure): test execution + JUnit 5 container init =
+  200.6 s CPU = 44.6% of per-mutant CPU ≈ 25.1 s wall-equivalent ≈ 23% of the 110.97 s wall (about
+  20% in the earlier 127.75 s run). The split between container setup and test bodies was not
+  measured. The plugin owns `TestUnit.execute`, so it owns that container setup — stock
+  `JUnit5TestUnit.execute` calls `LauncherFactory.create()` fresh for every single test execution
+  (per mutant), which is the obvious thing a custom plugin could amortise (keep a launcher/session
+  per test class across the minion's mutants, since `TestUnit` instances are discovered once per
+  minion and reused for every mutant in the unit).
+- It cannot touch hot-swap (`replaced class with mutant`, 249.7 s CPU / 24.4% wall), minion
+  startup/scheduling residual (~71 s wall), mutation generation (<1 s), or report generation —
+  those are outside `TestUnit.execute`.
+- It cannot change which tests PIT runs or their order: `MutationDetails.testsInOrder` is assigned
+  by `TestPrioritiser` before execution (`docs/decisions.md` 2026-12-16) and `MutationTestWorker`
+  consumes it; the plugin only provides a `TestUnit` for each test PIT asks for.
+- `@Scenario`/control annotations (`docs/annotations.md` §3) are the other reason for the seam:
+  discovery runs with the plugin loaded, though the shipped `@Stake`/`@Domain` read test bytecode at
+  report time without it.
+- Cost constraint: PIT's changelog marks the 1.0.0 test-plugin contract as a hard ABI break for
+  external plugins; pin a tested PIT range and CI on two versions (`docs/DESIGN.md` §10).
+
+**Revisit trigger.** C9's gate: the accelerated/container-reusing runner is revisited only after the
+report-render trim and prioritiser work, and only if a quiet-machine profile shows JUnit 5 container
+setup is over half of total wall on a real project (`docs/execution-economy.md` Recommendation;
+`docs/DESIGN.md` C9). The current profile puts the whole test-execution slice at ~20–23% of wall and
+does not separate container setup from test bodies, so C9's default ("not worth the maintenance")
+still stands — the seam exists and is reachable if that gate fires.
+
+**Evidence.** Sources jar read from the Gradle cache:
+`~/.gradle/caches/modules-2/files-2.1/org.pitest/pitest/1.30.2/2a57bcf26876b4b1e9d3b43f8d41c10fe96883b9/pitest-1.30.2-sources.jar`
+(files: `org/pitest/testapi/{TestPluginFactory,Configuration,TestUnitFinder,TestSuiteFinder,TestUnit,AbstractTestUnit,TestUnitExecutionListener,ExecutedInDiscovery}.java`,
+`org/pitest/testapi/execute/FindTestUnits.java`, `org/pitest/junit/JUnitTestPlugin.java`,
+`org/pitest/mutationtest/config/{MinionSettings,PrioritisingTestConfiguration,PrioritisingTestUnitFinder,PrioritisingTestSuiteFinder,ClientPluginServices,PluginServices,ReportOptions,ConfigOption,TestPluginArguments}.java`,
+`org/pitest/mutationtest/execute/{MutationTestMinion,MutationTestWorker}.java`,
+`org/pitest/coverage/execute/CoverageMinion.java`,
+`org/pitest/mutationtest/environment/{EnvironmentResetPlugin,ResetEnvironment}.java`,
+`org/pitest/plugin/ClientClasspathPlugin.java`), plus `pitest-1.30.2.jar`'s `META-INF/services/org.pitest.testapi.TestPluginFactory`
+and `pitest-junit5-plugin-1.2.3.jar` (`META-INF/services` entry; class bytecode via `javap` on
+`JUnit5TestPluginFactory`, `JUnit5Configuration`, `JUnit5TestUnitFinder`, `JUnit5TestUnit`).
+
+Not verified: a runtime probe of a custom `TestPluginFactory` (no code was built — the verdict is
+from the sources); the actual share of the 20–23% wall slice attributable to `LauncherFactory.create()`
+vs test bodies; the JUnit/TestNG equivalents of `priority()` and `verifyEnvironment()` beyond
+`JUnitCompatibleConfiguration`; whether an older supported PIT (1.29.x) has the same
+`TestPluginFactory`/`Configuration` shape (only 1.30.2 sources and the 1.2.3 JUnit 5 plugin jar were
+read for this card).
