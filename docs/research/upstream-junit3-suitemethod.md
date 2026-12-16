@@ -238,11 +238,11 @@ that shape; the common `new TestSuite(ThisTest.class)` + `setName(...)` form is 
 - **Do not:** open the issue/PR from automation — filing is the maintainer's action. Record the
   issue/PR URL here and change the status to `upstream proposed` once filed.
 
-## Filed
+## Related upstream issue (not filed)
 
 **Existing upstream issue (same root cause):** https://github.com/hcoles/pitest/issues/863 —
-"PIT finds only a subset of tests" (opened 2021-02-21, open). No separate issue or PR was opened;
-this finding is recorded against #863.
+"PIT finds only a subset of tests" (opened 2021-02-21, open). No comment, issue or PR was posted;
+maintainer decision (2026-12-16): not enough research and testing yet to add to the thread.
 
 The issue thread already identifies the exact root cause: comment 2021-02-23
 (https://github.com/hcoles/pitest/issues/863#issuecomment-784099969) logs
@@ -252,11 +252,11 @@ The issue thread already identifies the exact root cause: comment 2021-02-23
 `org.pitest.junit.JUnitCustomRunnerTestUnitFinder`. Related open issue: #172 (JUnit 3 `suite()`
 method, 2015); #694 closed as a duplicate of #172.
 
-**What the thread lacks** (add as a comment on #863, not posted): a minimal standalone repro and a
+**What the thread lacks** (candidate comment on #863, not posted): a minimal standalone repro and a
 one-method patch. Both are in this file — "Minimal reproduction" and "Proposed fix" / "Filing
-checklist" patch hunk — with the verified before/after results (`Found 0 tests` → `Found 1 tests`,
-`Killed 0 (0%)` → `Killed 2 (100%)`, aggregator control still rejected). No GitHub write actions
-were performed from automation.
+checklist" patch hunk — with the verified before/after results on the minimal repro
+(`Found 0 tests` → `Found 1 tests`, `Killed 0 (0%)` → `Killed 2 (100%)`, aggregator control still
+rejected). No GitHub write actions were performed.
 
 ## Search evidence
 
@@ -283,5 +283,5 @@ mailing list) were not searched.
 
 ## Status
 
-`upstream proposed` — tracked in existing issue https://github.com/hcoles/pitest/issues/863.
-No new issue or PR opened (that is a maintainer action).
+`upstream candidate` — same root cause as existing issue https://github.com/hcoles/pitest/issues/863.
+Not posted: maintainer (2026-12-16) ruled the research and testing insufficient to add to the thread.
