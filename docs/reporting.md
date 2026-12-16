@@ -130,6 +130,18 @@ duplicate-signature findings 18 → 24 among survivors (three new SWAP/STRICT su
 mutants / 2037 killed (96.4%) with all new logic mutants killed except the six recorded in
 `docs/dogfood-backlog.md`.
 
+**Amended in C5 Amendment 2 (2026-12-16): non-boolean lambda effects.** PIT's arithmetic
+(`Replaced <from> with <to>`) and return-value (`replaced ... for <owner>::<method>`) descriptions
+are now semantic too, under their own effects (`arithmetic-replaced-<from>-to-<to>`,
+`boolean-return-false`, `return-zero`, `return-empty-string`, `return-null`, `return-empty-*`), with
+the target resolved from the mutant's own location or the description and canonicalised through
+`LambdaTargetIndex` (synthetic lambdas become owner + body line, never the compiler ordinal).
+Non-boolean effects keep their own signature and do not collapse with a stream-stage removal; only
+boolean-true shares the stage delta. No key, status or report surface change — only the `d` string
+moves for those descriptions. Dogfood: 25 INEFFECTIVE findings before and after, 2114 → 2127
+mutants (the 13 added `DeltaSignature` mutants, all killed), key-identical across two runs;
+`docs/claims.md` tests 843 → 847.
+
 **Shipped in P8.1/P8.3 (2026-12-14): the survivable report section and history bars** (contracts
 `P8.1.md`, `P8.3.md`). This is the "Phase 8" rendering P7.2 deferred: `bradley-report.html` carries
 `<section id="survivable">` — every acknowledged mutant (any verdict, timed out included) grouped per

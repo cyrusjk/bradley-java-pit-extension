@@ -950,6 +950,47 @@ lambda effects stay on the positional fallback (deferred in `C5.md` Non-goals).
 **Revisit when.** Another lambda effect (arithmetic/string return) needs to collapse with a stream
 stage, or a multi-stage target needs per-stage disambiguation beyond the first-site tie-break.
 
+## 2026-12-16 — C5 Amendment 2: non-boolean lambda effects get their own semantic deltas
+
+**Decision.** Close the remaining C5 deferred note: `DeltaSignature` now recognises PIT's
+arithmetic descriptions (`MathMutator`'s `Replaced <from> with <to>`) as
+`sem:arithmetic-replaced-<from>-to-<to>:<target>@L<line>` with the target canonicalised from the
+mutant's own location (`LambdaTargetIndex.canonicalTarget` maps a synthetic lambda to
+`<owner>.lambda#L<bodyLine>`), and PIT's return-value descriptions (`replaced ... for
+<owner>::<method>`) as `boolean-return-true` (existing), `boolean-return-false`, `return-zero`
+(primitive and boxed zero collapse), `return-empty-string`, `return-null`, `return-empty-list`,
+`return-empty-map`, `return-empty-set`, `return-empty-optional`, `return-empty-stream`. The owner
+separator in PIT descriptions is normalised (`/` → `.`) before canonicalisation, since PIT emits
+internal class names in `getDescription()`. Only boolean-return-true folds into
+`stream-<stage>-removed`; an arithmetic or string-return mutation inside a lambda changes its
+result rather than removing the stage, so it keeps its own effect and the mutant's line. No new
+public type or method; `LambdaTargetIndex` is unchanged; only the `d` string moves for those
+descriptions.
+
+**Measured effect.** Dogfood: 2114 → 2127 mutants (+13, all new `DeltaSignature` logic, all
+killed by four added `DeltaSignatureTest` cases citing C5#O13–O16); KILLED 2037 → 2050, SURVIVED
+33, NO_COVERAGE 41, TIMED_OUT 3 unchanged; INEFFECTIVE findings 25 → 25 (no dogfood operator emits
+these PIT descriptions, so no INEFFECTIVE pair moves). 513 existing keys were re-hashed because
+their method closure includes the changed `DeltaSignature` class; the 35 untriaged keys against
+the old baseline are re-keyed copies of recorded non-KILLED sites, with zero status regressions.
+`docs/claims.md` tests 843 → 847; baseline regenerated; a second run matched keys and statuses.
+
+**The alternative that lost.** Folding non-boolean lambda mutants into the consuming stream stage's
+`stream-<stage>-removed:<target>@L<call-line>` delta — rejected: it would call an arithmetic or
+string-return change inside a lambda equivalent to deleting the stage, which is false for every
+stage except a boolean-true predicate and would let INEFFECTIVE hide a real behavioural change.
+Also rejected: deriving the arithmetic target from the method name text (it carries no target) or
+adding a new `MutantKey` field for the effect — the location already names the method and the key
+shape stays unchanged.
+
+**Cost / known limits.** A synthetic lambda target is still canonicalised by its body's first
+source line, so two lambdas whose bodies start on one source line collide on target (the mutant
+line anchor still separates distinct operations). A null index keeps the raw `owner.method`
+target, including the compiler ordinal, in the semantic form — documented fallback, not a collapse.
+
+**Revisit when.** PIT adds a non-boolean effect whose wording is outside these families, or a
+lambda target needs disambiguation beyond owner + first body line.
+
 ## 2026-12-16 — D4J JUnit 3 gap: the 11 Math bugs re-scored with `suite.setName` stripped
 
 **Decision.** Option (a): re-score all 11 bugs in a scratch copy of the Defects4J checkouts

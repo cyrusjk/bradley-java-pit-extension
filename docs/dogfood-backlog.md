@@ -5,8 +5,17 @@ leaf logic and demands that every surviving mutant be *killed by a new test* or 
 a reason*. This file is the second half of that obligation: the survivors that were examined and
 deliberately left un-killed, with the reason.
 
-**Current state** (last run): 2114 mutants, **2037 killed (96.4%)**, 33 SURVIVED, 41 NO_COVERAGE,
+**Current state** (last run): 2127 mutants, **2050 killed (96.4%)**, 33 SURVIVED, 41 NO_COVERAGE,
 3 TIMED_OUT.
+
+> **Change (2026-12-16, C5 Amendment 2):** non-boolean lambda effects in `DeltaSignature`
+> (arithmetic `Replaced <from> with <to>` and PIT return-value descriptions). 2114 → 2127 mutants
+> (+13, all new `DeltaSignature` logic, all killed by the four added `DeltaSignatureTest` cases),
+> 2037 → 2050 killed, SURVIVED 33 / NO_COVERAGE 41 / TIMED_OUT 3 unchanged; INEFFECTIVE findings
+> 25 → 25. 513 existing keys were re-hashed (method closure includes the changed `DeltaSignature`)
+> and the 35 untriaged keys reported against the old baseline are re-keyed copies of recorded
+> non-KILLED sites, zero status regressions; no new survivors to triage. `docs/claims.md` tests
+> 843 → 847; baseline regenerated and a second run matched.
 
 > **Change (2026-12-16, C5 Amendment 1):** cross-class lambda/stream target resolution adds
 > `LambdaTargetIndex`, the stream/boolean-return semantic forms in `DeltaSignature`, and the

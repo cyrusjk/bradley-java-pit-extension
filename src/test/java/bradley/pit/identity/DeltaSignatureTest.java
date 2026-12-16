@@ -45,6 +45,8 @@ import org.pitest.mutationtest.engine.gregor.GregorMutationEngine;
 import org.pitest.mutationtest.engine.gregor.MethodInfo;
 import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
 import org.pitest.mutationtest.engine.gregor.MutationEngineConfiguration;
+import org.pitest.mutationtest.engine.gregor.mutators.MathMutator;
+import org.pitest.mutationtest.engine.gregor.mutators.returns.EmptyObjectReturnValsMutator;
 import org.pitest.reloc.asm.ClassReader;
 import org.pitest.reloc.asm.ClassVisitor;
 import org.pitest.reloc.asm.Label;
@@ -488,6 +490,172 @@ class DeltaSignatureTest {
         assertEquals("pos:7#no-target", DeltaSignature.of(malformedBoolean));
     }
 
+    @Test
+    void arithmeticLambdaMutationResolvesTheCanonicalLambdaTarget() {
+        // spec: C5#O13 — a MathMutator arithmetic description carries no target, so the
+        // target comes from the mutant's own location and a synthetic lambda resolves to its owner
+        // and body source line, never the compiler ordinal; the instruction index never enters.
+        LambdaTargetIndex index = lambdaIndex("LambdaIndexFixture", "LambdaIndexPredicates");
+        MutationDetails addition = lambdaMutant(
+                mutantsFor(MathMutator.MATH, LambdaIndexFixture.class), "lambda$mapIncrement$");
+        assertEquals("Replaced integer addition with subtraction", addition.getDescription());
+        String target = LambdaIndexFixture.class.getName() + ".lambda#L"
+                + firstLineOfMethod(
+                        rawClassBytes(LambdaIndexFixture.class.getName()), addition.getMethod());
+        String expected = "sem:arithmetic-replaced-integer-addition-to-subtraction:" + target
+                + "@L" + addition.getLineNumber();
+        assertEquals(expected, DeltaSignature.of(addition, index));
+        MutationDetails otherIndex = new MutationDetails(
+                new MutationIdentifier(
+                        addition.getId().getLocation(), ints(999), addition.getId().getMutator()),
+                addition.getFilename(), addition.getDescription(), addition.getLineNumber(), 0);
+        assertEquals(expected, DeltaSignature.of(otherIndex, index),
+                "the instruction index does not enter the arithmetic signature");
+        assertEquals("sem:arithmetic-replaced-integer-addition-to-subtraction:"
+                        + LambdaIndexFixture.class.getName() + "." + addition.getMethod()
+                        + "@L" + addition.getLineNumber(),
+                DeltaSignature.of(addition),
+                "without an index the form stays total using the raw owner.method target");
+
+        MutationDetails plain = mutant(
+                "org.pitest.mutationtest.engine.gregor.mutators.MathMutator",
+                "Replaced integer addition with subtraction", 42, 3);
+        assertEquals("sem:arithmetic-replaced-integer-addition-to-subtraction:com.example.Foo.run@L42",
+                DeltaSignature.of(plain, index),
+                "a non-lambda method anchors on its own method target");
+    }
+
+    @Test
+    void nonBooleanReturnDescriptionsResolveCanonicalTargetsAcrossClasses() {
+        // spec: C5#O14 — a string-return description from EmptyObjectReturnValsMutator carries the
+        // target in its wording; the synthetic lambda target canonicalises to owner + body line and
+        // a cross-class method target keeps its dotted owner and method name.
+        LambdaTargetIndex index = lambdaIndex("LambdaIndexFixture", "LambdaIndexPredicates");
+        MutationDetails emptyString = lambdaMutant(
+                mutantsFor(EmptyObjectReturnValsMutator.EMPTY_RETURNS, LambdaIndexFixture.class),
+                "lambda$mapLabel$");
+        assertTrue(emptyString.getDescription().startsWith("replaced return value with \"\" for "),
+                emptyString.getDescription());
+        String lambdaTarget = LambdaIndexFixture.class.getName() + ".lambda#L"
+                + firstLineOfMethod(
+                        rawClassBytes(LambdaIndexFixture.class.getName()), emptyString.getMethod());
+        assertEquals("sem:return-empty-string:" + lambdaTarget + "@L" + emptyString.getLineNumber(),
+                DeltaSignature.of(emptyString, index));
+
+        MutationDetails methodReference = mutant(
+                "org.pitest.mutationtest.engine.gregor.mutators.returns.EmptyObjectReturnValsMutator",
+                "replaced return value with \"\" for com.example.Other::label", 17, 4);
+        assertEquals("sem:return-empty-string:com.example.Other.label@L17",
+                DeltaSignature.of(methodReference, index));
+        MutationDetails syntheticNamed = new MutationDetails(
+                new MutationIdentifier(
+                        new Location(
+                                ClassName.fromString(LambdaIndexFixture.class.getName()),
+                                emptyString.getMethod(),
+                                emptyString.getId().getLocation().getMethodDesc()),
+                        ints(5),
+                        "org.pitest.mutationtest.engine.gregor.mutators.returns.EmptyObjectReturnValsMutator"),
+                "Fixture.java",
+                "replaced return value with \"\" for " + LambdaIndexFixture.class.getName()
+                        + "::" + emptyString.getMethod(),
+                31, 0);
+        assertEquals("sem:return-empty-string:" + LambdaIndexFixture.class.getName()
+                        + ".lambda#L" + firstLineOfMethod(
+                                rawClassBytes(LambdaIndexFixture.class.getName()),
+                                emptyString.getMethod()) + "@L31",
+                DeltaSignature.of(syntheticNamed, index),
+                "a description naming a synthetic lambda canonicalises to the body source line");
+    }
+
+    @Test
+    void nonBooleanEffectsKeepTheirOwnSignatureAndDoNotCollapseWithStageRemoval() {
+        // spec: C5#O15 — non-boolean effects are semantic but not equivalent to removing a stream
+        // stage; distinct values, targets and lines stay distinct, and the existing boolean-true
+        // stage collapse is unchanged.
+        LambdaTargetIndex index = lambdaIndex("LambdaIndexFixture", "LambdaIndexPredicates");
+        MutationDetails removal = onlyInMethod(
+                streamMutants(RemoveStreamFilterMutator.ID, LambdaIndexFixture.class),
+                "countInlineLambda");
+        String stageDelta = DeltaSignature.of(removal, index);
+        Method lambda = Arrays.stream(LambdaIndexFixture.class.getDeclaredMethods())
+                .filter(m -> m.isSynthetic() && m.getName().startsWith("lambda$countInlineLambda$"))
+                .findFirst().orElseThrow();
+        MutationDetails stringInPredicate = new MutationDetails(
+                new MutationIdentifier(
+                        new Location(
+                                ClassName.fromString(LambdaIndexFixture.class.getName()),
+                                lambda.getName(), "()Z"),
+                        ints(21),
+                        "org.pitest.mutationtest.engine.gregor.mutators.returns.EmptyObjectReturnValsMutator"),
+                "Fixture.java",
+                "replaced return value with \"\" for " + LambdaIndexFixture.class.getName()
+                        + "::" + lambda.getName(),
+                removal.getLineNumber(), 0);
+        String stringDelta = DeltaSignature.of(stringInPredicate, index);
+        assertNotEquals(stageDelta, stringDelta,
+                "a string-return effect in the predicate is not a filter removal");
+        assertTrue(stringDelta.startsWith("sem:return-empty-string:"));
+
+        MutationDetails zero = mutant("returns",
+                "replaced int return with 0 for com.example.Other::size", 17, 1);
+        MutationDetails boxedZero = mutant("returns",
+                "replaced Long return value with 0L for com.example.Other::count", 17, 1);
+        MutationDetails falseReturn = mutant("returns",
+                "replaced boolean return with false for com.example.Other::active", 17, 1);
+        MutationDetails nullReturn = mutant("returns",
+                "replaced return value with null for com.example.Other::label", 17, 1);
+        MutationDetails emptyList = mutant("returns",
+                "replaced return value with Collections.emptyList for com.example.Other::items", 17, 1);
+        MutationDetails emptyMap = mutant("returns",
+                "replaced return value with Collections.emptyMap for com.example.Other::index", 17, 1);
+        MutationDetails emptyOptional = mutant("returns",
+                "replaced return value with Optional.empty for com.example.Other::first", 17, 1);
+        MutationDetails emptyStream = mutant("returns",
+                "replaced return value with Stream.empty for com.example.Other::values", 17, 1);
+        assertEquals("sem:return-zero:com.example.Other.size@L17", DeltaSignature.of(zero, index));
+        assertEquals("sem:return-zero:com.example.Other.count@L17",
+                DeltaSignature.of(boxedZero, index), "primitive and boxed zero share one effect");
+        assertEquals("sem:boolean-return-false:com.example.Other.active@L17",
+                DeltaSignature.of(falseReturn, index));
+        assertEquals("sem:return-null:com.example.Other.label@L17",
+                DeltaSignature.of(nullReturn, index));
+        assertEquals("sem:return-empty-list:com.example.Other.items@L17",
+                DeltaSignature.of(emptyList, index));
+        assertEquals("sem:return-empty-map:com.example.Other.index@L17",
+                DeltaSignature.of(emptyMap, index));
+        assertEquals("sem:return-empty-optional:com.example.Other.first@L17",
+                DeltaSignature.of(emptyOptional, index));
+        assertEquals("sem:return-empty-stream:com.example.Other.values@L17",
+                DeltaSignature.of(emptyStream, index));
+
+        MutationDetails otherLine = mutant("returns",
+                "replaced int return with 0 for com.example.Other::size", 18, 1);
+        assertNotEquals(DeltaSignature.of(zero, index), DeltaSignature.of(otherLine, index),
+                "the source line anchors two returns in one method");
+    }
+
+    @Test
+    void malformedArithmeticAndReturnDescriptionsKeepThePositionalFallbackTotal() {
+        // spec: C5#O16 — unrecognised or malformed arithmetic/return wordings fall back with
+        // #no-target (or #no-source-line when the line is missing) and never throw or drop a mutant.
+        MutationDetails badReturn = mutant(
+                "returns", "replaced int return with 0 for nonsense", 42, 7);
+        assertEquals("pos:7#no-target", DeltaSignature.of(badReturn));
+        MutationDetails badArithmetic = mutant(
+                "math", "Replaced BigDecimal#add with BigDecimal#subtract.", 42, 7);
+        assertEquals("pos:7#no-target", DeltaSignature.of(badArithmetic));
+        MutationDetails noTo = mutant("math", "Replaced integer addition with ", 42, 7);
+        assertEquals("pos:7#no-target", DeltaSignature.of(noTo));
+        MutationDetails noLine = mutant("math",
+                "Replaced integer addition with subtraction", 0, 7);
+        assertEquals("pos:7#no-source-line", DeltaSignature.of(noLine));
+        MutationDetails unknown = mutant("negate", "negated conditional", 42, 7);
+        assertEquals("pos:7#no-target", DeltaSignature.of(unknown));
+        MutationDetails blankReturn = mutant("returns",
+                "replaced return value with \"\" for  ", 42, 7);
+        assertEquals("pos:7#no-target", DeltaSignature.of(blankReturn));
+    }
+
     // ---------------------------------------------------------------- lambda/stream index harness
 
     private static LambdaTargetIndex lambdaIndex(String... simpleNames) {
@@ -515,6 +683,11 @@ class DeltaSignatureTest {
         final MethodMutatorFactory factory = RemoveStreamFilterMutator.ID.equals(operatorId)
                 ? new RemoveStreamFilterMutator()
                 : new StrictRemoveStreamFilterMutator();
+        return mutantsFor(factory, fixture);
+    }
+
+    private static List<MutationDetails> mutantsFor(
+            MethodMutatorFactory factory, Class<?> fixture) {
         MutationEngineConfiguration configuration = new MutationEngineConfiguration() {
             @Override
             public Collection<? extends MethodMutatorFactory> mutators() {
@@ -537,6 +710,14 @@ class DeltaSignatureTest {
                 .findFirst()
                 .orElseThrow(() -> new AssertionError(
                         "no mutant in " + method + ": " + mutants));
+    }
+
+    private static MutationDetails lambdaMutant(List<MutationDetails> mutants, String prefix) {
+        return mutants.stream()
+                .filter(m -> m.getMethod().startsWith(prefix))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError(
+                        "no lambda mutant with prefix " + prefix + ": " + mutants));
     }
 
     private static MethodSource methodSource(String methodName, MutationDetails mutant) {
@@ -623,6 +804,18 @@ class DeltaSignatureTest {
             return java.util.stream.Stream.of(4, 5, 6)
                     .filter(LambdaIndexPredicates::other)
                     .count();
+        }
+
+        static java.util.List<Integer> mapIncrement(java.util.List<Integer> values) {
+            return values.stream()
+                    .map(value -> value + 1)
+                    .collect(java.util.stream.Collectors.toList());
+        }
+
+        static java.util.List<String> mapLabel(java.util.List<Integer> values) {
+            return values.stream()
+                    .map(value -> value.toString())
+                    .collect(java.util.stream.Collectors.toList());
         }
     }
 }
