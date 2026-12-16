@@ -667,4 +667,38 @@ field-write query).
 heuristic misses (add the marker to the classifier, not a plugin); or C5 semantic delta signatures
 land, making INEFFECTIVE fire on real equivalent mutants rather than only on delta collisions.
 
+---
+
+## 2026-12-16 — Phase 7 gate: mutation analysis dominates, accelerated runner (C9) not warranted
+
+**Decision.** The Phase 7 measure-first gate is answered from the controlled dogfood measurement
+in `docs/execution-economy.md`. Test-execution overhead dominates: PIT's mutation analysis is
+96–98% of wall (164/167 s in the verbose run; generation <1 s, coverage/dependency analysis 2 s),
+and 194 min for 56,727 Defects4J mutants agrees. But the C9 accelerated runner is **not** built:
+the JUnit 5/test-execution slice it could attack is ~188 s CPU ≈ 24 s wall (~14% of wall), while
+PIT's own per-mutant hot-swap redefinition (240 s CPU, 56% of per-mutant CPU) and Bradley's report
+`runEnd` (~49 s, ~29% of wall) are outside it, against the highest maintenance risk on the
+roadmap (test-plugin ABI break, two-PIT-version CI).
+
+**The cheaper levers, measured.** Killing-test memoisation per `(class, method)` saves 8.6% of
+test executions (9.3% per operator) ≈ 1–2% wall; the oracle "killer first" ordering ceiling is
+−58.9% test executions; the largest measured avoidable block is the Bradley `runEnd` report
+render at ~29% of wall. Recommendation: profile the report render first, then memoisation; a
+history-driven prioritiser only if more is needed; revisit C9 only after those and a quiet-machine
+profile showing JUnit 5 container setup over half of total wall.
+
+**The alternative that lost.** Building C9 now because the gate's literal condition
+("test-execution overhead dominating") is met — rejected: the condition is met, but the slice a
+replacement runner can remove is a minority of measured wall, and the measurement itself surfaces
+a cheaper 29% render block. Also rejected: claiming generation/bytecode dominates — the timers
+show it is <1%.
+
+**Cost.** No production code; one document and this record. Absolute wall figures were taken
+under concurrent build load (12-vCPU host, load ~37), recorded as a caveat; shares rely on PIT's
+internal timings.
+
+**Revisit when.** A quiet-machine profile on a real project shows JUnit 5 container setup above
+half of total wall (C9's case), or after the report-render and memoisation levers land and the
+remaining test-execution share is re-measured.
+
 
