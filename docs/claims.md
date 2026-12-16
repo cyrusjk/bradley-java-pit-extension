@@ -20,10 +20,10 @@ Last audited: 2026-12-16.
 | C-03 | 847 unit tests | `src/test/java` | script |
 | C-04 | 27 packages under `bradley.pit` | `src/main/java/bradley/pit` | script |
 | C-05 | SPDX header on every source file under `src/` (corpus fixtures carry none — they are test inputs, not distributed source) | every `src/**/*.java` | script |
-| C-06 | A suite of PIT plugins (operators, scoping, storage, reporting); no engine written or forked | git history; `DESIGN.md` §1, §10 | manual |
-| C-07 | Clean-room derivation: public sources only, no vendor binaries or source inspected | `DESIGN.md` §1; git history | manual |
+| C-06 | A suite of PIT plugins (operators, scoping, storage, reporting); no engine written or forked | git history; `docs/agent/DESIGN.md` §1, §10 | manual |
+| C-07 | Clean-room derivation: public sources only, no vendor binaries or source inspected | `docs/agent/DESIGN.md` §1; git history | manual |
 | C-08 | One flat single-module build | `settings.gradle` | manual |
-| C-09 | Phase 6 complete | `PLAN.md` §5 | manual |
+| C-09 | Phase 6 complete | `docs/agent/PLAN.md` §5 | manual |
 | C-10 | Every architectural and guard check registered on `verify` in `build.gradle` (23 tasks, plus `checkDogfood` on the pinned-PIT, JDK-25 leg only) | `build.gradle` `verify` task | manual |
 | C-11 | Defects4J Math evaluation: 106/106 bugs, 56,727 mutants, 37,474 killed (66.1%; 76.5% of covered), viability 99.79% (11 JUnit 3 bugs re-scored with `suite.setName` stripped in scratch test sources) | `docs/results-math.json`; `docs/G4-evaluation.md` | manual |
 | C-12 | G4 external evaluation viability 1.000 on jsoup.nodes, commons-lang3.math and jimfs | `docs/G4-evaluation.md` | manual |

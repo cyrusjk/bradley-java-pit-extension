@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Two checks on test specs, plus a traceability matrix:
 
-1. Every @Test carries a `spec:` line (PLAN.md §2.2) — a test whose expected value came from
+1. Every @Test carries a `spec:` line (docs/agent/PLAN.md §2.2) — a test whose expected value came from
    watching the code is a transcript.
 2. Every `NS#ID` reference in a spec line resolves to a real obligation (`O<n>`) or invariant
    (`I<n>`) in `docs/contracts/NS.md`. Forward-only: a pointer that names nothing must fail rather
@@ -13,7 +13,7 @@ surfaced for the human (S3/S4), not a build failure. A dangling reference is the
 job and is assumed to have already failed the build.
 
 The `NS#ID` form is the machine-checkable half of a spec line. Prose after it — a human summary,
-`PLAN.md §2.2`, section names — is the pointer's reader, not its payload, and is not checked.
+`docs/agent/PLAN.md §2.2`, section names — is the pointer's reader, not its payload, and is not checked.
 
 Usage:
   check_spec.py [PATH ...]           forward check (gate); default src/test/java

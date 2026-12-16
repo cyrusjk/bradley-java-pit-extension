@@ -48,7 +48,7 @@ One JSON line per mutant in `<reportDir>/findings.jsonl`:
 ### The gap
 
 A survivor tells the operator *where* (file:line) and *what* (operator) but never *what to do*.
-`DESIGN.md §5` already sketches the richer model that is not implemented: a status taxonomy where
+`docs/agent/DESIGN.md §5` already sketches the richer model that is not implemented: a status taxonomy where
 each row carries a reviewer action —
 
 | Status | Meaning | Reviewer action |
@@ -547,7 +547,7 @@ is ordered until D1–D5 are decided.
   `MutantStatus` stays 9-valued.
 - **R3 — minimal `--explain`/provenance.** Per D4. *Done:* shipped as P3.2 (2026-12-15), at full
   scope per the 2026-12-15 ruling — contract `P3.2.md`.
-- **R4 — aggregate event series (P6.6).** As written in `PLAN.md`, or merged with R5 per D5.
+- **R4 — aggregate event series (P6.6).** As written in `docs/agent/PLAN.md`, or merged with R5 per D5.
   *Done:* shipped as the P6.6 mutation series (contract `P6.6.md`, restored per D5): one aggregate
   line per run (`metricsPath`/`metrics.retention`, config keys `metrics.path`/`metrics.retention`)
   beside the coverage series; collection only, `:checkMetrics` proves it end-to-end.
@@ -556,5 +556,5 @@ is ordered until D1–D5 are decided.
 
 ---
 
-*Related:* `DESIGN.md §5` (reporting taxonomy), `§C13` (SARIF decision), `PLAN.md §5` (P6.6),
+*Related:* `docs/agent/DESIGN.md §5` (reporting taxonomy), `§C13` (SARIF decision), `docs/agent/PLAN.md §5` (P6.6),
 contracts `P4.3`, `P4.4`, `P5.2`, `P6.5`, `P6.6`.

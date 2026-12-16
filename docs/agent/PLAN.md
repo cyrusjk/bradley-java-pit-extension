@@ -1,7 +1,7 @@
 # Project plan and roadmap
 
 **Status:** plan, pre-implementation
-**Companion:** `docs/DESIGN.md` (concepts, kill list, SPI map, spike backlog) — the source of truth
+**Companion:** `docs/agent/DESIGN.md` (concepts, kill list, SPI map, spike backlog) — the source of truth
 for *what* and *why*. This document covers *in what order* and *under what controls*.
 **Author:** Project maintainer
 **Last updated:** 2026-12-08
@@ -44,7 +44,7 @@ Every work item ends with all of these, pasted into the change description as an
 
 1. **The command that proves it** and its real output — a build, a test run, a diff, a count.
 2. **What was not verified**, stated plainly. "Untested on Kotlin" is acceptable; silence is not.
-3. **The doc delta** — which section of `DESIGN.md` this changed, or "none".
+3. **The doc delta** — which section of `docs/agent/DESIGN.md` this changed, or "none".
 4. **The blast radius** — files touched, and whether any of them is a decision record.
 
 ### 2.2 The verification ladder — and what tests do not fix
@@ -162,7 +162,7 @@ So the levers, in order of effect:
    never testing anything. Twenty lines, and it catches the 8–17% class that is actively harmful.
 3. **Obligations, not adjectives.** "Write thorough tests" does not survive four prompting
    strategies. Each feature carries a checklist derived from its own semantics — null, empty,
-   negative, boundary, error path, default branch — written into `DESIGN.md` beside the feature.
+   negative, boundary, error path, default branch — written into `docs/agent/DESIGN.md` beside the feature.
 4. **Cite the spec** per test, as in §2.2. Reviewable, greppable, and it makes a weak oracle
    visible in the diff rather than in production.
 5. **A corpus of red-first pairs** in-repo (bug → failing test → fix), retrieved as context.
@@ -184,7 +184,7 @@ its bugs and produce the same fault-enforcing tests, at twice the cost.
   reads the implementation writes tests that agree with it, including where it is wrong (8–17%,
   §2.7). Fixtures are input, not the system under test, so they are not blinded.
 - **Never let the two agents negotiate.** A disagreement between test author and implementer is a
-  spec ambiguity, and it goes to `DESIGN.md` or the human. Left to reconcile, they converge on the
+  spec ambiguity, and it goes to `docs/agent/DESIGN.md` or the human. Left to reconcile, they converge on the
   implementation's behaviour — which is exactly what the barrier exists to prevent.
 - **Model choice is secondary but not free.** A different model family for adversarial review,
   because shared biases are the thing being tested for. For test *generation*, a cheaper model is
@@ -201,7 +201,7 @@ its bugs and produce the same fault-enforcing tests, at twice the cost.
 | Corpus expansion for an operator family | yes | output is a mutant count, verifiable by script |
 
 Side effect worth keeping: **the delegation boundary is a documentation test.** Anything that cannot
-be briefed to a fresh agent in one page is under-specified in `DESIGN.md` — and that is a defect
+be briefed to a fresh agent in one page is under-specified in `docs/agent/DESIGN.md` — and that is a defect
 worth fixing in the doc rather than in the brief.
 
 ### 2.9 Operating topology
@@ -210,7 +210,7 @@ One orchestrator, two producers, one mechanical gate. The orchestrator sequences
 evidence; it does not judge semantics.
 
 ```
-DESIGN.md §spec table ──► brief (verbatim, archived) ──┬──► B: behavioural tests (blind to impl)
+docs/agent/DESIGN.md §spec table ──► brief (verbatim, archived) ──┬──► B: behavioural tests (blind to impl)
                                                         │
 contract: signatures + javap dump ──────────────────────┘
                                                         └──► A: implementation (may read the tests)
@@ -251,7 +251,7 @@ Tier A analysis arriving early and for free.
 addressing); splitting it across producers costs more than it catches. Single agent, human review,
 adversarial pass at the gate.
 
-**Executed per work item by `PIPELINE.md`** — the contract template, the three briefs, stages S0–S8,
+**Executed per work item by `docs/agent/PIPELINE.md`** — the contract template, the three briefs, stages S0–S8,
 the named checks, and the classification of every work item as FULL (contract required), INLINE or
 MECHANICAL. P1.5 is that pipeline's dry run.
 
@@ -306,7 +306,7 @@ adversarial review has produced either a failing case or a written "could not br
 
 ### Phase 0 — Ground truth (5–8 S, G1)
 
-Throwaway code. The only deliverable is written answers in `DESIGN.md §11`.
+Throwaway code. The only deliverable is written answers in `docs/agent/DESIGN.md §11`.
 
 | Spike | Question | Why it gates everything |
 |---|---|---|
@@ -321,7 +321,7 @@ Method: each spike is a single file plus a PIT run against a small fixture, dele
 except for its recorded answer. No spike may exceed two sessions; if it does, the answer is
 "needs design" and the dependent feature moves to a later phase.
 
-**DoD:** six answers in `DESIGN.md`, each stating what was observed, not what was expected, plus
+**DoD:** six answers in `docs/agent/DESIGN.md`, each stating what was observed, not what was expected, plus
 the command that produced the observation.
 
 ### Phase 1 — Substrate and one vertical slice (6–10 S, G2)
@@ -438,7 +438,7 @@ corpus delta.
 | P2.12 | Reactive two-way flattening swap: `SWAP_MAP_MUTINY` (`flatMap` ⇄ `concatMap`), `SWAP_MAP_AKKA` (`flatMapConcat` ⇄ `flatMapMerge`) | owner `io.smallrye.mutiny.Multi` / `akka.stream.javadsl.Source`+`Flow`; Akka is arity-changing. Isolation is a first-class invariant |
 
 **DoD:** for each family — corpus delta explained; no invalid bytecode (verifier runs in CI over
-every generated class); kill counts on both fixtures recorded; `DESIGN.md` operator table
+every generated class); kill counts on both fixtures recorded; `docs/agent/DESIGN.md` operator table
 regenerated rather than hand-edited.
 
 **G3 question**: does each operator family demand a fix no other family demands — does every
@@ -692,14 +692,14 @@ are deliberately allowed to run long because they are cheap to extend and expens
 | **Identity migration later** | high if deferred | C3b designed in Phase 3, never retrofitted |
 | **History rot** | medium | source-addressed keys; sampled re-verification fails the build |
 | **Plan becomes the product** — too much documentation, no code | medium | each phase's first commit is code or a corpus, never a document |
-| **Scope creep from a good idea mid-phase** | high | it goes in `DESIGN.md §8`, not in the branch |
+| **Scope creep from a good idea mid-phase** | high | it goes in `docs/agent/DESIGN.md §8`, not in the branch |
 
 ---
 
 ## 8. Tracking
 
 - One checklist per phase, in the tracker of choice, mirrored from §5.
-- `DESIGN.md` is updated at every gate, not continuously — a design doc that changes daily is a
+- `docs/agent/DESIGN.md` is updated at every gate, not continuously — a design doc that changes daily is a
   diary.
 - A single `docs/decisions.md` holds one-paragraph records for decisions that were not obvious,
   appended at the moment of the decision, with the alternative that lost. No ADR ceremony beyond

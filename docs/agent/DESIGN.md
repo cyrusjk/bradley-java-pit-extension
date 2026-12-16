@@ -133,7 +133,7 @@ hand-rolled simulation over the buffered method that tracks operand-stack **dept
 so a join whose predecessors disagree is refused rather than guessed. This is the model the operators
 actually use. An earlier `core.FrameModel` (straight-line, `TypeRef`-based, no joins) was built
 speculatively and deleted under the YAGNI directive once it proved unused — see the Phase 1 checkpoint
-in `PLAN.md`. There is exactly one frame model now: this one.
+in `docs/agent/PLAN.md`. There is exactly one frame model now: this one.
 
 **Generic signatures — not implemented (deferred).** The generic-signature half of this model is not
 built: the operators track erased shape only, so `SWAP_PARAMS`'s generic-type check (P2.2 O4/I2) is

@@ -13,7 +13,7 @@ cleaning up the untracked scratch at the working-tree root), not missing documen
 | 1 | Licence headers | Done — Apache-2.0, SPDX on all 304 `src/**/*.java`; corpus fixtures deliberately excluded (reason below) |
 | 2 | `NOTICE` | Done — `NOTICE` |
 | 3 | README capability table, quick start, evaluation link | Done — `README.md`; claims register audited (`docs/claims.md`, last audited 2026-12-16) |
-| 4 | `CONTRIBUTING` | Done — `CONTRIBUTING.md` (gates, contract process → `docs/PIPELINE.md`, commit style) |
+| 4 | `CONTRIBUTING` | Done — `CONTRIBUTING.md` (gates, contract process → `docs/agent/PIPELINE.md`, commit style) |
 | 5 | CI matrix (PIT 1.29.10 / 1.30.2 × JDK 11 / 25) | Done and verified locally; the default leg (1.30.2 + JDK 25) re-verified on `670a8cd` 2026-12-16; GitHub-hosted run not yet observed (§5) |
 | 6 | Secret/path scan of git history | Done — no secrets; findings recorded (§6): author email in history (open), absolute local paths in tracked docs and history (open), untracked `10` (open) |
 | 7 | Name / trademark | **Deferred** — belongs to the external naming doc; only a public-search sanity check done (§7) |
@@ -23,7 +23,7 @@ cleaning up the untracked scratch at the working-tree root), not missing documen
 
 ## 1. Licence
 
-The project decision (`docs/PLAN.md` §3.1) is **Apache-2.0**, not AGPL; `LICENSE` is the standard
+The project decision (`docs/agent/PLAN.md` §3.1) is **Apache-2.0**, not AGPL; `LICENSE` is the standard
 Apache License 2.0 text. Every Java source file under `src/` (187 main + 117 test = 304 files)
 carries the two-line SPDX header:
 
@@ -51,7 +51,7 @@ regeneration for no licensing benefit. The claims register (C-05) states this sc
   from that project is copied, and the attribution is retained.
 - Runtime and test-only dependencies with their licences (none redistributed) — including the
   test-scoped Mutiny 1.10.0 pin from the CI matrix (§5).
-- Design sources (published research + PIT's published SPI; `docs/DESIGN.md` §14).
+- Design sources (published research + PIT's published SPI; `docs/agent/DESIGN.md` §14).
 
 ## 3. README and claims
 
@@ -77,7 +77,7 @@ C-11–C-13 carry the D4J, G4 viability and equivalent-mutant numbers.
 `CONTRIBUTING.md` covers: JDK setup (Gradle JVM 17+/25, Java 11 toolchain leg), the build/test
 commands and compat-matrix flags, the gate table and the rules about not weakening or regenerating
 baselines, the contract process (FULL/INLINE/MECHANICAL/SPIKE, `docs/contracts/TEMPLATE.md`,
-S0–S8, approval at phase checkpoints, linking `docs/PIPELINE.md`), the structural constraints
+S0–S8, approval at phase checkpoints, linking `docs/agent/PIPELINE.md`), the structural constraints
 (no PIT types outside `bradley.pit.*`, no unrelocated ASM, forbidden APIs), derived docs, the
 commit style (`type(scope): summary` from the existing history), and licence/SPDX/NOTICE duties.
 The gate count in its Gates section was corrected from 18 to 23 during this refresh.
@@ -155,7 +155,7 @@ Findings for the maintainer:
 
 1. **Author email in git history (still open).** 338 of 365 commits are authored as
    `cyrusjk <17985665+cyrusjk@users.noreply.github.com>`. That personal email becomes public the moment the repository is
-   pushed. `docs/PLAN.md` forbids touching the git history as part of normal work, so this is a
+   pushed. `docs/agent/PLAN.md` forbids touching the git history as part of normal work, so this is a
    maintainer decision: publish as-is, or rewrite author metadata before the first push
    (`git filter-repo --email-callback ...`), which changes every commit hash. This document itself
    quotes the address (§6 and §8) — sanitise it along with the decision.
@@ -177,7 +177,7 @@ Findings for the maintainer:
 
 ## 7. Name / trademark — deferred
 
-`docs/PLAN.md` §3.2 and §5 place naming outside this repository (the naming document lives
+`docs/agent/PLAN.md` §3.2 and §5 place naming outside this repository (the naming document lives
 elsewhere); the package/group id `bradley` and version `0.1.0-SNAPSHOT` are placeholders by design.
 
 A public-web sanity check on 2026-12-15 found no mutation-testing product or PIT plugin named

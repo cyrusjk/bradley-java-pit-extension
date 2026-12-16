@@ -35,4 +35,4 @@ Test-only dependencies (not bundled; pinned versions are in build.gradle)
 
 Design sources
   Operator semantics and the design were derived from published research and PIT's published
-  SPI; see docs/DESIGN.md §14. No vendor documentation or implementation was used.
+  SPI; see docs/agent/DESIGN.md §14. No vendor documentation or implementation was used.

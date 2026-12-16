@@ -29,7 +29,7 @@ operators alike), not just Bradley's own.
 | **Base PIT** | the `History` SPI invalidates at class granularity — a changed class re-runs *every* mutant in it. |
 | **Bradley** | `MutantKey` = method content hash + operator + delta signature, keying individual mutants, so only the mutants whose own code changed re-run. |
 | **Gap closed** | speed — the dominant lever on large code bases: re-run the changed slice, not the whole class. |
-| **Status** | shipped (P5.5–P5.6 keyer, reuse P6.1–P6.5). Upstream candidate — `PLAN.md` follow-up: mutant-level filtering/prioritisation hooks on the `History` SPI. Use cases and gaps in PIT 1.30.2's SPI: `upstream-history-spi.md`. |
+| **Status** | shipped (P5.5–P5.6 keyer, reuse P6.1–P6.5). Upstream candidate — `docs/agent/PLAN.md` follow-up: mutant-level filtering/prioritisation hooks on the `History` SPI. Use cases and gaps in PIT 1.30.2's SPI: `upstream-history-spi.md`. |
 
 The keying is operator-agnostic: every mutant — PIT's standard mutators and Bradley's own alike — is
 keyed the same way, so this is not scoped to Bradley's operators. It does not, however, change PIT's
@@ -97,7 +97,7 @@ been checked against PIT 1.30.2's actual seam (evidence below each).
 |---|---|---|
 | RTA precision (reachable test analysis) | blocked from a plugin (no PIT seam) | PIT 1.30.2 has no reachability-analysis phase to tune. Test selection is exact dynamic block coverage (`DefaultTestPrioritiser.pickTests` → `CoverageDatabase.getTestsForBlockLocation`), and the instrumented class set is fixed from `ReportOptions` in `SettingsFactory.createCoverageOptions` / `CoverageOptions.getFilter` with no plugin SPI. `TestPrioritiserFactory` can only re-order/filter the candidate tests already derived from coverage; `CoverageTransformer` runs after test assignment (report-only). Bradley's own RTA is `RtaPolicy`/`ClosureHash` (P6.2), not a PIT extension point. Evidence below. |
 | Test prioritisation (fail-fast kill) | blocked from a plugin | PIT's `TestPrioritiser` is called once per mutant while mutations are generated, before any test runs, and gets no results (`MutationSource.createMutations`; `assignTests(MutationDetails)`), so neither within-run killing-test memoisation nor "order tests by last killer" has a plugin seam — verified 1.30.2/1.29.10 (`docs/decisions.md` 2026-12-16). Static or prior-run ordering is reachable, but a persisted prior killer only exists for the mutants Bradley's reuse already skips (unchanged key + class fingerprint), so it has no measured benefit; per-mutant result feedback is the upstream candidate. |
-| Test-framework plugins (`TestPluginFactory`) | seam verified, C9 not triggered | A custom `TestPluginFactory` owns test discovery (`TestUnitFinder`/`TestSuiteFinder`), environment check and full test execution (`TestUnit.execute(ResultCollector)`), including container/engine lifecycle; PIT loads every `TestPluginFactory` on the client classpath via `META-INF/services` and combines them by `Configuration.priority()` — `--testPlugin` is **defunct** in 1.30.2. It cannot change test selection/order (`testsInOrder` is fixed before execution) or hot-swap. Candidate use is C9's accelerated/container-reusing JUnit 5 runner, bounded by the measured test-execution slice (~20% wall); revisit only on C9's quiet-machine trigger (`docs/execution-economy.md`, `docs/DESIGN.md` C9). Also the discovery-time seam for test-side control annotations (`docs/annotations.md` §3). Evidence below. |
+| Test-framework plugins (`TestPluginFactory`) | seam verified, C9 not triggered | A custom `TestPluginFactory` owns test discovery (`TestUnitFinder`/`TestSuiteFinder`), environment check and full test execution (`TestUnit.execute(ResultCollector)`), including container/engine lifecycle; PIT loads every `TestPluginFactory` on the client classpath via `META-INF/services` and combines them by `Configuration.priority()` — `--testPlugin` is **defunct** in 1.30.2. It cannot change test selection/order (`testsInOrder` is fixed before execution) or hot-swap. Candidate use is C9's accelerated/container-reusing JUnit 5 runner, bounded by the measured test-execution slice (~20% wall); revisit only on C9's quiet-machine trigger (`docs/execution-economy.md`, `docs/agent/DESIGN.md` C9). Also the discovery-time seam for test-side control annotations (`docs/annotations.md` §3). Evidence below. |
 
 ## RTA precision — SPI verification (PIT 1.30.2)
 
@@ -133,7 +133,7 @@ been checked against PIT 1.30.2's actual seam (evidence below each).
     `tooling/MutationCoverage.java:162`): a coarse test-class filter for the coverage run, not
     reachability.
 - **Bradley already has an RTA.** `bradley.pit.bytecode.RtaPolicy` + `ClosureHash` (opt-in via
-  `rtaSafeTypes` / `rtaClosedWorld`, P6.2, `docs/DESIGN.md` C7) is Bradley's own dependency-closure
+  `rtaSafeTypes` / `rtaClosedWorld`, P6.2, `docs/agent/DESIGN.md` C7) is Bradley's own dependency-closure
   invalidation for history reuse, not a PIT extension point and unrelated to PIT's test selection.
 
 **Evidence.** Sources read from the Gradle cache: `pitest-1.30.2-sources.jar` and
@@ -224,12 +224,12 @@ returns `org.pitest.testapi.Configuration` (the task body's name predates this c
   discovery runs with the plugin loaded, though the shipped `@Stake`/`@Domain` read test bytecode at
   report time without it.
 - Cost constraint: PIT's changelog marks the 1.0.0 test-plugin contract as a hard ABI break for
-  external plugins; pin a tested PIT range and CI on two versions (`docs/DESIGN.md` §10).
+  external plugins; pin a tested PIT range and CI on two versions (`docs/agent/DESIGN.md` §10).
 
 **Revisit trigger.** C9's gate: the accelerated/container-reusing runner is revisited only after the
 report-render trim and prioritiser work, and only if a quiet-machine profile shows JUnit 5 container
 setup is over half of total wall on a real project (`docs/execution-economy.md` Recommendation;
-`docs/DESIGN.md` C9). The current profile puts the whole test-execution slice at ~20–23% of wall and
+`docs/agent/DESIGN.md` C9). The current profile puts the whole test-execution slice at ~20–23% of wall and
 does not separate container setup from test bodies, so C9's default ("not worth the maintenance")
 still stands — the seam exists and is reachable if that gate fires.
 

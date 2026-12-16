@@ -2,7 +2,7 @@
 
 Thanks for considering a contribution. Bradley is a small, gate-heavy project: every claim it
 makes is backed by a command, and every guard is itself tested. The rules below are the short
-version of [`docs/PIPELINE.md`](docs/PIPELINE.md) and [`docs/PLAN.md`](docs/PLAN.md).
+version of [`docs/agent/PIPELINE.md`](docs/agent/PIPELINE.md) and [`docs/agent/PLAN.md`](docs/agent/PLAN.md).
 
 ## Set up
 
@@ -55,7 +55,7 @@ contract; and **never regenerate a baseline to hide an untriaged survivor** — 
 
 ### Contract process
 
-Every work item is executed by [`docs/PIPELINE.md`](docs/PIPELINE.md). In short:
+Every work item is executed by [`docs/agent/PIPELINE.md`](docs/agent/PIPELINE.md). In short:
 
 1. **Classify the item** — FULL (externally observable behaviour, contract required), INLINE
    (internal mechanism, single agent + review), MECHANICAL (fixture/script), or SPIKE (an answer,
