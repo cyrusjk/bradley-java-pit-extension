@@ -69,7 +69,7 @@ base `History` SPI for anyone *not* running Bradley — that is the upstream con
 | **Base PIT** | `JUnitCustomRunnerTestUnitFinder.isJUnitThreeSuiteMethodNotForOwnClass` compares the runner description's class name to the test class name; a JUnit 3 `suite()` that calls `suite.setName("...")` makes them differ, so the class is dropped (`Found 0 tests`). |
 | **Bradley** | no change — relies on stock PIT discovery; the gap surfaced through the Defects4J Math evaluation (`docs/d4j-junit3-gap.md`). |
 | **Gap closed** | correctness — JUnit 3 `TestCase` classes whose `suite()` renames the suite are discovered (accept the suite when its children belong to the examined class); aggregator suites of other classes stay rejected. |
-| **Status** | ready to file. Issue text, verified minimal repro, one-method patch and filing checklist in `upstream-junit3-suitemethod.md`. |
+| **Status** | upstream proposed — existing issue https://github.com/hcoles/pitest/issues/863 ("PIT finds only a subset of tests", open; thread names `isJUnitThreeSuiteMethodNotForOwnClass` and `suite.setName`). Issue text, verified minimal repro and one-method patch (not yet in the thread) in `upstream-junit3-suitemethod.md`. |
 
 ## Additive value — Bradley's layer, not base-PIT gaps
 
