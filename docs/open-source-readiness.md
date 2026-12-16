@@ -115,11 +115,14 @@ Changes needed to make the matrix real (all in `build.gradle` / `gradle.properti
 | 1.29.10 | 25 | **green** |
 | 1.29.10 | 11 | **green** |
 
-**Known flake (not introduced by Phase 9):** `:checkDogfood` is not fully deterministic — across
-repeated identical runs the same tree reported 1096/20 survived with one KILLED→SURVIVED
-regression (`bradley.REMOVE_CHAINED_CALL d=76`, `RatchetGate.check`) and 1097/19 survived with
-none. The gate is therefore intermittently red on the pinned leg. This needs triage by the owner
-of the dogfood gate before CI can be considered reliably green.
+**Known flake (resolved 2026-12-16):** `:checkDogfood` was not fully deterministic — repeated
+identical runs on the same tree could report one KILLED→SURVIVED regression
+(`bradley.REMOVE_CHAINED_CALL d=76`, `RatchetGate.check`) depending on `HashMap`/`Map.copyOf`
+salt luck. Root causes fixed in shared code: `Baseline`, `HistoryStore` snapshots and
+`RunSnapshot` now preserve deterministic iteration order, and `ClosureHash` treats array
+descriptors as JVM types so enum-switch methods no longer pick up the random unresolved
+dependency nonce. Three consecutive identical runs produced the same 1969 keys/statuses and
+gate verdict (1900 killed, 25 survived); see `docs/dogfood-backlog.md` for the triage.
 
 **Not verified:** the workflow has not run on GitHub-hosted runners (no remote yet); the
 `actions/setup-java` multi-version env-var behaviour and `gradle/actions/setup-gradle` caching are
@@ -170,7 +173,10 @@ The repository is not ready to push yet. Open items, all maintainer-owned:
    `group = 'bradley'`, `archivesName = 'bradley'`, version `0.1.0-SNAPSHOT`), and repository URL
    in `README.md` (`git clone <repository-url>` placeholder).
 2. **Git author identity** — §6 finding 1 (publish `17985665+cyrusjk@users.noreply.github.com` or rewrite history).
-3. **Flaky dogfood gate** — §5 flake on `REMOVE_CHAINED_CALL d=76`; triage before relying on CI.
+3. **Flaky dogfood gate** — **resolved 2026-12-16**: the `REMOVE_CHAINED_CALL d=76` flake is
+   fixed (deterministic map iteration in `Baseline`/`HistoryStore`/`RunSnapshot`, array
+   descriptors excluded from the `ClosureHash` nonce, reverse-ordered test input); three
+   identical dogfood runs now pass the gate.
 4. **Commit the working tree** — the tree currently carries a large amount of uncommitted work
    from other items (and is being edited concurrently); publication needs a clean committed state
    with `./gradlew build verify` green on the default (pinned) leg.

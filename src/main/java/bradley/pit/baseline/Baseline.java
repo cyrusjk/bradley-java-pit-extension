@@ -17,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -33,7 +34,9 @@ public final class Baseline {
     private final Map<String, String> fingerprints;
 
     private Baseline(Map<MutantKey, MutantResult> results, Map<String, String> fingerprints) {
-        this.results = Map.copyOf(results);
+        // Preserve the caller's iteration order: Map.copyOf salts it per JVM, so anything that
+        // iterates the baseline without re-sorting would be non-deterministic across runs.
+        this.results = Collections.unmodifiableMap(new LinkedHashMap<>(results));
         this.fingerprints = Map.copyOf(fingerprints);
     }
 

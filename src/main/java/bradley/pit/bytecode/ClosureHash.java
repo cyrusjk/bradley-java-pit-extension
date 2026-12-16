@@ -620,9 +620,13 @@ public final class ClosureHash {
             // A javax.* reference resolves through jarHash like any dependency. The handful of JDK
             // classes under javax.* (javax.crypto, javax.net, javax.sql, javax.swing, javax.xml) are
             // the accepted edge — they fail to resolve and re-run rather than silently reuse.
+            // Array descriptors (e.g. [L...; from an enum switch's values().clone()) are JVM
+            // synthetic types: the component is folded through the value/creation reference, so
+            // the array itself contributes nothing and must not leak into the random nonce.
             return dottedName.startsWith("java.")
                     || dottedName.startsWith("jdk.")
-                    || dottedName.startsWith("sun.");
+                    || dottedName.startsWith("sun.")
+                    || dottedName.startsWith("[");
         }
     }
 
