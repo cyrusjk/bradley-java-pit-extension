@@ -37,7 +37,7 @@ Compat matrix legs can be run locally:
 
 ### Gates
 
-`verify` wires 18 checks; each fails loudly on the condition in its name. The full table is in
+`verify` wires 23 checks; each fails loudly on the condition in its name. The full table is in
 [`README.md`](README.md#guards). The ones you will meet most often:
 
 | Command | When it fires |
