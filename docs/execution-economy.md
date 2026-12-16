@@ -131,8 +131,11 @@ executions):
   - per `(class, method)`: 5,765 → 5,272 executions, **−8.6%**;
   - per `(class, method, operator)`: **−9.3%**;
   - per class only: no gain (−0.7% worse — the last killer may not cover the next mutant).
-  This is nearly free to implement (PIT `TestPrioritiser` / candidate ordering), but since test
-  execution is ~14% of wall its expected wall benefit is only ~1–2%.
+  The saving is bounded to ~14% of wall, so its expected wall benefit is only ~1–2% — and it is
+  **not reachable from a plugin**: verified against PIT 1.30.2 / 1.29.10, `TestPrioritiser`
+  assigns tests per mutant before execution starts (`buildMutationTests` → `MutationSource`) and
+  never sees a result, so within-run "last killer" feedback has no SPI seam (`docs/decisions.md`
+  2026-12-16). The measurement is the upper bound if PIT gains that hook.
 - **Prioritisation**: 66.5% of killed mutants are already killed by the first test PIT tries (mean
   killer position 1.8). The oracle ceiling ("killer always first") cuts test executions from 5,765
   to 2,368 (**−58.9%**). A history-learned prioritiser is the only lever with real headroom in this
@@ -148,8 +151,10 @@ dominates over generation/analysis, but the part a replacement runner can attack
 total cost, and its maintenance risk is the highest on the roadmap. Instead:
 
 1. Profile and trim the Bradley listener `runEnd` (~49 s / 29% here) — the cheapest measured win.
-2. Add killing-test memoisation (per `(class, method)` or `(class, method, operator)`), expecting
-   ~9% fewer test executions (~1–2% wall) for little code.
+2. Killing-test memoisation (per `(class, method)` or `(class, method, operator)`) would save ~9%
+   of test executions (~1–2% wall), but PIT's `TestPrioritiser` SPI is pre-execution only and gets
+   no result feedback, so it is blocked from a plugin (`docs/decisions.md` 2026-12-16); needs an
+   upstream hook first.
 3. If more speed is needed, a history-driven test prioritiser has a 59% test-execution ceiling to
    aim at; revisit C9 only after 1–3 and only if a quiet-machine profile shows JUnit 5 container
    setup is over half of total wall on a real project.

@@ -87,5 +87,5 @@ established opportunities.
 | Point | Bradley status | Notes |
 |---|---|---|
 | RTA precision (reachable test analysis) | untouched | the "walk project code + one step into dependencies" thread — tuning PIT's reachability for precision vs cost. |
-| Test prioritisation (fail-fast kill) | untouched | order tests to kill mutants fastest; a performance lever on the execution side. Needs SPI verification. |
+| Test prioritisation (fail-fast kill) | blocked from a plugin | PIT's `TestPrioritiser` is called once per mutant while mutations are generated, before any test runs, and gets no results (`MutationSource.createMutations`; `assignTests(MutationDetails)`), so within-run killing-test memoisation has no plugin seam — verified 1.30.2/1.29.10 (`docs/decisions.md` 2026-12-16). Only static or prior-run ordering is reachable; per-mutant result feedback is an upstream candidate. |
 | Test-framework plugins (`TestPluginFactory`) | rides PIT's JUnit/TestNG | Bradley relies on PIT's adapters; a custom plugin is a possible seam for framework-specific hooks. Needs SPI verification. |

@@ -731,7 +731,6 @@ status keeps it visible.
 EQUIVALENT suggesting an equivalence annotation); then extend the derivation, not the enum.
 
 ---
-
 ## 2026-12-16 — Report-render trim: cache the closure walk and classpath bytes; correct the Phase 7 `runEnd` attribution
 
 **Decision.** Apply the 2026-12-16 Phase 7 recommendation #1 by trimming the listener's measured
@@ -798,4 +797,53 @@ same-operator repeated write to one field on one line is the same mutation.
 operator needs cross-operator equivalence; extend the recognised effects in `DeltaSignature`, not
 the key shape or the status enum.
 
+## 2026-12-16 — Killing-test memoisation blocked: PIT's `TestPrioritiser` SPI runs before execution and receives no results
 
+**Decision.** Killing-test memoisation (rec #2 of the Phase 7 measurement) is **not built**.
+PIT's prioritisation SPI — `TestPrioritiserFactory` (`org.pitest.mutationtest.build`, discovered
+via `META-INF/services`, `SettingsFactory.getTestPrioritiser`) and
+`TestPrioritiser.assignTests(MutationDetails) → List<TestInfo>` — is a *pre-execution assignment*,
+not a per-kill feedback hook. Verified against the pinned jars (`pitest-entry` and `pitest` 1.30.2
+sources, and `javap` on the 1.29.10 CI leg — byte-identical interfaces and the same
+`FilteringPrioritiser(firstOrDefault(...))` wiring):
+
+- `assignTests(MutationDetails)` receives only the mutation; the factory receives
+  `(Properties, CodeSource, CoverageDatabase)` — no results and no history. Its return value is
+  stored as `MutationDetails.testsInOrder` in `MutationSource.createMutations` (`MutationSource`
+  `.java:72`), which `MutationTestBuilder.createMutationTestUnits` calls for every target class
+  (`codeClasses.stream().flatMap(c -> mutationSource.createMutations(c))`) while building all
+  units up front.
+- `MutationCoverage.runAnalysis` finishes `buildMutationTests` (line 173) before
+  `MutationAnalysisExecutor.run(tus)` starts any minion. The minion's
+  `MutationTestWorker.processMutation` translates the already-fixed `testsInOrder` list and exits
+  at the first failing test; no plugin call happens between mutants in a run.
+- Runtime probe (a plugin-side `TestPrioritiserFactory` on the tool classpath, run over
+  `corpus/fixture-field-writes`): PIT loaded it as the sole prioritiser (the real seam works — no
+  duplicate-plugin error) and called `assignTests` for all four main-phase mutants before PIT
+  printed `Created 2 mutation test units`, with no call during execution. So "remember the last
+  killer and try it first for subsequent mutants" has no seam: mutant *n*'s killer does not exist
+  when mutant *n+1* is ordered.
+
+Other seams examined, none of which give within-run feedback: `MutationResultInterceptor.modify`
+(controller-side, sees completed `ClassMutationResults`, can only rewrite results — no ordering
+API, and units are submitted together); `TestFilter` / `FilteringPrioritiser` (runs inside
+`assignTests` at generation time, and only excludes tests); the `History` SPI (`History.analyse`
+is called once before the run and may return `NOT_STARTED` results with a modified test order —
+PIT's own comment in `MutationTestBuilder.filterAlreadyAnalysedMutations` — but `recordResult`
+only arrives after each unit, so this supports a persisted prior-run killer, not within-run
+learning, and Bradley's reuse already skips unchanged mutants); `TestPluginFactory` (minion-side
+runner replacement — C9, not built, excluded by the card).
+
+**The alternative that lost.** Shipping a static `TestPrioritiser` that moves a remembered test
+first from a persisted prior-run file (cross-run only, no measured benefit, thin overlap with
+reuse), or rewiring `testsInOrder` in a PIT fork — both rejected: no measured reduction, or
+forbidden by the no-fork constraint.
+
+**Cost.** No production code; documentation only (this record, `docs/execution-economy.md`
+answer (c), `docs/upstream-opportunities.md`, `docs/DESIGN.md` C9). Phase 7's −8.6% / −9.3%
+measurement stands as what within-run memoisation would save if PIT had the hook.
+
+**Revisit when.** PIT adds per-mutant result feedback to `TestPrioritiser` (or re-prioritisation
+inside the minion); then the measured −8.6–9.3% test-execution saving is reachable from a plugin.
+Cross-run killer ordering could be considered with the history-driven prioritiser if a
+quiet-machine profile justifies it.
