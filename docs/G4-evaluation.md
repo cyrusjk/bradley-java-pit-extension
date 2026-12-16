@@ -232,8 +232,8 @@ test sources, because PIT 1.30.2's JUnit 3 discovery drops such classes
 rows carry the re-scored numbers and a `test_source_patch` field; the pre-re-score aggregate is
 kept in the JSON as `aggregate_unpatched_baseline`.
 
-A 10-bug **buggy-revision** sample (Math-1 to Math-10) checks differential detectability; it does
-not change the fixed-revision aggregate (see [Buggy vs fixed revisions](#buggy-vs-fixed-revisions-10-bug-sample-2026-12-16)).
+A 30-bug **buggy-revision** sample (Math-1 to Math-30) checks differential detectability; it does
+not change the fixed-revision aggregate (see [Buggy vs fixed revisions](#buggy-vs-fixed-revisions-30-bug-sample-2026-12-16)).
 
 ### Aggregate
 
@@ -347,10 +347,10 @@ mutation as the bug (Bradley mutates existing calls/fields; the bugs are missing
 arithmetic reordering, missing special cases, missing null checks), but the test suite detects
 them at a high rate.
 
-### Buggy vs fixed revisions (10-bug sample, 2026-12-16)
+### Buggy vs fixed revisions (30-bug sample, 2026-12-16)
 
 The 106-bug sweep scores the **fixed** revisions only. To check whether Bradley's report identifies
-the buggy code differentially, Math-1 to Math-10 (10 of 106 bugs, 6,794 mutants) were also scored at
+the buggy code differentially, Math-1 to Math-30 (30 of 106 bugs, 18,731 mutants) were also scored at
 their **buggy** revision (`defects4j checkout -p Math -v <bug>b`). Data:
 `docs/results-math.json` → `buggy_revision_probe`.
 
@@ -376,10 +376,13 @@ buggy-revision report the trigger methods (`d4j.tests.trigger`: 1–2 per bug, 2
 be neutralised. They were, in a scratch copy of each checkout (outside the repo): `@org.junit.Ignore`
 on the JUnit 4 method (an early `return` for JUnit 3), the same patch in **both** revisions,
 recompiled, then `scripts/eval_external.py` over the same packages and test classes as the fixed
-sweep. Math-6's two additional failing methods are inherited from
-`AbstractLeastSquaresOptimizerAbstractTest.testGetIterations` and were neutralised there. The PIT
-XMLs were diffed mutant by mutant (class, method, mutator, description, occurrence; line numbers
-shift between revisions).
+sweep. Inherited trigger methods were neutralised in their defining base class in both revisions:
+`AbstractLeastSquaresOptimizerAbstractTest.testGetIterations` (Math-6),
+`RealDistributionAbstractTest.testDistributionClone` (Math-12),
+`RealDistributionAbstractTest.testIsSupportLowerBoundInclusive`/`testIsSupportUpperBoundInclusive`
+(Math-22), and `RealVectorAbstractTest.testEbeMultiplySameType`/`testEbeMultiplyMixedTypes`/
+`testEbeDivideMixedTypes` (Math-29). The PIT XMLs were diffed mutant by mutant (class, method,
+mutator, description, occurrence; line numbers shift between revisions).
 
 | Bug | Fixed, full suite: killed/mutants (surv, nocov) | Fixed, trigger tests ignored: killed (surv, nocov) | Buggy, trigger tests ignored: killed (surv, nocov) | Status flips, buggy → fixed |
 |---|---|---|---|---|
@@ -389,33 +392,76 @@ shift between revisions).
 | Math-4 | 781/1020 (83, 152) | 781 (83, 152) | 781 (83, 152) | none |
 | Math-5 | 201/239 (15, 22) | 201 (15, 22) | 201 (15, 22) | none |
 | Math-6 | 891/1194 (186, 98) | 808 (251, 121) | 807 (251, 122) | SURVIVED→KILLED ×3, KILLED→SURVIVED ×3, NO_COVERAGE→KILLED ×1 |
-| Math-7 | 771/1160 (255, 75) | 758 (259, 75) | 757 (262, 75) | SURVIVED→KILLED ×4, KILLED→SURVIVED ×1, KILLED→TIMED_OUT ×1 |
+| Math-7 | 771/1160 (255, 75) | 758 (259, 75) | 757 (262, 75) | SURVIVED→KILLED ×4, KILLED→SURVIVED ×1, KILLED→TIMED_OUT ×1 (1 buggy-only mutant) |
 | Math-8 | 345/495 (102, 31) | 345 (102, 32) | 345 (102, 32) | none |
-| Math-9 | 644/752 (59, 48) | 638 (57, 56) | 638 (57, 55) | none (1 buggy-only and 2 fixed-only mutants at `Line.revert`) |
+| Math-9 | 644/752 (59, 48) | 638 (57, 56) | 638 (57, 55) | none (1 buggy-only / 2 fixed-only mutants at `Line.revert`) |
 | Math-10 | 186/196 (8, 2) | 186 (8, 2) | 186 (8, 2) | none |
-| **Total** | **5,061/6,794 (1,002, 612)** | **4,954 (1,075, 644)** | **4,951 (1,078, 644)** | 14 flips |
+| Math-11 | 323/460 (100, 31) | 323 (100, 31) | 323 (100, 31) | none |
+| Math-12 | 308/471 (92, 61) | 308 (98, 61) | 308 (99, 61) | SURVIVED→TIMED_OUT ×1 (timeout noise, `EmpiricalDistribution.<init>`) |
+| Math-13 | 96/163 (30, 35) | 96 (30, 35) | 96 (30, 35) | none |
+| Math-14 | 102/140 (23, 15) | 102 (23, 15) | 102 (23, 15) | none |
+| Math-15 | 488/765 (149, 118) | 488 (149, 118) | 488 (149, 118) | none |
+| Math-16 | 487/765 (149, 118) | 488 (149, 118) | 488 (149, 118) | none |
+| Math-17 | 565/1046 (290, 190) | 549 (280, 216) | 549 (280, 214) | none (2 fixed-only mutants at `Dfp.multiply`) |
+| Math-18 | 468/684 (124, 92) | 471 (120, 93) | 470 (121, 93) | SURVIVED→KILLED ×1 (`CMAESOptimizer.<init>`, time-seeded random test) |
+| Math-19 | 472/684 (119, 93) | 472 (119, 93) | 471 (120, 93) | SURVIVED→KILLED ×1 (`CMAESOptimizer.initializeCMA`, time-seeded random test) |
+| Math-20 | 471/684 (120, 93) | 467 (122, 95) | 467 (122, 95) | none |
+| Math-21 | 1535/2241 (479, 226) | 1535 (479, 226) | 1536 (478, 226) | KILLED→SURVIVED ×1 (flaky `SchurTransformerTest` random data) |
+| Math-22 | 315/454 (100, 34) | 311 (98, 40) | 311 (98, 40) | none |
+| Math-23 | 65/92 (20, 7) | 65 (20, 7) | 65 (20, 7) | none |
+| Math-24 | 65/92 (20, 7) | 65 (20, 7) | 64 (20, 8) | NO_COVERAGE→KILLED ×1 (`BrentOptimizer.best`) |
+| Math-25 | 50/68 (14, 4) | 50 (14, 4) | 50 (14, 4) | none |
+| Math-26 | 274/329 (26, 29) | 274 (26, 29) | 274 (26, 29) | none |
+| Math-27 | 274/329 (26, 29) | 274 (26, 29) | 275 (26, 29) | none (1 buggy-only mutant at `Fraction.percentageValue`) |
+| Math-28 | 99/135 (14, 19) | 98 (16, 19) | 98 (14, 21) | NO_COVERAGE→SURVIVED ×2 (`AbstractLinearOptimizer.getIterations`/`getMaxIterations`) |
+| Math-29 | 1523/2213 (472, 218) | 1523 (472, 218) | 1523 (472, 218) | none |
+| Math-30 | 74/122 (31, 17) | 74 (31, 17) | 74 (31, 17) | none |
+| **Total** | **13,115/18,731 (3,400, 2,048)** | **12,987 (3,467, 2,115)** | **12,983 (3,470, 2,116)** | 21 flips across 9 bugs |
 
-TIMED_OUT (82 / 85 / 85) and non-viable (37 / 36 / 36) rows are omitted from the cells; the JSON
-block carries all statuses. Math-3's fixed-full 549 vs fixed-ignored 550 is timeout noise, not a
-trigger kill.
+TIMED_OUT (fixed full 123 / fixed-ignored 118 / buggy-ignored 117) and non-viable (45 / 44 / 44)
+rows are omitted from the cells; the JSON block carries all statuses. Math-7's buggy revision has one
+extra mutant at `AbstractIntegrator.acceptStep` (18,731 fixed vs 18,730 buggy). Small negative
+fixed-full minus fixed-ignored deltas (Math-3 −1, Math-16 −1, Math-18 −3) are timeout/run-to-run
+noise, not negative trigger kills.
 
 **Result — the mutation report does not separate buggy from fixed; the triggering tests do.**
 With the trigger methods neutralised in both revisions, the buggy and fixed reports are practically
-identical: 4,951 vs 4,954 killed of 6,794, and 7 of 10 bugs are status-identical (Math-1, 2, 4, 5,
-8, 10; Math-3 differs only by one flaky timeout). The remaining flips are 1–6 local changes per bug
-at the fixed methods: Math-6 in `CMAESOptimizer.doOptimize`/`updateCovariance`/`initializeCMA` and
-`BaseOptimizer.getIterations`; Math-7 in `AbstractIntegrator.acceptStep` (the bug's class) plus
-`AdaptiveStepsizeIntegrator.setStepSizeControl`, `RungeKuttaIntegrator.integrate` and
-`EmbeddedRungeKuttaIntegrator.integrate`. Math-9's fix adds 2 and removes 1 mutant at `Line.revert`
-with no status flip. The differential signal lives in the trigger tests' own outcome: on the fixed
-revision they kill 107 of the 6,794 sample mutants (fixed full 5,061 − fixed-with-trigger-ignored
-4,954; per bug 0–83, Math-6 83, Math-7 13, Math-1 6, Math-9 6); on the buggy revision they fail.
+identical: 12,983 vs 12,987 killed of 18,731 mutants, and 18 of 30 bugs have identical statuses and
+mutant sets (Math-1, 2, 4, 5, 8, 10, 11, 13, 14, 15, 16, 20, 22, 23, 25, 26, 29, 30). Three more
+differ only by run noise: Math-3 (one flaky timeout), Math-12 (one SURVIVED→TIMED_OUT in
+`EmpiricalDistribution.<init>`), and Math-21 (one KILLED→SURVIVED in `SchurTransformer.computeShift`;
+`SchurTransformerTest.testRandomDataNormalDistribution` seeds `new Random(System.currentTimeMillis())`,
+and a second fixed-revision run flipped different `computeShift` field-write mutants). Three differ
+only in the mutant set at a fixed method, with no status flip: Math-9 (`Line.revert`), Math-17
+(`Dfp.multiply`, 2 fixed-only NO_COVERAGE mutants after the added branch), and Math-27
+(`Fraction.percentageValue`, 1 buggy-only KILLED mutant for the chained call the fix removes).
+
+**Differentials besides the trigger-test kills.** The remaining 21 status flips (9 bugs) are:
+Math-6 (7) and Math-7 (6) at their fixed methods (`CMAESOptimizer`, `AbstractIntegrator.acceptStep`
+plus integrators), as in the 10-bug sample; and in the new sample:
+- **Math-24 — fix-caused coverage differential.** In the buggy revision `BrentOptimizer.best` is
+  dead code (1 SCREENING_NULL mutant is NO_COVERAGE); the fix changes two `return current;` sites to
+  `return best(current, previous, isMinim);`, so the mutant is covered and KILLED on the fixed
+  revision.
+- **Math-28 — fix-caused coverage differential.** The fix adds `getIterations()` /
+  `getMaxIterations()` calls in `SimplexSolver`; two SCREENING_ZERO mutants in the
+  `AbstractLinearOptimizer` accessors move NO_COVERAGE→SURVIVED.
+- **Math-18 / Math-19 — observed but unreliable.** One SURVIVED→KILLED flip each in
+  `CMAESOptimizer.<init>` / `initializeCMA`. `CMAESOptimizerTest` uses the default time-seeded
+  `MersenneTwister`, and Math-18's fixed-full vs fixed-trigger-ignored rows differ by +3 kills, so
+  these flips are run-to-run noise rather than a reliable fix differential.
+- **Math-3 / Math-12 / Math-21 — noise**, as above.
+
+The differential signal still lives in the trigger tests' own outcome: on the fixed revision they
+kill 128 of the 18,731 sample mutants net (fixed full 13,115 − fixed-with-trigger-ignored 12,987;
+133 counting only positive per-bug deltas: Math-6 83, Math-17 16, Math-7 13, Math-1 6, Math-9 6,
+Math-20 4, Math-22 4, Math-28 1; three noise rows give −1/−1/−3); on the buggy revision they fail.
 Bradley's mutators are not bug detectors — the test suite is — and a mutant report cannot stand in
 for the failing test when deciding whether a revision is buggy.
 
-**Sample limit.** 10 of 106 bugs (Math-1 to Math-10 — JUnit 4-era Math 3.x only, 6,794 of 56,727
-mutants); the JUnit 3-era bugs (75–106) and the other 96 Math bugs were not probed. This is the
-method plus a real sample, not a full-sweep generalisation.
+**Sample limit.** 30 of 106 bugs (Math-1 to Math-30 — newer Math 3.x revisions only, 18,731 of
+56,727 mutants); the JUnit 3-era bugs (75–106) and the other 76 Math bugs were not probed. This is
+the method plus a 28%-of-corpus sample, not a full-sweep generalisation.
 
 **Reproducing.**
 
@@ -424,7 +470,7 @@ export DEFECTS4J_HOME=/tmp/defects4j D4J_JAVA_HOME=~/.local/jdk11 \
        BRADLEY_JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 \
        BRADLEY_RUNTIME_DIR=/home/operator/git/mutation-tooling/build/pitest-runtime
 # 1. buggy checkout (unpatched): PIT aborts on the failing trigger tests
-cd /tmp/defects4j && for b in 1 2 3 4 5 6 7 8 9 10; do
+cd /tmp/defects4j && for b in $(seq 1 30); do
   JAVA_HOME=$D4J_JAVA_HOME PATH=$D4J_JAVA_HOME/bin:framework/bin:$PATH PERL5LIB=/tmp/perl5/lib/perl5 \
     defects4j checkout -p Math -v ${b}b -w /tmp/d4j-buggy/Math-$b
   JAVA_HOME=$D4J_JAVA_HOME PATH=$D4J_JAVA_HOME/bin:framework/bin:$PATH PERL5LIB=/tmp/perl5/lib/perl5 \
@@ -434,7 +480,11 @@ done
 #    (/tmp/d4j-buggy/Math-$b) and a copy of the fixed checkout (/tmp/d4j-full-sweep/Math-$b →
 #    /tmp/d4j-fixed/Math-$b): insert `@org.junit.Ignore` above each `void testX(` (JUnit 3:
 #    `if (true) return;` after the opening brace), then `defects4j compile -w <checkout>`.
-#    Math-6 also needs AbstractLeastSquaresOptimizerAbstractTest.testGetIterations.
+#    Also neutralise inherited trigger methods in their base class in both revisions:
+#    Math-6 AbstractLeastSquaresOptimizerAbstractTest.testGetIterations; Math-12
+#    RealDistributionAbstractTest.testDistributionClone; Math-22 RealDistributionAbstractTest
+#    .testIsSupportLowerBoundInclusive/.testIsSupportUpperBoundInclusive; Math-29
+#    RealVectorAbstractTest.testEbeMultiplySameType/.testEbeMultiplyMixedTypes/.testEbeDivideMixedTypes.
 # 3. score each checkout over the same packages/tests as the fixed sweep, and keep mutations.xml:
 python3 scripts/eval_external.py --name Math-1-buggy-patched \
     --classes /tmp/d4j-buggy/Math-1/target/classes \
