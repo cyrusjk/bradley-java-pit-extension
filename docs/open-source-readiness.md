@@ -159,13 +159,13 @@ Findings for the maintainer:
    maintainer decision: publish as-is, or rewrite author metadata before the first push
    (`git filter-repo --email-callback ...`), which changes every commit hash. This document itself
    quotes the address (§6 and §8) — sanitise it along with the decision.
-2. **Absolute local paths in tracked docs and history (new, 2026-12-16).**
-   `docs/G4-evaluation.md` lines 291 and 471 and `docs/d4j-junit3-gap.md` line 62 contain
-   `/home/<user>/git/mutation-tooling/...`; the same strings are in commits `4e38b4a`, `44009ca`
-   and `36ef22c`. Not a secret, but it exposes the author's local layout. Sanitise to `~/...` (or
-   the `git clone <repository-url>` placeholder) before push; if the history is rewritten for
-   finding 1, the historical copies go with it.
-3. **`docs/handover-2026-12-15.md` (closed).** Was untracked with four `/home/<user>/...` paths at
+2. **Absolute local paths in tracked docs and history (tree fixed, history open).**
+   `docs/G4-evaluation.md` lines 291 and 471 and `docs/d4j-junit3-gap.md` lines 62, 168 and 180
+   used to contain absolute home-directory paths (`git/mutation-tooling/...` under the user's home); they are now `~/...` in
+   the working tree. The same strings remain in commits `4e38b4a`, `44009ca` and `36ef22c`, so
+   they are only gone if the history is rewritten for finding 1 (or the maintainer accepts them).
+   Not a secret, but they expose the author's local layout.
+3. **`docs/handover-2026-12-15.md` (closed).** Was untracked with four absolute home-directory paths at
    the 2026-12-15 audit; now tracked (added in `a26f336`) and sanitised to `~/...`. No tracked
    handover contains absolute local paths. Whether session handovers belong in the public tree at
    all remains a maintainer call.
@@ -194,8 +194,8 @@ Open items, all maintainer-owned (state as of `main` `670a8cd`, 2026-12-16):
    `group = 'bradley'`, `archivesName = 'bradley'`, version `0.1.0-SNAPSHOT`), and repository URL
    in `README.md` (`git clone <repository-url>` placeholder).
 2. **Git author identity and local-path hygiene** — open. §6 findings 1 and 2: publish the author
-   email as-is or rewrite author metadata before the first push, and sanitise the three tracked
-   `/home/<user>/...` paths first.
+   email as-is or rewrite author metadata before the first push; the tracked local paths are
+   sanitised in the working tree, the historical copies need the rewrite decision.
 3. **Flaky dogfood gate** — **resolved 2026-12-16**: deterministic (deterministic map iteration in
    `Baseline`/`HistoryStore`/`RunSnapshot`, array descriptors out of the `ClosureHash` nonce,
    reverse-ordered test input); three identical runs pass, and the committed baseline on `670a8cd`

@@ -59,7 +59,7 @@ Evidence, on Math-105 (single test class in the package):
    the underlying PIT command, see below):
 
    ```bash
-   cd /home/operator/git/mutation-tooling
+   cd ~/git/mutation-tooling
    export DEFECTS4J_HOME=/tmp/defects4j D4J_JAVA_HOME=~/.local/jdk11 \
           BRADLEY_JAVA_HOME=~/.jdks/jdk-25.0.5.1+2
    python3 scripts/d4j_evaluate.py --project Math --bugs 105 \
@@ -165,7 +165,7 @@ so the trigger has not fired and nothing below was run.
    `pitestVersion` property, so no source edit is needed:
 
    ```bash
-   cd /home/operator/git/mutation-tooling
+   cd ~/git/mutation-tooling
    ./gradlew preparePitestRuntime -PpitestVersion=<ver>
    ```
 
@@ -177,7 +177,7 @@ so the trigger has not fired and nothing below was run.
    is the *patched* scratch copy; do not reuse it. Write to a separate results file first:
 
    ```bash
-   export BRADLEY_RUNTIME_DIR=/home/operator/git/mutation-tooling/build/pitest-runtime \
+   export BRADLEY_RUNTIME_DIR=~/git/mutation-tooling/build/pitest-runtime \
           DEFECTS4J_HOME=/tmp/defects4j D4J_JAVA_HOME=~/.local/jdk11 \
           BRADLEY_JAVA_HOME=~/.jdks/jdk-25.0.5.1+2
    python3 scripts/d4j_evaluate.py --project Math \
