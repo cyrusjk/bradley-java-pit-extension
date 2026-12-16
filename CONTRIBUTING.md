@@ -4,6 +4,9 @@ Thanks for considering a contribution. Bradley is a small, gate-heavy project: e
 makes is backed by a command, and every guard is itself tested. The rules below are the short
 version of [`docs/agent/PIPELINE.md`](docs/agent/PIPELINE.md) and [`docs/agent/PLAN.md`](docs/agent/PLAN.md).
 
+To use Bradley rather than change it — what it is for, how to add and run it, and how to read the
+report — start from the user documentation in [`docs/user/`](docs/user/README.md).
+
 ## Set up
 
 - **Gradle JVM**: JDK 17 or newer (Gradle 9 requires it; CI uses Temurin 25).
