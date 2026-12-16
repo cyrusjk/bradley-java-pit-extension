@@ -133,10 +133,12 @@ verdict, re-confirmed by key/status-identical runs after the C5 lambda amendment
 41 NO_COVERAGE, 3 TIMED_OUT** and the gate passes on current `main`. See `docs/history/dogfood-backlog.md`
 for the triage.
 
-**Not verified:** the workflow has not run on GitHub-hosted runners (no remote yet); the
-`actions/setup-java` multi-version env-var behaviour and `gradle/actions/setup-gradle` caching are
-as documented but untested here. The first CI run after pushing should confirm the `JAVA_HOME_*_X64`
-discovery path.
+**Verified on GitHub-hosted runners (2026-12-16):** the first CI run after publishing
+(<https://github.com/cyrusjk/bradley-java-pit-extension/actions/runs/49910878486>) was green on all
+four matrix legs — (1.30.2, 25), (1.30.2, 11), (1.29.10, 25), (1.29.10, 11) — which confirms the
+`actions/setup-java` multi-version/env-var behaviour, the `JAVA_HOME_*_X64` discovery path and the
+`gradle/actions/setup-gradle` caching as assumed above. The earlier "not verified" note applied
+before any remote existed.
 
 ## 6. Secret / path scan
 
@@ -207,13 +209,14 @@ Settled; state as of `main` on 2026-12-16, then published 2026-12-17:
    into `main` before publishing.
 6. **Upstream JUnit 3 issue** — maintainer action, not a publish blocker: the
    `JUnitCustomRunnerTestUnitFinder.isJUnitThreeSuiteMethodNotForOwnClass` finding is `upstream
-   proposed` in `docs/research/upstream-opportunities.md` (item 5, existing issue
-   `hcoles/pitest#863`); issue text, verified repro and filing checklist in
-   `docs/research/upstream-junit3-suitemethod.md`. No issue or PR has been opened by automation.
+   candidate` in `docs/research/upstream-opportunities.md` (item 5, same root cause as existing issue
+   `hcoles/pitest#863`); draft text, minimal repro and filing checklist in
+   `docs/research/upstream-junit3-suitemethod.md`. Not posted — maintainer (2026-12-16) ruled the
+   research and testing insufficient to add to the thread; no issue, PR or comment has been opened.
 
 **Publish action (2026-12-17).** Coordinates/URL are set in `build.gradle` (`group`,
 `archivesName`, `version`) and `README.md`; the repository was created public at
 <https://github.com/cyrusjk/bradley-java-pit-extension> with `main` pushed; the CI workflow
-`.github/workflows/ci.yml` is enabled by the push (first run on GitHub-hosted runners is the
-verification of §5's untested `JAVA_HOME_*_X64` discovery path); the first release is tagged
+`.github/workflows/ci.yml` is enabled by the push and its first run on GitHub-hosted runners
+(run 49910878486) was green on all four legs — see §5; the first release is tagged
 `v0.1.0-SNAPSHOT`.
