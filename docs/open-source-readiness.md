@@ -1,12 +1,11 @@
 # Phase 9 — Open-source readiness audit
 
-**Date:** 2026-12-15, refreshed 2026-12-16 against `main` at `670a8cd` (365 commits).
+**Date:** 2026-12-15, refreshed 2026-12-16; §6 and §8 settled and the repository published 2026-12-17.
 **Scope:** what has to be true before this repository becomes a public, Apache-2.0 project.
-**Verdict:** the repository is *ready to publish the moment the maintainer items in §8 are settled* —
-the code and documentation checks below were re-verified against current `main`; the working tree
-is clean and committed and the dogfood gate is deterministic. The remaining items are decisions
-(name/coordinates, git author identity and the local paths in two tracked docs, a docs review, and
-cleaning up the untracked scratch at the working-tree root), not missing documents.
+**Verdict:** **published** — the maintainer items in §8 are settled (name/coordinates/URL, git author
+identity and local paths rewritten out of history, docs reviewed) and the repository is public at
+<https://github.com/cyrusjk/bradley-java-pit-extension>. Sections 1–7 record the audit as it stood
+before publication; §8 records the decisions and the publish action.
 
 | # | Card item | Status |
 |---|---|---|
@@ -15,9 +14,9 @@ cleaning up the untracked scratch at the working-tree root), not missing documen
 | 3 | README capability table, quick start, evaluation link | Done — `README.md`; claims register audited (`docs/claims.md`, last audited 2026-12-16) |
 | 4 | `CONTRIBUTING` | Done — `CONTRIBUTING.md` (gates, contract process → `docs/agent/PIPELINE.md`, commit style) |
 | 5 | CI matrix (PIT 1.29.10 / 1.30.2 × JDK 11 / 25) | Done and verified locally; the default leg (1.30.2 + JDK 25) re-verified on `670a8cd` 2026-12-16; GitHub-hosted run not yet observed (§5) |
-| 6 | Secret/path scan of git history | Done — no secrets; findings recorded (§6): author email in history (open), absolute local paths in tracked docs and history (open), untracked `10` (open) |
+| 6 | Secret/path scan of git history | Done — no secrets; findings recorded (§6): author email in history (resolved by rewrite after the audit), local paths (sanitised, and rewritten out of history), stray `10` (gitignored) |
 | 7 | Name / trademark | **Deferred** — belongs to the external naming doc; only a public-search sanity check done (§7) |
-| 8 | Publish decision | **Not yet — maintainer sign-off required**; open items enumerated (§8) |
+| 8 | Publish decision | **Done** — maintainer sign-off given; items settled and repository published (§8) |
 
 ---
 
@@ -148,32 +147,28 @@ Scanned all tracked files and the full git history (365 commits):
   (`// nvd.apiKey = '<set via env NVD_API_KEY or gradle.properties>'`).
 - **Absolute local paths in tracked docs** — 3 occurrences in 2 files (finding 2); none elsewhere
   in tracked files or history.
-- No personal names in tracked docs except this file's references to the author email (finding 1);
-  the placeholder author `bradley <bradley@example.invalid>` is on 27 commits.
+- No personal names in tracked docs, and no personal email address in tracked files or history after
+  the rewrite (§8 item 2).
 
-Findings for the maintainer:
+Findings for the maintainer (as found at the audit; all resolved before publication — see §8):
 
-1. **Author email in git history (still open).** 338 of 365 commits are authored as
-   `cyrusjk <17985665+cyrusjk@users.noreply.github.com>`. That personal email becomes public the moment the repository is
-   pushed. `docs/agent/PLAN.md` forbids touching the git history as part of normal work, so this is a
-   maintainer decision: publish as-is, or rewrite author metadata before the first push
-   (`git filter-repo --email-callback ...`), which changes every commit hash. This document itself
-   quotes the address (§6 and §8) — sanitise it along with the decision.
-2. **Absolute local paths in tracked docs and history (tree fixed, history open).**
-   `docs/research/G4-evaluation.md` lines 291 and 471 and `docs/research/d4j-junit3-gap.md` lines 62, 168 and 180
-   used to contain absolute home-directory paths (`git/mutation-tooling/...` under the user's home); they are now `~/...` in
-   the working tree. The same strings remain in commits `4e38b4a`, `44009ca` and `36ef22c`, so
-   they are only gone if the history is rewritten for finding 1 (or the maintainer accepts them).
-   Not a secret, but they expose the author's local layout.
-3. **`docs/handover-2026-12-15.md` (closed).** Was untracked with four absolute home-directory paths at
-   the 2026-12-15 audit; now tracked (added in `a26f336`) and sanitised to `~/...`. No tracked
-   handover contains absolute local paths. Whether session handovers belong in the public tree at
-   all remains a maintainer call.
-4. **Untracked stray file `10` (still open).** At the repository root of the shared working tree —
-   a 122 KB NDJSON coverage log written by a test run with a relative `coveragePath`. Still not
-   tracked and not in `.gitignore`; `.worktrees/` is likewise untracked at the root. Delete it
-   and/or add the default coverage file name to `.gitignore` before committing anything from that
-   tree.
+1. **Author email in git history — resolved before the first push.** The audit found the personal
+   address on 338 of 365 commits. The maintainer's decision was to use the GitHub account email, so
+   the history was rewritten before publishing: every commit is authored and committed as
+   `cyrusjk <17985665+cyrusjk@users.noreply.github.com>`, GitHub's account-linked no-reply
+   address (attributes commits to the account without exposing a personal address). The 27
+   placeholder `bradley <bradley@example.invalid>` commits were normalised in the same pass. The
+   rewrite changed every commit hash; nothing had been pushed, so no published history was affected.
+2. **Absolute local paths in tracked docs and history — resolved.** `docs/research/G4-evaluation.md`
+   and `docs/research/d4j-junit3-gap.md` used to contain absolute home-directory paths; they are
+   now `~/...` in the tree and the rewrite replaced the home prefix in every historical commit too,
+   so neither the tree nor the history carries the author's local layout. (A working-tree
+   sanitisation commit alone would have left the strings in its ancestors; the history rewrite is
+   what removed them.)
+3. **Session handovers — out of the repo.** Handovers are local dev notes, not part of the public
+   tree: they were removed from tracking and `.gitignore`d (`docs/handover-*.md`).
+4. **Stray local scratch (`10`, `.worktrees/`) — ignored.** Both are in `.gitignore` and untracked;
+   never commit them.
 
 ## 7. Name / trademark — deferred
 
@@ -186,34 +181,39 @@ defence-vehicle brand in an unrelated class. A registrability/conflict search (U
 Nice classes 9 and 42) is legal work and has not been done. Deferred to the maintainer and the
 external naming decision.
 
-## 8. Publish decision — open items for the maintainer
+## 8. Publish decision — settled
 
-Open items, all maintainer-owned (state as of `main` `670a8cd`, 2026-12-16):
+Settled; state as of `main` on 2026-12-16, then published 2026-12-17:
 
 1. **Name, coordinates, domain** — **resolved 2026-12-17**: name Bradley (repo "Bradley Java PIT
    extension"), GAV `io.github.cyrusjk:bradley:0.1.0-SNAPSHOT` (`group = 'io.github.cyrusjk'`,
    `archivesName = 'bradley'`), repository URL `https://github.com/cyrusjk/bradley-java-pit-extension`.
    No domain; the GitHub account namespace is the Maven Central group.
-2. **Git author identity and local-path hygiene** — open. §6 findings 1 and 2: publish the author
-   email as-is or rewrite author metadata before the first push; the tracked local paths are
-   sanitised in the working tree, the historical copies need the rewrite decision.
+2. **Git author identity and local-path hygiene** — **resolved 2026-12-17**: history rewritten before
+   the first push to `cyrusjk <17985665+cyrusjk@users.noreply.github.com>` (all commits, placeholder
+   authors included) and the home-directory prefix replaced in the historical copies of the two
+   research docs. Every hash changed; nothing had been published. See §6 findings 1 and 2.
 3. **Flaky dogfood gate** — **resolved 2026-12-16**: deterministic (deterministic map iteration in
    `Baseline`/`HistoryStore`/`RunSnapshot`, array descriptors out of the `ClosureHash` nonce,
    reverse-ordered test input); three identical runs pass, and the committed baseline on `670a8cd`
    is 2,127 mutants / 2,050 killed / 33 survived / 41 no-coverage / 3 timed-out with 0 untriaged.
-4. **Commit the working tree** — **resolved 2026-12-16**: `main` at `670a8cd` is clean and
-   committed (all four 2026-12-16 tranches merged; 365 commits); the large uncommitted state from
-   the 2026-12-15 audit is gone. Only the untracked scratch `.worktrees/` and `10` remain at the
-   shared working-tree root (finding 4) — delete/ignore them, never commit them.
-5. **Review of the docs added here** — open. `NOTICE`, `README.md`, `CONTRIBUTING.md`, this file,
-   the `docs/claims.md` edits, and the §6 finding-2 path sanitisation.
+4. **Commit the working tree** — **resolved 2026-12-16**: `main` is clean and committed (the 365
+   commits of the audit plus the 2026-12-16 docs re-org tranche); the untracked scratch `10` and
+   `.worktrees/` are `.gitignore`d (finding 4) and never committed.
+5. **Review of the docs added here** — **resolved 2026-12-17**: `NOTICE`, `README.md`,
+   `CONTRIBUTING.md`, this file, the `docs/claims.md` edits and the path sanitisation reviewed for
+   publication; the personal email reference in this file was removed with the same rewrite, and
+   the docs re-org (history / agent / research / user, mutators vocabulary, javadoc) was merged
+   into `main` before publishing.
 6. **Upstream JUnit 3 issue** — maintainer action, not a publish blocker: the
-   `JUnitCustomRunnerTestUnitFinder.isJUnitThreeSuiteMethodNotForOwnClass` finding is `ready to
-   file` in `docs/research/upstream-opportunities.md` (item 5); issue text, verified repro and filing
-   checklist in `docs/research/upstream-junit3-suitemethod.md`. No issue or PR has been opened.
+   `JUnitCustomRunnerTestUnitFinder.isJUnitThreeSuiteMethodNotForOwnClass` finding is `upstream
+   proposed` in `docs/research/upstream-opportunities.md` (item 5, existing issue
+   `hcoles/pitest#863`); issue text, verified repro and filing checklist in
+   `docs/research/upstream-junit3-suitemethod.md`. No issue or PR has been opened by automation.
 
-**Ready to publish the moment §8 items 1, 2 and 5 are settled** (and `10`/`.worktrees/` deleted or
-ignored per §6 finding 4): the licence, NOTICE, README, CONTRIBUTING, CI matrix, secret scan and
-dogfood determinism all check out on current `main`; items 3 and 4 are done and item 6 is
-independent. The publish action is then: set the real coordinates/URL, push to the public remote,
-enable the CI workflow, and tag the first release.
+**Publish action (2026-12-17).** Coordinates/URL are set in `build.gradle` (`group`,
+`archivesName`, `version`) and `README.md`; the repository was created public at
+<https://github.com/cyrusjk/bradley-java-pit-extension> with `main` pushed; the CI workflow
+`.github/workflows/ci.yml` is enabled by the push (first run on GitHub-hosted runners is the
+verification of §5's untested `JAVA_HOME_*_X64` discovery path); the first release is tagged
+`v0.1.0-SNAPSHOT`.
