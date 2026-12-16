@@ -11,7 +11,7 @@ Two check kinds:
   deliberate (reviewed) update of the register and the doc that cites it.
 - **manual** — audited by hand at the gate; the evidence column names where to look.
 
-Last audited: 2026-12-15.
+Last audited: 2026-12-16.
 
 | ID | Claim | Evidence | Check |
 |---|---|---|---|
@@ -25,7 +25,7 @@ Last audited: 2026-12-15.
 | C-08 | One flat single-module build | `settings.gradle` | manual |
 | C-09 | Phase 6 complete | `PLAN.md` §5 | manual |
 | C-10 | Every architectural and guard check registered on `verify` in `build.gradle` (22 tasks, plus `checkDogfood` on the pinned-PIT, JDK-25 leg only) | `build.gradle` `verify` task | manual |
-| C-11 | Defects4J Math evaluation: 106/106 bugs, 56,727 mutants, 28,983 killed (51.1%; 76.3% of covered), viability 99.80% | `docs/results-math.json`; `docs/G4-evaluation.md` | manual |
+| C-11 | Defects4J Math evaluation: 106/106 bugs, 56,727 mutants, 37,474 killed (66.1%; 76.5% of covered), viability 99.79% (11 JUnit 3 bugs re-scored with `suite.setName` stripped in scratch test sources) | `docs/results-math.json`; `docs/G4-evaluation.md` | manual |
 | C-12 | G4 external evaluation viability 1.000 on jsoup.nodes, commons-lang3.math and jimfs | `docs/G4-evaluation.md` | manual |
 | C-13 | Equivalent-mutant rate ≈15% on jsoup.nodes and ≥54% on commons-lang3.math before the commutative skip list | `docs/G4-evaluation.md` | manual |
 | C-14 | The access-path model infers each mutated type's §5 typeRole, applies the applicability matrix with a recorded reason for every suppression/relocation, and derives the SURVIVED / UNFALSIFIABLE / INEFFECTIVE / DEAD taxonomy downstream | `docs/contracts/P8.6.md`; `:checkAccessPath` | script |

@@ -65,7 +65,7 @@ Feature parameters and the TOML configuration file are documented in
 Accuracy on real code — viability, precision (equivalent-mutant rate) and comparison with stock
 PIT — is recorded in [`docs/G4-evaluation.md`](docs/G4-evaluation.md), covering jsoup,
 commons-lang3, jimfs and the Defects4J `Math` project (106/106 bugs, 56,727 mutants, viability
-99.80%, per-bug data in [`docs/results-math.json`](docs/results-math.json)).
+99.79%, per-bug data in [`docs/results-math.json`](docs/results-math.json)).
 
 ## Guards
 

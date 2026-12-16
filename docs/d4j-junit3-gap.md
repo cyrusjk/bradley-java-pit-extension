@@ -7,7 +7,8 @@ code was changed.
 
 ## The 11 low/zero-coverage bugs
 
-Pinned from `docs/results-math.json` (bugs with >50% `NO_COVERAGE`):
+Pre-re-score numbers (from the unpatched sweep; current per-bug numbers are in
+`docs/results-math.json`), bugs with >50% `NO_COVERAGE`:
 
 | Bug | Mutants | Killed | Survived | NoCov | NoCov % |
 |---|---|---|---|---|---|
@@ -23,9 +24,10 @@ Pinned from `docs/results-math.json` (bugs with >50% `NO_COVERAGE`):
 | Math-102 | 97 | 0 | 0 | 97 | 100.0% |
 | Math-105 | 58 | 0 | 0 | 58 | 100.0% |
 
-Math-98, Math-102 and Math-105 have **zero tests run**, so their 0% kill rate is unmeasured, not
-a statement about the test suite. The others have a mix of JUnit 4 test classes (discovered and
-run) and JUnit 3 `TestCase` classes (skipped), hence partial coverage.
+Math-98, Math-102 and Math-105 had **zero tests run**, so their 0% kill rate was unmeasured, not
+a statement about the test suite (they were re-scored on 2026-12-16; see the closing note below).
+The others have a mix of JUnit 4 test classes (discovered and run) and JUnit 3 `TestCase` classes
+(skipped), hence partial coverage.
 
 ## Root cause
 
@@ -138,6 +140,9 @@ Evidence, on Math-105 (single test class in the package):
   test classes (or accept `TestSuite` descriptions whose children belong to the class), not the
   suite's display name.
 - Until then, the D4J sweep cannot score these 11 bugs without rewriting the JUnit 3 `suite()`
-  methods or running a JUnit 3-compatible harness outside PIT; treat their kill rates as
-  unmeasured (G4's aggregate already reports the 11 excluded: 40,667 mutants, 27,072 killed,
-  66.6%).
+  methods or running a JUnit 3-compatible harness outside PIT. **Re-scored 2026-12-16** with the
+  `suite.setName` lines stripped in a scratch copy of the test sources (outside the repo): the 11
+  now measure 10,402 / 16,060 killed (64.8%) with 2,252 NO_COVERAGE, and the full Math aggregate
+  is 56,727 mutants, 37,474 killed (66.1%; 76.5% of covered), viability 99.79%. The pre-re-score
+  aggregate is kept in `docs/results-math.json` as `aggregate_unpatched_baseline`; see
+  `docs/G4-evaluation.md` § JUnit 3 re-score.

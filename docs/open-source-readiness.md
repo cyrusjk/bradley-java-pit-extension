@@ -58,8 +58,9 @@ links for each row), a quick start (build, test, local plugin use, dogfood), the
 links to the evaluation results:
 
 - `docs/G4-evaluation.md` — jsoup, commons-lang3, jimfs (viability 1.000; equivalent-mutant rates)
-  and the Defects4J `Math` sweep: 106/106 bugs, 56,727 mutants, 28,983 killed (51.1%; 76.3% of
-  covered), viability 99.80%.
+  and the Defects4J `Math` sweep: 106/106 bugs, 56,727 mutants, 37,474 killed (66.1%; 76.5% of
+  covered), viability 99.79% (11 JUnit 3 bugs re-scored 2026-12-16 with `suite.setName` stripped — see
+  `docs/d4j-junit3-gap.md`).
 - `docs/results-math.json` — per-bug data.
 
 `docs/claims.md` was audited before publish: `Last audited` set to 2026-12-15; C-05 scoped to
