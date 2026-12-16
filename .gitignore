@@ -12,3 +12,9 @@ __pycache__/
 
 # Project-local skills — live location (loaded via skills.trusted_project_dirs), kept out of git.
 .hermes/
+
+# Stray NDJSON coverage log written by a test run with a relative coveragePath (readiness §6 finding 4).
+/10
+
+# Dispatcher scratch worktrees — never committed.
+.worktrees/
