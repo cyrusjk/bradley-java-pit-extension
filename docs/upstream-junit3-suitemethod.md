@@ -65,9 +65,13 @@ public class CalcTest extends TestCase {
 Run PIT 1.30.2 against it (JUnit 4.12 + hamcrest-core 1.3 on the classpath):
 
 ```bash
-javac -cp junit-4.12.jar -d out src/demo/*.java
+JUNIT_JAR=/path/to/junit-4.12.jar
+HAMCREST_JAR=/path/to/hamcrest-core-1.3.jar
+PIT_DIST=/path/to/pitest-1.30.2   # dir containing pitest-command-line-1.30.2.jar and its deps
 
-java -cp "pitest-command-line-1.30.2.jar:pitest-entry-1.30.2.jar:pitest-1.30.2.jar:<pitest deps>:out:junit-4.12.jar:hamcrest-core-1.3.jar" \
+javac -cp "$JUNIT_JAR" -d out src/demo/*.java
+
+java -cp "out:$JUNIT_JAR:$HAMCREST_JAR:$(ls "$PIT_DIST"/*.jar | tr '\n' ':')" \
   org.pitest.mutationtest.commandline.MutationCoverageReport \
   --reportDir report --sourceDirs src \
   --classPath "$PWD/out" --classPath "$JUNIT_JAR" --classPath "$HAMCREST_JAR" \
@@ -76,17 +80,18 @@ java -cp "pitest-command-line-1.30.2.jar:pitest-entry-1.30.2.jar:pitest-1.30.2.j
 ```
 
 (Each classpath element is a separate `--classPath`; `--classPath` is comma-separated, not
-colon-separated.)
+colon-separated. Verified 2026-12-16 on JDK 11 against stock PIT 1.30.2 jars from the Gradle
+cache.)
 
 ### Observed
 
 ```
 MINION : Found 0 tests
-MINION : WARNING : No executable tests were found after examining the 1 test classes supplied.
+MINION : WARNING : No executable tests were found after examining the 2 test classes supplied.
 MINION : 0 tests discovered
 >> Generated 2 mutations Killed 0 (0%)
 >> Mutations with no coverage 2. Test strength 100%
->> 1 tests examined
+>> 2 tests examined
 >> Ran 0 tests (0 tests per mutation)
 ```
 
@@ -192,7 +197,48 @@ Caveat: the check inspects direct children only. A `suite()` that wraps the clas
 extra nested `TestSuite` is still rejected/split to zero units, which is the existing behaviour for
 that shape; the common `new TestSuite(ThisTest.class)` + `setName(...)` form is fixed.
 
+## Filing checklist
+
+- **Repo:** `hcoles/pitest` (GitHub). Issue, then a one-method PR against `master`.
+- **File:** `pitest/src/main/java/org/pitest/junit/JUnitCustomRunnerTestUnitFinder.java` (the
+  class is `org/pitest/junit/JUnitCustomRunnerTestUnitFinder.java` in the PIT 1.30.2 source jar;
+  the method is at lines 215–221). Verified against the 1.30.2 sources jar on 2026-12-16 — the
+  context lines match the diff below.
+- **Exact issue title:** `JUnit 3 test class with static Test suite() calling TestSuite.setName(...) is reported as Found 0 tests`
+- **Labels:** `bug`, `junit` (use whichever of these the repo has)
+- **Issue body:** Summary, Minimal reproduction, Observed, Expected, Environment, Root cause from
+  this file. The verified repro command is the `javac` + `java ... MutationCoverageReport` block
+  under "Minimal reproduction" (re-verified 2026-12-16 on JDK 11, stock PIT 1.30.2: `Found 0
+  tests`, 2 mutations, `Killed 0`, `NO_COVERAGE 2`). The patched result was `Found 1 tests`,
+  2 mutations, `Killed 2 (100%)`, `Ran 2 tests`.
+- **Patch** (same hunk as "Proposed fix"):
+
+```diff
+--- a/org/pitest/junit/JUnitCustomRunnerTestUnitFinder.java
++++ b/org/pitest/junit/JUnitCustomRunnerTestUnitFinder.java
+@@ -215,10 +215,14 @@
+   private boolean isJUnitThreeSuiteMethodNotForOwnClass(final Runner runner,
+       final String className) {
+     // use strings in case this hack blows up due to internal junit change
++    final Description description = runner.getDescription();
+     return runner.getClass().getName()
+         .equals("org.junit.internal.runners.SuiteMethod")
+-        && !runner.getDescription().getClassName().equals(className);
++        && !description.getClassName().equals(className)
++        && description.getChildren().stream()
++            .noneMatch(child -> child.getClassName().equals(className));
+   }
+```
+
+- **What to link:** the issue in the PR body; in the issue, the JUnit 4.12
+  `org.junit.internal.runners.SuiteMethod`/`JUnit38ClassRunner.makeDescription` behaviour
+  (a renamed `TestSuite` makes the suite Description's class name the display name) and the
+  internal evidence `docs/d4j-junit3-gap.md` (root cause, Defects4J Math-105 reproduction). Do not
+  link local paths into the public issue; summarise the Defects4J observation instead.
+- **Do not:** open the issue/PR from automation — filing is the maintainer's action. Record the
+  issue/PR URL here and change the status to `upstream proposed` once filed.
+
 ## Status
 
-`upstream candidate` (recorded in `docs/upstream-opportunities.md`). No issue or PR opened — that
-is a maintainer action.
+`ready to file` (recorded in `docs/upstream-opportunities.md`). No issue or PR opened — that is a
+maintainer action.
