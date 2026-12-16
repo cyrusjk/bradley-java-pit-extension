@@ -138,14 +138,14 @@ Evidence, on Math-105 (single test class in the package):
 
 - Upstream PIT: make `isJUnitThreeSuiteMethodNotForOwnClass` compare against the suite's contained
   test classes (or accept `TestSuite` descriptions whose children belong to the class), not the
-  suite's display name. Draft issue, minimal repro and patch: `docs/upstream-junit3-suitemethod.md`.
+  suite's display name. Draft issue, minimal repro and patch: `docs/research/upstream-junit3-suitemethod.md`.
 - Until then, the D4J sweep cannot score these 11 bugs without rewriting the JUnit 3 `suite()`
   methods or running a JUnit 3-compatible harness outside PIT. **Re-scored 2026-12-16** with the
   `suite.setName` lines stripped in a scratch copy of the test sources (outside the repo): the 11
   now measure 10,402 / 16,060 killed (64.8%) with 2,252 NO_COVERAGE, and the full Math aggregate
   is 56,727 mutants, 37,474 killed (66.1%; 76.5% of covered), viability 99.79%. The pre-re-score
   aggregate is kept in `docs/results-math.json` as `aggregate_unpatched_baseline`; see
-  `docs/G4-evaluation.md` § JUnit 3 re-score.
+  `docs/research/G4-evaluation.md` § JUnit 3 re-score.
 
 ## When PIT fixes it — re-verification procedure (trigger not fired)
 
@@ -159,7 +159,7 @@ so the trigger has not fired and nothing below was run.
 1. **Confirm the fix is in a release.** Download the newest `pitest-<ver>-sources.jar` from Maven
    Central and grep `org/pitest/junit/JUnitCustomRunnerTestUnitFinder.java` for
    `isJUnitThreeSuiteMethodNotForOwnClass` — it must accept a renamed suite whose children belong
-   to `className` (the diff in `docs/upstream-junit3-suitemethod.md`). If not, stop here.
+   to `className` (the diff in `docs/research/upstream-junit3-suitemethod.md`). If not, stop here.
 
 2. **Build the runtime with that PIT version.** The `pitestRuntime` configuration follows the
    `pitestVersion` property, so no source edit is needed:
@@ -192,15 +192,15 @@ so the trigger has not fired and nothing below was run.
    `by_mutator` should match the patched rows. Expect the patched totals (10,402 / 16,060 killed,
    2,252 NO_COVERAGE, viability 99.91%) — any gap means the upstream fix discovers a different
    test set than stripping `suite.setName(...)` did (e.g. nested-suite caveat in
-   `docs/upstream-junit3-suitemethod.md`), so report the new numbers as-is rather than
+   `docs/research/upstream-junit3-suitemethod.md`), so report the new numbers as-is rather than
    reconciling them.
 
 5. **If they match (or after deciding to adopt the new numbers)** update:
    - `docs/results-math.json`: replace the 11 rows with the unpatched results, delete
      `test_source_patch` from each, recompute `aggregate`, drop `aggregate_unpatched_baseline`
      (18,223 NO_COVERAGE was measured with the broken finder, so it is not a baseline for fixed
-     PIT), and update the totals in `docs/G4-evaluation.md`
+     PIT), and update the totals in `docs/research/G4-evaluation.md`
      (intro paragraph, aggregate table, failure modes, § JUnit 3 re-score → mark superseded with
      the PIT version and date) and the `docs/history/decisions.md` entry that names `test_source_patch`.
-   - `docs/upstream-junit3-suitemethod.md`: change status to the shipped fix (version) and close
-     the `docs/upstream-opportunities.md` row.
+   - `docs/research/upstream-junit3-suitemethod.md`: change status to the shipped fix (version) and close
+     the `docs/research/upstream-opportunities.md` row.

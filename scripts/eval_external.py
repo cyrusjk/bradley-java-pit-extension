@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run Bradley's mutators over an external codebase and report accuracy metrics.
 
-G4 (docs/G4-evaluation.md) needs evidence, not a gut check. This is the reusable half of that
+G4 (docs/research/G4-evaluation.md) needs evidence, not a gut check. This is the reusable half of that
 harness: it consumes a codebase's already-built classes, tests, and classpath, runs PIT with
 Bradley's mutators, and emits the three accuracy dimensions — viability (do the mutants run?),
 the status breakdown (feeding the precision sampling), and the survivor list (the human

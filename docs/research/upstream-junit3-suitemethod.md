@@ -19,7 +19,7 @@ discovered, so every mutant in the class reports `NO_COVERAGE`.
 
 This is common in legacy (JUnit 3) code bases; Defects4J's Apache Commons Math tests hit it
 (`SimpleRegressionTest`, `FrequencyTest`, `EigenDecompositionImplTest`, ... — see
-`docs/d4j-junit3-gap.md`).
+`docs/research/d4j-junit3-gap.md`).
 
 ## Minimal reproduction
 
@@ -233,7 +233,7 @@ that shape; the common `new TestSuite(ThisTest.class)` + `setName(...)` form is 
 - **What to link:** the issue in the PR body; in the issue, the JUnit 4.12
   `org.junit.internal.runners.SuiteMethod`/`JUnit38ClassRunner.makeDescription` behaviour
   (a renamed `TestSuite` makes the suite Description's class name the display name) and the
-  internal evidence `docs/d4j-junit3-gap.md` (root cause, Defects4J Math-105 reproduction). Do not
+  internal evidence `docs/research/d4j-junit3-gap.md` (root cause, Defects4J Math-105 reproduction). Do not
   link local paths into the public issue; summarise the Defects4J observation instead.
 - **Do not:** open the issue/PR from automation — filing is the maintainer's action. Record the
   issue/PR URL here and change the status to `upstream proposed` once filed.

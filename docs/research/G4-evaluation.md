@@ -228,7 +228,7 @@ fix modified. Full per-bug data: `docs/results-math.json`.
 The 11 low/zero-coverage JUnit 3-era bugs (Math-75, 76, 77, 80, 81, 86, 89, 90, 98, 102, 105)
 were re-scored on 2026-12-16 with the `suite.setName(...)` lines stripped in a scratch copy of the
 test sources, because PIT 1.30.2's JUnit 3 discovery drops such classes
-(`docs/d4j-junit3-gap.md`; see [JUnit 3 re-score](#junit-3-re-score-11-math-bugs-2026-12-16)). Their
+(`docs/research/d4j-junit3-gap.md`; see [JUnit 3 re-score](#junit-3-re-score-11-math-bugs-2026-12-16)). Their
 rows carry the re-scored numbers and a `test_source_patch` field; the pre-re-score aggregate is
 kept in the JSON as `aggregate_unpatched_baseline`.
 
