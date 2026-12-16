@@ -21,6 +21,8 @@ verified at a point in time and may cite superseded numbers.
 | Note | What it covers |
 |---|---|
 | [`G4-evaluation.md`](G4-evaluation.md) | G4 accuracy evaluation on real code: viability/precision on jsoup, commons-lang3, jimfs, and the Defects4J Math sweep (106 bugs) |
+| [`mutator-vetting.md`](mutator-vetting.md) | Plan (pre-registered) to vet all 35 mutators on a large multi-maintainer Java corpus: project selection, metrics/gates, survivor classification, PIT baseline |
+| [`vetting-findings.md`](vetting-findings.md) | Running register of shortcomings and feature opportunities found during the mutator vetting work |
 | [`d4j-junit3-gap.md`](d4j-junit3-gap.md) | Defects4J Math JUnit 3 coverage gap — PIT 1.30.2 `suite.setName` discovery defect, re-score, and upstream-fix re-verification procedure |
 | [`execution-economy.md`](execution-economy.md) | Phase 7 measurement: where Bradley's wall-clock goes; C9 accelerated-runner verdict and quiet-machine re-measures |
 | [`reactive-frameworks.md`](reactive-frameworks.md) | Bytecode-grounded reactive framework coverage survey (Reactor, RxJava, Akka Streams, Mutiny, Kotlin Flow) |
