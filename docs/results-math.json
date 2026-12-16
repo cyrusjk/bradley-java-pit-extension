@@ -5736,43 +5736,65 @@
       7,
       8,
       9,
-      10
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30
     ],
-    "sample_size": 10,
-    "method": "Fixed rows are the unpatched fixed sweep (full suite). Buggy: defects4j checkout -p Math -v <bug>b. The unpatched buggy suite is non-green (D4J triggering tests fail), so PIT 1.30.2 aborts ('tests did not pass without mutation ... Mutation testing requires a green suite') and no report exists; PIT --skipFailingTests drops whole test classes containing a failing method. Probe method: in a scratch copy of each checkout (outside the repo) the d4j.tests.trigger test methods are neutralised (@org.junit.Ignore) in BOTH revisions, recompiled, and rescored with scripts/eval_external.py over the same packages/test classes; PIT mutation XMLs are diffed mutant-by-mutant (class, method, mutator, description, occurrence).",
+    "sample_size": 30,
+    "method": "Fixed rows are the unpatched fixed sweep (full suite). Buggy: defects4j checkout -p Math -v <bug>b. The unpatched buggy suite is non-green (D4J triggering tests fail), so PIT 1.30.2 aborts ('tests did not pass without mutation ... Mutation testing requires a green suite') and no report exists; PIT --skipFailingTests drops whole test classes containing a failing method. Probe method: in a scratch copy of each checkout (outside the repo) the d4j.tests.trigger test methods are neutralised (@org.junit.Ignore) in BOTH revisions, recompiled, and rescored with scripts/eval_external.py over the same packages/test classes; PIT mutation XMLs are diffed mutant-by-mutant (class, method, mutator, description, occurrence). Inherited trigger methods are neutralised in their defining base class in both revisions (Math-12 RealDistributionAbstractTest::testDistributionClone; Math-22 RealDistributionAbstractTest::testIsSupportLowerBoundInclusive/testIsSupportUpperBoundInclusive; Math-29 RealVectorAbstractTest::testEbeMultiplySameType/testEbeMultiplyMixedTypes/testEbeDivideMixedTypes).",
     "raw_buggy_unpatched": "PIT aborts before mutation analysis: 'PitHelpError: 2 tests did not pass without mutation when calculating line coverage. Mutation testing requires a green suite.' (Math-1; testDigitLimitConstructor in BigFractionTest and FractionTest).",
     "totals": {
-      "mutants_sample": 6794,
+      "mutants_sample": 18731,
       "fixed_full": {
-        "mutants": 6794,
-        "killed": 5061,
-        "survived": 1002,
-        "no_coverage": 612,
-        "timed_out": 82,
-        "non_viable": 37
+        "mutants": 18731,
+        "killed": 13115,
+        "survived": 3400,
+        "no_coverage": 2048,
+        "timed_out": 123,
+        "non_viable": 45
       },
       "fixed_trigger_ignored": {
-        "mutants": 6794,
-        "killed": 4954,
-        "survived": 1075,
-        "no_coverage": 644,
-        "timed_out": 85,
-        "non_viable": 36
+        "mutants": 18731,
+        "killed": 12987,
+        "survived": 3467,
+        "no_coverage": 2115,
+        "timed_out": 118,
+        "non_viable": 44
       },
       "buggy_trigger_ignored": {
-        "mutants": 6794,
-        "killed": 4951,
-        "survived": 1078,
-        "no_coverage": 644,
-        "timed_out": 85,
-        "non_viable": 36
+        "mutants": 18730,
+        "killed": 12983,
+        "survived": 3470,
+        "no_coverage": 2116,
+        "timed_out": 117,
+        "non_viable": 44
       },
-      "trigger_test_kill_contribution_on_fixed": 107,
+      "trigger_test_kill_contribution_on_fixed": 128,
       "status_flips_buggy_to_fixed": {
-        "KILLED->SURVIVED": 4,
+        "KILLED->SURVIVED": 5,
         "KILLED->TIMED_OUT": 1,
-        "NO_COVERAGE->KILLED": 1,
-        "SURVIVED->KILLED": 7,
+        "NO_COVERAGE->KILLED": 2,
+        "NO_COVERAGE->SURVIVED": 2,
+        "SURVIVED->KILLED": 9,
+        "SURVIVED->TIMED_OUT": 1,
         "TIMED_OUT->KILLED": 1
       }
     },
@@ -5976,9 +5998,9 @@
         "mutants_only_buggy": 0,
         "mutants_only_fixed": 0,
         "status_flips_buggy_to_fixed": {
-          "SURVIVED->KILLED": 3,
           "KILLED->SURVIVED": 3,
-          "NO_COVERAGE->KILLED": 1
+          "NO_COVERAGE->KILLED": 1,
+          "SURVIVED->KILLED": 3
         },
         "flipped_methods": {
           "org.apache.commons.math3.optim.BaseOptimizer.getIterations": 1,
@@ -6018,9 +6040,9 @@
         "mutants_only_buggy": 1,
         "mutants_only_fixed": 0,
         "status_flips_buggy_to_fixed": {
-          "SURVIVED->KILLED": 4,
           "KILLED->SURVIVED": 1,
-          "KILLED->TIMED_OUT": 1
+          "KILLED->TIMED_OUT": 1,
+          "SURVIVED->KILLED": 4
         },
         "flipped_methods": {
           "org.apache.commons.math3.ode.AbstractIntegrator.acceptStep": 2,
@@ -6127,6 +6149,695 @@
           "non_viable": 0
         },
         "shared_mutants": 196,
+        "mutants_only_buggy": 0,
+        "mutants_only_fixed": 0,
+        "status_flips_buggy_to_fixed": {},
+        "flipped_methods": {},
+        "mutants_changed_methods": []
+      },
+      "11": {
+        "trigger_test_methods_ignored": 1,
+        "fixed_full": {
+          "total": 460,
+          "killed": 323,
+          "survived": 100,
+          "no_coverage": 31,
+          "timed_out": 5,
+          "non_viable": 1
+        },
+        "fixed_trigger_ignored": {
+          "total": 460,
+          "killed": 323,
+          "survived": 100,
+          "no_coverage": 31,
+          "timed_out": 5,
+          "non_viable": 1
+        },
+        "buggy_trigger_ignored": {
+          "total": 460,
+          "killed": 323,
+          "survived": 100,
+          "no_coverage": 31,
+          "timed_out": 5,
+          "non_viable": 1
+        },
+        "shared_mutants": 460,
+        "mutants_only_buggy": 0,
+        "mutants_only_fixed": 0,
+        "status_flips_buggy_to_fixed": {},
+        "flipped_methods": {},
+        "mutants_changed_methods": []
+      },
+      "12": {
+        "trigger_test_methods_ignored": 3,
+        "fixed_full": {
+          "total": 471,
+          "killed": 308,
+          "survived": 92,
+          "no_coverage": 61,
+          "timed_out": 9,
+          "non_viable": 1
+        },
+        "fixed_trigger_ignored": {
+          "total": 471,
+          "killed": 308,
+          "survived": 98,
+          "no_coverage": 61,
+          "timed_out": 3,
+          "non_viable": 1
+        },
+        "buggy_trigger_ignored": {
+          "total": 471,
+          "killed": 308,
+          "survived": 99,
+          "no_coverage": 61,
+          "timed_out": 2,
+          "non_viable": 1
+        },
+        "shared_mutants": 471,
+        "mutants_only_buggy": 0,
+        "mutants_only_fixed": 0,
+        "status_flips_buggy_to_fixed": {
+          "SURVIVED->TIMED_OUT": 1
+        },
+        "flipped_methods": {
+          "org.apache.commons.math3.random.EmpiricalDistribution.<init>": 1
+        },
+        "mutants_changed_methods": []
+      },
+      "13": {
+        "trigger_test_methods_ignored": 1,
+        "fixed_full": {
+          "total": 163,
+          "killed": 96,
+          "survived": 30,
+          "no_coverage": 35,
+          "timed_out": 2,
+          "non_viable": 0
+        },
+        "fixed_trigger_ignored": {
+          "total": 163,
+          "killed": 96,
+          "survived": 30,
+          "no_coverage": 35,
+          "timed_out": 2,
+          "non_viable": 0
+        },
+        "buggy_trigger_ignored": {
+          "total": 163,
+          "killed": 96,
+          "survived": 30,
+          "no_coverage": 35,
+          "timed_out": 2,
+          "non_viable": 0
+        },
+        "shared_mutants": 163,
+        "mutants_only_buggy": 0,
+        "mutants_only_fixed": 0,
+        "status_flips_buggy_to_fixed": {},
+        "flipped_methods": {},
+        "mutants_changed_methods": []
+      },
+      "14": {
+        "trigger_test_methods_ignored": 1,
+        "fixed_full": {
+          "total": 140,
+          "killed": 102,
+          "survived": 23,
+          "no_coverage": 15,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "fixed_trigger_ignored": {
+          "total": 140,
+          "killed": 102,
+          "survived": 23,
+          "no_coverage": 15,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "buggy_trigger_ignored": {
+          "total": 140,
+          "killed": 102,
+          "survived": 23,
+          "no_coverage": 15,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "shared_mutants": 140,
+        "mutants_only_buggy": 0,
+        "mutants_only_fixed": 0,
+        "status_flips_buggy_to_fixed": {},
+        "flipped_methods": {},
+        "mutants_changed_methods": []
+      },
+      "15": {
+        "trigger_test_methods_ignored": 1,
+        "fixed_full": {
+          "total": 765,
+          "killed": 488,
+          "survived": 149,
+          "no_coverage": 118,
+          "timed_out": 8,
+          "non_viable": 2
+        },
+        "fixed_trigger_ignored": {
+          "total": 765,
+          "killed": 488,
+          "survived": 149,
+          "no_coverage": 118,
+          "timed_out": 8,
+          "non_viable": 2
+        },
+        "buggy_trigger_ignored": {
+          "total": 765,
+          "killed": 488,
+          "survived": 149,
+          "no_coverage": 118,
+          "timed_out": 8,
+          "non_viable": 2
+        },
+        "shared_mutants": 765,
+        "mutants_only_buggy": 0,
+        "mutants_only_fixed": 0,
+        "status_flips_buggy_to_fixed": {},
+        "flipped_methods": {},
+        "mutants_changed_methods": []
+      },
+      "16": {
+        "trigger_test_methods_ignored": 2,
+        "fixed_full": {
+          "total": 765,
+          "killed": 487,
+          "survived": 149,
+          "no_coverage": 118,
+          "timed_out": 9,
+          "non_viable": 2
+        },
+        "fixed_trigger_ignored": {
+          "total": 765,
+          "killed": 488,
+          "survived": 149,
+          "no_coverage": 118,
+          "timed_out": 8,
+          "non_viable": 2
+        },
+        "buggy_trigger_ignored": {
+          "total": 765,
+          "killed": 488,
+          "survived": 149,
+          "no_coverage": 118,
+          "timed_out": 8,
+          "non_viable": 2
+        },
+        "shared_mutants": 765,
+        "mutants_only_buggy": 0,
+        "mutants_only_fixed": 0,
+        "status_flips_buggy_to_fixed": {},
+        "flipped_methods": {},
+        "mutants_changed_methods": []
+      },
+      "17": {
+        "trigger_test_methods_ignored": 1,
+        "fixed_full": {
+          "total": 1046,
+          "killed": 565,
+          "survived": 290,
+          "no_coverage": 190,
+          "timed_out": 1,
+          "non_viable": 0
+        },
+        "fixed_trigger_ignored": {
+          "total": 1046,
+          "killed": 549,
+          "survived": 280,
+          "no_coverage": 216,
+          "timed_out": 1,
+          "non_viable": 0
+        },
+        "buggy_trigger_ignored": {
+          "total": 1044,
+          "killed": 549,
+          "survived": 280,
+          "no_coverage": 214,
+          "timed_out": 1,
+          "non_viable": 0
+        },
+        "shared_mutants": 1044,
+        "mutants_only_buggy": 0,
+        "mutants_only_fixed": 2,
+        "status_flips_buggy_to_fixed": {},
+        "flipped_methods": {},
+        "mutants_changed_methods": [
+          "org.apache.commons.math3.dfp.Dfp.multiply"
+        ]
+      },
+      "18": {
+        "trigger_test_methods_ignored": 1,
+        "fixed_full": {
+          "total": 684,
+          "killed": 468,
+          "survived": 124,
+          "no_coverage": 92,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "fixed_trigger_ignored": {
+          "total": 684,
+          "killed": 471,
+          "survived": 120,
+          "no_coverage": 93,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "buggy_trigger_ignored": {
+          "total": 684,
+          "killed": 470,
+          "survived": 121,
+          "no_coverage": 93,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "shared_mutants": 684,
+        "mutants_only_buggy": 0,
+        "mutants_only_fixed": 0,
+        "status_flips_buggy_to_fixed": {
+          "SURVIVED->KILLED": 1
+        },
+        "flipped_methods": {
+          "org.apache.commons.math3.optimization.direct.CMAESOptimizer.<init>": 1
+        },
+        "mutants_changed_methods": []
+      },
+      "19": {
+        "trigger_test_methods_ignored": 1,
+        "fixed_full": {
+          "total": 684,
+          "killed": 472,
+          "survived": 119,
+          "no_coverage": 93,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "fixed_trigger_ignored": {
+          "total": 684,
+          "killed": 472,
+          "survived": 119,
+          "no_coverage": 93,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "buggy_trigger_ignored": {
+          "total": 684,
+          "killed": 471,
+          "survived": 120,
+          "no_coverage": 93,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "shared_mutants": 684,
+        "mutants_only_buggy": 0,
+        "mutants_only_fixed": 0,
+        "status_flips_buggy_to_fixed": {
+          "SURVIVED->KILLED": 1
+        },
+        "flipped_methods": {
+          "org.apache.commons.math3.optimization.direct.CMAESOptimizer.initializeCMA": 1
+        },
+        "mutants_changed_methods": []
+      },
+      "20": {
+        "trigger_test_methods_ignored": 1,
+        "fixed_full": {
+          "total": 684,
+          "killed": 471,
+          "survived": 120,
+          "no_coverage": 93,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "fixed_trigger_ignored": {
+          "total": 684,
+          "killed": 467,
+          "survived": 122,
+          "no_coverage": 95,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "buggy_trigger_ignored": {
+          "total": 684,
+          "killed": 467,
+          "survived": 122,
+          "no_coverage": 95,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "shared_mutants": 684,
+        "mutants_only_buggy": 0,
+        "mutants_only_fixed": 0,
+        "status_flips_buggy_to_fixed": {},
+        "flipped_methods": {},
+        "mutants_changed_methods": []
+      },
+      "21": {
+        "trigger_test_methods_ignored": 2,
+        "fixed_full": {
+          "total": 2241,
+          "killed": 1535,
+          "survived": 479,
+          "no_coverage": 226,
+          "timed_out": 1,
+          "non_viable": 0
+        },
+        "fixed_trigger_ignored": {
+          "total": 2241,
+          "killed": 1535,
+          "survived": 479,
+          "no_coverage": 226,
+          "timed_out": 1,
+          "non_viable": 0
+        },
+        "buggy_trigger_ignored": {
+          "total": 2241,
+          "killed": 1536,
+          "survived": 478,
+          "no_coverage": 226,
+          "timed_out": 1,
+          "non_viable": 0
+        },
+        "shared_mutants": 2241,
+        "mutants_only_buggy": 0,
+        "mutants_only_fixed": 0,
+        "status_flips_buggy_to_fixed": {
+          "KILLED->SURVIVED": 1
+        },
+        "flipped_methods": {
+          "org.apache.commons.math3.linear.SchurTransformer.computeShift": 1
+        },
+        "mutants_changed_methods": []
+      },
+      "22": {
+        "trigger_test_methods_ignored": 2,
+        "fixed_full": {
+          "total": 454,
+          "killed": 315,
+          "survived": 100,
+          "no_coverage": 34,
+          "timed_out": 5,
+          "non_viable": 0
+        },
+        "fixed_trigger_ignored": {
+          "total": 454,
+          "killed": 311,
+          "survived": 98,
+          "no_coverage": 40,
+          "timed_out": 5,
+          "non_viable": 0
+        },
+        "buggy_trigger_ignored": {
+          "total": 454,
+          "killed": 311,
+          "survived": 98,
+          "no_coverage": 40,
+          "timed_out": 5,
+          "non_viable": 0
+        },
+        "shared_mutants": 454,
+        "mutants_only_buggy": 0,
+        "mutants_only_fixed": 0,
+        "status_flips_buggy_to_fixed": {},
+        "flipped_methods": {},
+        "mutants_changed_methods": []
+      },
+      "23": {
+        "trigger_test_methods_ignored": 1,
+        "fixed_full": {
+          "total": 92,
+          "killed": 65,
+          "survived": 20,
+          "no_coverage": 7,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "fixed_trigger_ignored": {
+          "total": 92,
+          "killed": 65,
+          "survived": 20,
+          "no_coverage": 7,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "buggy_trigger_ignored": {
+          "total": 92,
+          "killed": 65,
+          "survived": 20,
+          "no_coverage": 7,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "shared_mutants": 92,
+        "mutants_only_buggy": 0,
+        "mutants_only_fixed": 0,
+        "status_flips_buggy_to_fixed": {},
+        "flipped_methods": {},
+        "mutants_changed_methods": []
+      },
+      "24": {
+        "trigger_test_methods_ignored": 1,
+        "fixed_full": {
+          "total": 92,
+          "killed": 65,
+          "survived": 20,
+          "no_coverage": 7,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "fixed_trigger_ignored": {
+          "total": 92,
+          "killed": 65,
+          "survived": 20,
+          "no_coverage": 7,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "buggy_trigger_ignored": {
+          "total": 92,
+          "killed": 64,
+          "survived": 20,
+          "no_coverage": 8,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "shared_mutants": 92,
+        "mutants_only_buggy": 0,
+        "mutants_only_fixed": 0,
+        "status_flips_buggy_to_fixed": {
+          "NO_COVERAGE->KILLED": 1
+        },
+        "flipped_methods": {
+          "org.apache.commons.math3.optimization.univariate.BrentOptimizer.best": 1
+        },
+        "mutants_changed_methods": []
+      },
+      "25": {
+        "trigger_test_methods_ignored": 1,
+        "fixed_full": {
+          "total": 68,
+          "killed": 50,
+          "survived": 14,
+          "no_coverage": 4,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "fixed_trigger_ignored": {
+          "total": 68,
+          "killed": 50,
+          "survived": 14,
+          "no_coverage": 4,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "buggy_trigger_ignored": {
+          "total": 68,
+          "killed": 50,
+          "survived": 14,
+          "no_coverage": 4,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "shared_mutants": 68,
+        "mutants_only_buggy": 0,
+        "mutants_only_fixed": 0,
+        "status_flips_buggy_to_fixed": {},
+        "flipped_methods": {},
+        "mutants_changed_methods": []
+      },
+      "26": {
+        "trigger_test_methods_ignored": 1,
+        "fixed_full": {
+          "total": 329,
+          "killed": 274,
+          "survived": 26,
+          "no_coverage": 29,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "fixed_trigger_ignored": {
+          "total": 329,
+          "killed": 274,
+          "survived": 26,
+          "no_coverage": 29,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "buggy_trigger_ignored": {
+          "total": 329,
+          "killed": 274,
+          "survived": 26,
+          "no_coverage": 29,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "shared_mutants": 329,
+        "mutants_only_buggy": 0,
+        "mutants_only_fixed": 0,
+        "status_flips_buggy_to_fixed": {},
+        "flipped_methods": {},
+        "mutants_changed_methods": []
+      },
+      "27": {
+        "trigger_test_methods_ignored": 1,
+        "fixed_full": {
+          "total": 329,
+          "killed": 274,
+          "survived": 26,
+          "no_coverage": 29,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "fixed_trigger_ignored": {
+          "total": 329,
+          "killed": 274,
+          "survived": 26,
+          "no_coverage": 29,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "buggy_trigger_ignored": {
+          "total": 330,
+          "killed": 275,
+          "survived": 26,
+          "no_coverage": 29,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "shared_mutants": 329,
+        "mutants_only_buggy": 1,
+        "mutants_only_fixed": 0,
+        "status_flips_buggy_to_fixed": {},
+        "flipped_methods": {},
+        "mutants_changed_methods": [
+          "org.apache.commons.math3.fraction.Fraction.percentageValue"
+        ]
+      },
+      "28": {
+        "trigger_test_methods_ignored": 1,
+        "fixed_full": {
+          "total": 135,
+          "killed": 99,
+          "survived": 14,
+          "no_coverage": 19,
+          "timed_out": 1,
+          "non_viable": 2
+        },
+        "fixed_trigger_ignored": {
+          "total": 135,
+          "killed": 98,
+          "survived": 16,
+          "no_coverage": 19,
+          "timed_out": 0,
+          "non_viable": 2
+        },
+        "buggy_trigger_ignored": {
+          "total": 135,
+          "killed": 98,
+          "survived": 14,
+          "no_coverage": 21,
+          "timed_out": 0,
+          "non_viable": 2
+        },
+        "shared_mutants": 135,
+        "mutants_only_buggy": 0,
+        "mutants_only_fixed": 0,
+        "status_flips_buggy_to_fixed": {
+          "NO_COVERAGE->SURVIVED": 2
+        },
+        "flipped_methods": {
+          "org.apache.commons.math3.optimization.linear.AbstractLinearOptimizer.getIterations": 1,
+          "org.apache.commons.math3.optimization.linear.AbstractLinearOptimizer.getMaxIterations": 1
+        },
+        "mutants_changed_methods": []
+      },
+      "29": {
+        "trigger_test_methods_ignored": 3,
+        "fixed_full": {
+          "total": 2213,
+          "killed": 1523,
+          "survived": 472,
+          "no_coverage": 218,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "fixed_trigger_ignored": {
+          "total": 2213,
+          "killed": 1523,
+          "survived": 472,
+          "no_coverage": 218,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "buggy_trigger_ignored": {
+          "total": 2213,
+          "killed": 1523,
+          "survived": 472,
+          "no_coverage": 218,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "shared_mutants": 2213,
+        "mutants_only_buggy": 0,
+        "mutants_only_fixed": 0,
+        "status_flips_buggy_to_fixed": {},
+        "flipped_methods": {},
+        "mutants_changed_methods": []
+      },
+      "30": {
+        "trigger_test_methods_ignored": 1,
+        "fixed_full": {
+          "total": 122,
+          "killed": 74,
+          "survived": 31,
+          "no_coverage": 17,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "fixed_trigger_ignored": {
+          "total": 122,
+          "killed": 74,
+          "survived": 31,
+          "no_coverage": 17,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "buggy_trigger_ignored": {
+          "total": 122,
+          "killed": 74,
+          "survived": 31,
+          "no_coverage": 17,
+          "timed_out": 0,
+          "non_viable": 0
+        },
+        "shared_mutants": 122,
         "mutants_only_buggy": 0,
         "mutants_only_fixed": 0,
         "status_flips_buggy_to_fixed": {},
