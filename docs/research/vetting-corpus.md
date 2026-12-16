@@ -29,9 +29,12 @@ in each registry entry (`coordinates`).
 | `netty` | `buffer-util` | `netty-4.2.22.Final` (`047be555991da782e37ede6bfcbad5d61ceec294`) | Temurin 11.0.33.1+1 | 57.082 | 204 (199) | 15701 (1399 skipped) | none |
 | `conductor` | `core-engine` | `main` (`548f386c2c6c1e4d467b8551edbb6182881004ae`) | Temurin 17.0.21.1+2 | 29.443 | 179 (176) | 498 (7 skipped) | none |
 | `spring-framework` | `core-util-env-io-convert` | `v7.1.0` (`f2e4863de60e6a20e827a0aa3c524ffb3ae96ad4`) | Temurin 25.0.5.1+2 | 50.814 | 272 (273) | 2951 (0 skipped) | none |
+| `guava` | `base-escape` | `v33.8.0` (`309d377f8178f54af3e2cf893c3c4d2014e537c5`) | Temurin 27.0.1.1+4 | 15.235 | 63 (63) | 656 (0 skipped) | 2 `PackageSanityTest` (project surefire default) |
 
 For the three corpus-B entries the registry `exclusions` lists code-generated classes that PIT would
-otherwise mutate (not test classes); see each project section below.
+otherwise mutate (not test classes); see each project section below. For `guava` it lists two test
+classes the project's own surefire config already excludes (the harness `--excludedClasses` wiring
+is a known gap, see `vetting-findings.md`).
 
 `kSLOC` is physical lines of the scoped main Java sources (`wc -l`); "main sources" is the
 number of `.java` files whose packages fall in scope, "target classes" the top-level compiled
@@ -406,6 +409,62 @@ from the two green verification runs.
   out-of-scope packages (`core.task`, `core.type`).
 - Excluded test classes: none.
 
+## `guava` — `base-escape`
+
+- Repo: `https://github.com/google/guava.git`
+- Pin: `v33.8.0` → `309d377f8178f54af3e2cf893c3c4d2014e537c5`
+- JDK: Temurin 27.0.1.1+4 (`~/.local/jdk-27.0.1.1+4`). The `guava` and `guava-tests` poms pin a
+  JDK 27 Maven toolchain (`maven-toolchains-plugin` `<version>27</version>` and
+  `toolchains-maven-plugin` vendor `temurin`), and surefire's `jdkToolchain` defaults to
+  `${java.specification.version}` of the running Maven JVM. A `~/.m2/toolchains.xml` entry
+  mapping version 27 to the installed Temurin 27 satisfies both; without it the
+  `toolchains-maven-plugin` tries to download Temurin 27 (network). JDK 25 fails the toolchain
+  requirement.
+- Build (two invocations: `guava-tests` resolves `guava` and `guava-testlib` from the local
+  repository):
+  ```sh
+  cd $BRADLEY_VET_HOME/src/guava
+  JAVA_HOME=~/.local/jdk-27.0.1.1+4 ~/.local/apache-maven-3.9.9/bin/mvn -q -DskipTests \
+    -Dmaven.javadoc.skip=true -Dmaven.source.skip=true -Danimal.sniffer.skip=true \
+    -pl guava,guava-testlib -am install
+  JAVA_HOME=~/.local/jdk-27.0.1.1+4 ~/.local/apache-maven-3.9.9/bin/mvn -q -DskipTests \
+    -Dmaven.javadoc.skip=true -Dmaven.source.skip=true -Danimal.sniffer.skip=true \
+    -pl guava-tests test-compile dependency:build-classpath -Dmdep.includeScope=test \
+    -Dmdep.outputFile=$BRADLEY_VET_HOME/guava/cp-raw.txt
+  ```
+  `classes` receives `guava/target/classes` (all of guava; the `targets` regex narrows
+  mutation), `test-classes` receives `guava-tests/target/test-classes`. `cp.txt` is
+  `cp-raw.txt` minus `.../guava-33.8.0-jre/guava-33.8.0-jre.jar`: `guava-tests`' own test
+  dependency puts the installed copy of the scoped main classes back on the classpath, so it is
+  stripped to keep the merged `classes` dir the single copy; `guava-testlib` stays a jar. Full
+  recipe in the registry `build_cmd`.
+- Test:
+  ```sh
+  cd $BRADLEY_VET_HOME/src/guava
+  JAVA_HOME=~/.local/jdk-27.0.1.1+4 ~/.local/apache-maven-3.9.9/bin/mvn -pl guava-tests \
+    -Dtest='com.google.common.base.*Test,com.google.common.escape.*Test,!com.google.common.base.PackageSanityTest,!com.google.common.escape.PackageSanityTest' \
+    -DfailIfNoTests=false test
+  ```
+  Both runs green (~7 s): **35 test classes, 656 tests, 0 failures/errors/skips**. The pom's
+  surefire `argLine` forces `-Duser.language=hi -Duser.country=IN` on the test JVM (recorded as
+  a finding).
+- Scope (2 packages, direct packages only): `com.google.common.base` and
+  `com.google.common.escape`. 63 main sources (52 + 11), 15.235 kSLOC, 63 top-level compiled
+  target classes (178 class files incl. nested; `base.internal.Finalizer` falls outside the
+  `targets` regex). Rationale: `base` is the one guava package with both the plan note's
+  `System.nanoTime` construct (`Ticker.systemTicker`, used by `Stopwatch`, plus `Suppliers`) and
+  the predicate family (`base.Predicate`, `Predicates`) plus 16 vararg declaration sites;
+  `escape` is its 1.5 kSLOC text-escaping companion with its own tests. The remaining guava
+  packages are over the mutant band (`collect` alone 77.3 kSLOC / 216 sources; `io` 10.0,
+  `primitives` 10.5 kSLOC besides), so `base`+`escape` is the smallest deterministic package
+  pair covering the plan note's guava constructs. Guava's main sources contain no
+  `Charset.defaultCharset()`, `Locale.getDefault()` or `System.getenv()` call anywhere in the
+  611-file tree (see census and findings).
+- Excluded test classes: `com.google.common.base.PackageSanityTest`,
+  `com.google.common.escape.PackageSanityTest` — excluded by the project's own surefire config
+  (`%regex[.*PackageSanityTest.class]`; reflection-based sanity checks); mirrored in the `-Dtest`
+  filter and the `target_tests` regex.
+
 ## Construct census (scoped main sources, pre-mutation)
 
 Raw source-text counts from a grep pass over the scoped main sources (numbers are
@@ -561,6 +620,50 @@ Census notes (corpus D):
   `java.util.stream` carry the stream-family candidates.
 - Vararg count (46) is comment-stripped declaration sites; call sites are not reported.
 
+Wave-1 corpus E, same families and patterns, counted on the 63 scoped `com.google.common.base` +
+`com.google.common.escape` main sources with comments stripped:
+
+| Family | Pattern | guava |
+|---|---|---|
+| env/charset/locale/clock | `Charset.defaultCharset(` | 0 |
+| | `System.getenv(` | 0 |
+| | `Locale.getDefault(` | 0 |
+| | `System.currentTimeMillis` | 0 |
+| | `System.nanoTime` | 2 |
+| stream | `.filter(` | 0 |
+| | `.distinct(` | 0 |
+| | `.limit(` | 1 |
+| | `.skip(` | 0 |
+| | `.sorted(` | 0 |
+| | files importing `java.util.stream` | 2 |
+| predicate | `Predicate` usage | 61 (5 files) |
+| | `.and(` | 3 |
+| | `.or(` | 7 |
+| | `.negate(` | 3 |
+| | `Predicate.not(` | 0 |
+| vararg | method declarations with `...` | 16 |
+| reactive | `flatMapConcat` / `flatMapMerge`; Flux/Mono/Mutiny names | 0 |
+
+Census notes (corpus E):
+
+- `guava` `System.nanoTime` 2 sites are `base.Ticker` (`systemTicker()`, the source behind
+  `Stopwatch`) and `base.Suppliers` (memoization expiry). Across the whole 611-file main tree
+  `Charset.defaultCharset(`, `Locale.getDefault(` and `System.getenv(` are 0, `System.nanoTime`
+  32 in 8 files (`base.Ticker`, `base.Suppliers`, `collect.Queues`, `util.concurrent.*`), and
+  `System.currentTimeMillis` 4 (`io.Files`, `io.MoreFiles`, `io.TempFileCreator`,
+  `hash.Hashing`).
+- The 61 `Predicate` matches are guava's own `@Deprecated com.google.common.base.Predicate` (a
+  `java.util.function.Predicate` subinterface) in `Predicate`, `Predicates`, `CharMatcher`,
+  `Equivalence` and `Functions`. The `.and(`/`.or(`/`.negate(` calls are `CharMatcher`
+  combinators (3/5/3) plus `Optional.or` in `Absent`/`Present` (2); `Predicate`'s own
+  `and`/`or`/`negate` are default-method declarations with no direct call sites in scope.
+- The 1 `.limit(` hit is `ByteBuffer.limit` in `Java8Compatibility` (grep false positive for
+  stream pipelines); the 2 stream-importing files (`Converter`, `Splitter`) return `Stream`
+  without `.filter`/`.distinct`/`.sorted` pipelines. `base.internal.Finalizer` (265 lines) is
+  outside the scoped packages and its class is filtered out by the `targets` regex.
+- Vararg count (16) is comment-stripped declaration sites in 9 files; call sites are not
+  reported.
+
 ## Acquisition findings
 
 Shortcomings and feature opportunities observed during acquisition are recorded in
@@ -579,4 +682,8 @@ in netty's buffer suite; the stale spring-framework project note naming `MediaTy
 `AbstractEnvironment`/`SystemPropertyUtils` env sites; the Gradle build cache turning a
 repeated `cleanTest test` into a cache restore unless `--no-build-cache` is passed; and
 Spring's `*Tests` naming plus JUnit `@Nested` surefire XML names inflating the test-class
-count from XML files).
+count from XML files; guava's plan note claiming default charset/locale call sites where the
+whole 611-file main tree has zero `Charset.defaultCharset(`/`Locale.getDefault(`/`System.getenv(`
+sites; guava requiring a JDK 27 Maven toolchain plus a `~/.m2/toolchains.xml` entry; the
+installed `guava-33.8.0-jre.jar` reappearing on the `guava-tests` classpath; and guava's
+surefire `argLine` forcing `-Duser.language=hi -Duser.country=IN` on the test JVM).
