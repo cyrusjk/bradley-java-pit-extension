@@ -283,6 +283,31 @@ wall: ~20% wall-equivalent (44.6% of per-mutant CPU), about what Run A's 24 s / 
 trimming the report cost. The oracle "killer always first" ceiling (−58.9% of test executions)
 over that slice is 14.8 s ≈ 11.6% of wall — and it is an oracle, not a plugin-reachable ordering.
 
+### Clean-machine re-measure (2026-12-16 10:33–10:35 UTC)
+
+Re-taken after the tranche merge, using the exact dogfood command in `scripts/check_dogfood.sh`
+(no `--verbose`), `BRADLEY_SKIP_GRADLE=1`, JDK 25.0.5.1+2, 12-vCPU host, 8 threads. At launch `ps`
+showed no other PIT/Gradle/JVM process and load average was **7.54 / 18.07 / 19.98** (1-min 7.5 on
+12 vCPU); it rose to 26.52 by run end as a sibling card started a D4J `javac` rescore in the last
+few seconds.
+
+| metric | loaded re-measure (10:02, load 14–33) | clean re-measure (10:33, load 7.5 at start) | delta |
+|---|---|---|---|
+| wall (`/usr/bin/time`) | 127.75 s | 110.97 s | −13.1% |
+| PIT "Completed in" | 126 s | 110 s | −12.7% |
+| run mutation analysis | 123 s | 107 s (1m47s) | −13.0% |
+| coverage and dependency analysis | 2 s | 2 s | — |
+| build mutation tests | <1 s | <1 s | — |
+| pre-scan + scan classpath | <2 s | <2 s | — |
+| user/sys CPU | 1025.1 / 54.6 s | 1030.07 / 55.27 s | flat |
+| mutants generated / killed (PIT) | 2,005 / 1,936 (97%) | 2,020 / 1,946 (96%) | +15 / +10 |
+| baseline rows | — | 2,005 rows: 1,929 killed, 29 survived, 44 no-coverage, 3 timed-out | gate passes |
+
+Cause: the 13% lower wall with identical CPU is machine contention, not code — the loaded run's
+start overlapped the tail of a sibling `checkDogfood`; the +15 mutants are the merged C5 change
+(`main` at 10:33 vs the branch measured at 10:02). Test-execution share is unchanged at ~25 s
+wall-equivalent (~23% of the shorter wall), so the Recommendation #3 conclusion holds.
+
 ### SPI check (re-verified in the 1.30.2 sources)
 
 `TestPrioritiserFactory.makeTestPrioritiser(Properties, CodeSource, CoverageDatabase)` →
