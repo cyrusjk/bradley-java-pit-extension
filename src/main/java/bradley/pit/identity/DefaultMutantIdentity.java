@@ -10,6 +10,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.pitest.mutationtest.engine.Location;
 import org.pitest.mutationtest.engine.MutationDetails;
 
@@ -60,10 +61,17 @@ public final class DefaultMutantIdentity implements MutantIdentity {
 
     @Override
     public MutantKey key(MethodSource method, MutationDetails mutant) {
+        return key(method, mutant, null);
+    }
+
+    @Override
+    public MutantKey key(
+            MethodSource method, MutationDetails mutant,
+            @Nullable LambdaTargetIndex lambdaTargets) {
         return MutantKey.of(
                 sha256Hex(method.getInstructions()),
                 mutant.getMutator(),
-                DeltaSignature.of(mutant));
+                DeltaSignature.of(mutant, lambdaTargets));
     }
 
     /** The deterministic order {@link #addresses} assigns ordinals in: line, then mutator, then indexes. */

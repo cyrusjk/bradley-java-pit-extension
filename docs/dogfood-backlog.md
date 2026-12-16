@@ -5,8 +5,25 @@ leaf logic and demands that every surviving mutant be *killed by a new test* or 
 a reason*. This file is the second half of that obligation: the survivors that were examined and
 deliberately left un-killed, with the reason.
 
-**Current state** (last run): 2005 mutants, **1929 killed (96.2%)**, 29 SURVIVED, 44 NO_COVERAGE,
+**Current state** (last run): 2114 mutants, **2037 killed (96.4%)**, 33 SURVIVED, 41 NO_COVERAGE,
 3 TIMED_OUT.
+
+> **Change (2026-12-16, C5 Amendment 1):** cross-class lambda/stream target resolution adds
+> `LambdaTargetIndex`, the stream/boolean-return semantic forms in `DeltaSignature`, and the
+> constant-pool index plumbing through `MutantIdentity`/`DefaultMutantIdentity`/`BytecodeKeyer`.
+> 2005 → 2114 mutants (+109: the new scanner and its visitors, and the amended `DeltaSignature`),
+> 1929 → 2037 killed, 29 → 33 survived, NO_COVERAGE 44 → 41, TIMED_OUT 3 unchanged; kill rate
+> 96.2% → 96.4%. All new `LambdaTargetIndex`/`DeltaSignature` logic mutants are killed by the
+> added `DeltaSignatureTest` cases (15 tests, real stream-fixture method reference and inline
+> lambda) except: four compiler-generated `this$0` capture-field writes in the two anonymous
+> `MethodVisitor`s (`LambdaTargetIndex$1$1` L148, `LambdaTargetIndex$2$1` L179, recorded under
+> compiler-generated noise) and the two `BytecodeKeyer.lambdaTargets` cache-assignment removals
+> (d=70; rescans produce the identical index, recorded under no-signal). The 41 untriaged keys
+> reported against the old baseline are 35 re-keyed copies of recorded non-KILLED sites (same
+> status distribution, zero KILLED→non-KILLED regressions) plus those six new survivors.
+> `docs/claims.md` tests updated 835 → 843. Two consecutive runs produced the same 2114
+> keys/statuses (only PIT's `t` killing-test label varies for multiply-killed mutants); baseline
+> regenerated.
 
 > **Change (2026-12-16, tranche merge):** the merged tree (dogfood determinism + report-render trim
 > + R2 explain + C5 semantic signatures) regenerates the baseline: 1978 → 2005 mutants (+27: the
@@ -464,6 +481,8 @@ appends are pinned by `annotationCollectorRendersArraysPassedToVisit`).
 |---|---|---|
 | `CollectorListenerFactory$1.<init>` | `FIELD_WRITES`, `FIELD_WRITES_STRICT` | synthetic lambda-capture fields (`this$0`, `val$collector`, `val$reportDir`, and the `val$metricsPath`/`val$metricsRetention`/`val$coveragePath`/`val$coverageRetention`/`val$startTime` series locals) — asserting on compiler-generated capture assignment carries no signal |
 | `ClosureHash$Walker` / `$NodeInfo` / `$RefCollector` synthetic captures (`:114`, `:375`, `:756`) and the `AnnotationCollector` loop-index write (`:765`) | `FIELD_WRITES`, `FIELD_WRITES_STRICT` | synthetic inner-class capture fields and a loop-index reset; no signal in asserting the compiler's own assignments |
+| `LambdaTargetIndex$1$1.<init>:148` / `LambdaTargetIndex$2$1.<init>:179` | `FIELD_WRITES`, `FIELD_WRITES_STRICT` | synthetic `this$0` captures of the two anonymous ASM `MethodVisitor`s; the outer reference is unused on the exercised paths, so asserting the compiler's own capture assignment carries no signal |
+| `BytecodeKeyer.lambdaTargets:70` | `FIELD_WRITES`, `FIELD_WRITES_STRICT` | writes the lazily built `LambdaTargetIndex` cache field; removing the write rescans the same deterministic index on each call, so only performance differs, not the key |
 
 ### Collector/report SPI glue — needs a full PIT run to reach
 
