@@ -11,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import bradley.pit.history.MutantResult;
 import bradley.pit.history.MutantStatus;
 import bradley.pit.identity.MutantKey;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -44,9 +45,7 @@ class RatchetGateTest {
     void regressionsAreSortedByOperatorThenDelta() {
         // spec: P5.3#I3 — the gate is deterministic: two equal maps gate the same way, which needs
         // a total order on the regression list. The operator and delta tie-breaks are asserted here
-        // because they are deterministic ("10" precedes "2" lexicographically). The hash tie-break
-        // is deliberately NOT asserted — its removal leaves two same-delta mutants in Map.copyOf's
-        // salted iteration order, which is non-deterministic (see the dogfood backlog).
+        // ("10" precedes "2" lexicographically); the hash tie-break is pinned separately below.
         MutantKey deltaTen = MutantKey.of("z", "bradley.FIELD_WRITES", "10");
         MutantKey deltaTwoHashA = MutantKey.of("a", "bradley.FIELD_WRITES", "2");
         MutantKey deltaTwoHashB = MutantKey.of("b", "bradley.FIELD_WRITES", "2");
@@ -66,14 +65,20 @@ class RatchetGateTest {
         // spec: P5.3#I3 — the hash tie-break is deterministic: two mutants with the same operator
         // and delta are sorted by their method content hash. This kills the REMOVE_CHAINED_CALL
         // mutant at line 35 (removing .thenComparing(MutantKey::getMethodContentHash)).
-        // Use a List (not Map.copyOf) to control the input order, so the sort is the only ordering.
+        // Insert in reverse hash order through a LinkedHashMap so the baseline's iteration order is
+        // fixed and opposite to the expected result: without the tie-break the stable sort keeps
+        // bbb first and the test fails regardless of the JVM's Map.of salt.
         MutantKey hashA = MutantKey.of("aaa", "bradley.FIELD_WRITES", "1");
         MutantKey hashB = MutantKey.of("bbb", "bradley.FIELD_WRITES", "1");
+        Map<MutantKey, MutantResult> baselineResults = new LinkedHashMap<>();
+        baselineResults.put(hashB, killed());
+        baselineResults.put(hashA, killed());
+        Map<MutantKey, MutantResult> currentResults = new LinkedHashMap<>();
+        currentResults.put(hashB, survived());
+        currentResults.put(hashA, survived());
 
         // Both are regressions (KILLED -> SURVIVED)
-        RatchetResult result = RatchetGate.check(
-                Map.of(hashA, survived(), hashB, survived()),
-                Baseline.of(Map.of(hashA, killed(), hashB, killed())));
+        RatchetResult result = RatchetGate.check(currentResults, Baseline.of(baselineResults));
 
         assertEquals(2, result.getRegressions().size(), "two regressions");
         // The hash tie-break should sort "aaa" before "bbb"

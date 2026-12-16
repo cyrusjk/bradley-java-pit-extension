@@ -14,6 +14,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,7 +38,9 @@ public final class HistoryStore {
             Map<MutantKey, MutantRef> refs) {
         this.runs = List.copyOf(runs);
         this.snapshots = List.copyOf(snapshots);
-        this.refs = Map.copyOf(refs);
+        // Preserve log order rather than Map.copyOf's per-JVM salt: callers (HistoryAnalyses,
+        // reports) iterate snapshots without always re-sorting, so the order must be deterministic.
+        this.refs = Collections.unmodifiableMap(new LinkedHashMap<>(refs));
     }
 
     public static HistoryStore load(Path logPath) {
@@ -83,7 +86,7 @@ public final class HistoryStore {
 
             if (obj.containsKey("run")) {
                 if (currentHeader != null) {
-                    snaps.add(Map.copyOf(state));
+                    snaps.add(orderedCopy(state));
                 }
                 currentHeader = parseHeader(obj);
                 headers.add(currentHeader);
@@ -111,10 +114,14 @@ public final class HistoryStore {
             }
         }
         if (currentHeader != null) {
-            snaps.add(Map.copyOf(state));
+            snaps.add(orderedCopy(state));
         }
 
         return new HistoryStore(headers, snaps, refs);
+    }
+
+    private static Map<MutantKey, MutantResult> orderedCopy(Map<MutantKey, MutantResult> state) {
+        return Collections.unmodifiableMap(new LinkedHashMap<>(state));
     }
 
     public List<RunHeader> getRuns() {
