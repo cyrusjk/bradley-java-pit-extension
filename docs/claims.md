@@ -24,7 +24,7 @@ Last audited: 2026-12-16.
 | C-07 | Clean-room derivation: public sources only, no vendor binaries or source inspected | `DESIGN.md` §1; git history | manual |
 | C-08 | One flat single-module build | `settings.gradle` | manual |
 | C-09 | Phase 6 complete | `PLAN.md` §5 | manual |
-| C-10 | Every architectural and guard check registered on `verify` in `build.gradle` (22 tasks, plus `checkDogfood` on the pinned-PIT, JDK-25 leg only) | `build.gradle` `verify` task | manual |
+| C-10 | Every architectural and guard check registered on `verify` in `build.gradle` (23 tasks, plus `checkDogfood` on the pinned-PIT, JDK-25 leg only) | `build.gradle` `verify` task | manual |
 | C-11 | Defects4J Math evaluation: 106/106 bugs, 56,727 mutants, 37,474 killed (66.1%; 76.5% of covered), viability 99.79% (11 JUnit 3 bugs re-scored with `suite.setName` stripped in scratch test sources) | `docs/results-math.json`; `docs/G4-evaluation.md` | manual |
 | C-12 | G4 external evaluation viability 1.000 on jsoup.nodes, commons-lang3.math and jimfs | `docs/G4-evaluation.md` | manual |
 | C-13 | Equivalent-mutant rate ≈15% on jsoup.nodes and ≥54% on commons-lang3.math before the commutative skip list | `docs/G4-evaluation.md` | manual |
