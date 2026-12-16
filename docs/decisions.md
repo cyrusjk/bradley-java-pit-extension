@@ -949,3 +949,26 @@ lambda effects stay on the positional fallback (deferred in `C5.md` Non-goals).
 
 **Revisit when.** Another lambda effect (arithmetic/string return) needs to collapse with a stream
 stage, or a multi-stage target needs per-stage disambiguation beyond the first-site tie-break.
+
+## 2026-12-16 — D4J JUnit 3 gap: the 11 Math bugs re-scored with `suite.setName` stripped
+
+**Decision.** Option (a): re-score all 11 bugs in a scratch copy of the Defects4J checkouts
+(`/tmp/d4j-rescore`, outside the repo). Only the `suite.setName(...)` line in
+`src/test/**/*.java` was removed; the patched test classes were recompiled against the existing
+`cp.test` classpath and scored through `scripts/d4j_evaluate.py` with the same mutator set and
+packages. The 11 went from 1,911 / 16,060 killed (13,292 NO_COVERAGE) to 10,402 / 16,060 killed
+(64.8%, 2,252 NO_COVERAGE, viability 99.91%); mutant totals are unchanged. `docs/results-math.json`
+now carries the re-scored rows (`test_source_patch`) and the full Math aggregate (56,727 mutants,
+37,474 killed, 66.1% overall / 76.5% of covered, viability 99.79%), with the pre-re-score aggregate
+kept as `aggregate_unpatched_baseline`. `docs/G4-evaluation.md` shows both, plus the per-bug
+before/after table. No product code, script or repo test source changed.
+
+**The alternative that lost.** Option (b), labelling the 11 `unmeasured` and leaving the excluded-11
+aggregate — rejected: the controlled fix reproduced through the real sweep script in-session, and
+leaving 16,060 rows (13,292 NO_COVERAGE) out of the aggregate understated the measured Math kill
+rate (51.1% vs 66.1%) and left Math-98/102/105 scores unknown on no evidence. Also rejected:
+patching PIT's discovery heuristics in the product runtime, or rewriting test sources in the repo;
+both are changes to evaluated artefacts, whereas the scratch patch isolates the discovery variable.
+
+**Revisit when.** Upstream PIT fixes `isJUnitThreeSuiteMethodNotForOwnClass`; re-run the sweep on
+unpatched sources and confirm these numbers before dropping the scratch-patch caveat.

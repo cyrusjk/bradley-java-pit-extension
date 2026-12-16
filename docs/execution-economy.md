@@ -51,11 +51,12 @@ proportionally; a quiet-machine re-run should be used before turning these into 
 ### D4J reference data
 
 From `docs/results-math.json` (Defects4J `Math`, 106/106 bugs): 56,727 mutants, summed per-bug
-`elapsed_s` = 11,666.4 s = **194.4 min** (~292 mutants/min). The timer includes per-bug
-`d4j checkout`/`compile` on the first pass (not separated in the data) and the PIT run. 38,504 of
-the mutants (67.9%) are covered and execute tests; 18,223 (32.1%) are `NO_COVERAGE`, 400 timed out,
-113 non-viable. PIT's fixed per-run phases measured below (coverage ~2 s + generation <1 s) across
-106 bugs are <2% of the sweep; the remainder is mutation analysis plus the unmeasured rebuild.
+`elapsed_s` = 10,338.9 s = **172.3 min** (~329 mutants/min). The timer includes per-bug
+`d4j checkout`/`compile` on the original first pass (not separated in the data) and the PIT run;
+the 11 JUnit 3 bugs re-scored on 2026-12-16 record PIT-only time. 49,544 of the mutants (87.3%)
+are covered and execute tests; 7,183 (12.7%) are `NO_COVERAGE`, 420 timed out, 117 non-viable.
+PIT's fixed per-run phases measured below (coverage ~2 s + generation <1 s) across 106 bugs are
+<2% of the sweep; the remainder is mutation analysis plus the unmeasured rebuild.
 
 ## Measured breakdown
 

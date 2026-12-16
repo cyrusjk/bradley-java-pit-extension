@@ -225,60 +225,107 @@ Ant-based and ignores the pom.xml, so Math-3/Math-4's `<source>5</source>` is no
 run through `eval_external.py` with the full 18-mutator Bradley set over the packages the bug's
 fix modified. Full per-bug data: `docs/results-math.json`.
 
+The 11 low/zero-coverage JUnit 3-era bugs (Math-75, 76, 77, 80, 81, 86, 89, 90, 98, 102, 105)
+were re-scored on 2026-12-16 with the `suite.setName(...)` lines stripped in a scratch copy of the
+test sources, because PIT 1.30.2's JUnit 3 discovery drops such classes
+(`docs/d4j-junit3-gap.md`; see [JUnit 3 re-score](#junit-3-re-score-11-math-bugs-2026-12-16)). Their
+rows carry the re-scored numbers and a `test_source_patch` field; the pre-re-score aggregate is
+kept in the JSON as `aggregate_unpatched_baseline`.
+
 ### Aggregate
 
 | Mutants | Killed | Kill% | Survived | NoCov | TimeOut | NonViable | Viability |
 |---|---|---|---|---|---|---|---|
-| 56,727 | 28,983 | 51.1% | 9,008 | 18,223 | 400 | 113 | 99.80% |
+| 56,727 | 37,474 | 66.1% | 11,533 | 7,183 | 420 | 117 | 99.79% |
 
-- Kill rate over covered mutants (KILLED / (KILLED + SURVIVED)): **76.3%**.
-- Mean per-bug kill rate 61.9%, median 68.5%, range 0%–94.9%.
-- Excluding the 11 JUnit-3-era bugs whose tests PIT did not execute (see below): 40,667 mutants,
-  27,072 killed (66.6% overall, 76.8% of covered), viability 99.75%.
+- Kill rate over covered mutants (KILLED / (KILLED + SURVIVED)): **76.5%**.
+- Mean per-bug kill rate 67.3%, median 68.5%, range 29.4%–94.9%.
+- Unpatched baseline (before the JUnit 3 re-score): 56,727 mutants, 28,983 killed (51.1% overall,
+  76.3% of covered), 9,008 survived, 18,223 NO_COVERAGE, 400 TIMED_OUT, 113 non-viable, viability
+  99.80%. Excluding the 11 unpatched-baseline rows: 40,667 mutants, 27,072 killed (66.6% overall,
+  76.8% of covered), viability 99.75% — that is the old excluded-11 aggregate, kept as a baseline
+  only now that the 11 are measured.
 
 ### Kill-rate distribution (per bug, 106 bugs)
 
 | Kill rate | Bugs |
 |---|---|
-| < 30% | 12 |
+| < 30% | 1 |
 | 30–50% | 11 |
-| 50–70% | 39 |
+| 50–70% | 50 |
 | 70–90% | 40 |
 | ≥ 90% | 4 |
 
 ### Failure modes
 
-1. **Non-viable mutants: 113 / 56,727 (0.20%).** Viability is ≥ 0.98 on 102 bugs; the four
+1. **Non-viable mutants: 117 / 56,727 (0.21%).** Viability is ≥ 0.98 on 102 bugs; the four
    exceptions are Math-8 (0.976, 12 non-viable), Math-34 (0.911, 11), Math-35 (0.922, 10) and
    Math-57 (0.897, 3/29). Non-viable mutants are concentrated: Math-6 (13), Math-8 (12),
-   Math-34 (11), Math-35 (10), Math-75 (9). `SCREENING_EMPTY` accounts for 88 of the 113 — the
+   Math-34 (11), Math-35 (10), Math-75 (9). `SCREENING_EMPTY` accounts for 92 of the 117 — the
    empty-collection operator is the only systematic bytecode-validity hazard (generics/overload
    resolution after the call is replaced). `FIELD_WRITES`/`FIELD_WRITES_STRICT` add 8 each,
    `SCREENING_NULL` 5, `SWAP_PARAMS` 3, `SCREENING_ZERO` 1.
-2. **No coverage: 18,223 (32.1%)**, concentrated in the older JUnit 3 codebase. Eleven bugs have
-   >50% NO_COVERAGE (Math-75, 76, 77, 80, 81, 86, 89, 90, 98, 102, 105) and three (Math-98,
-   Math-102, Math-105) have zero killed mutants — their tests are `junit.framework.TestCase`
-   classes, which the PIT runtime's JUnit 5 plugin does not execute, so coverage is empty. Those
-   three kill rates are *unmeasured*, not 0%: their mutants are generated and viable, and the
-   suite needs a JUnit 3/4 test runner (or `defects4j test` to pick tests) to score them.
-3. **Timeouts: 400 (0.7%)**, concentrated in slow numerical tests: Math-74 (59), Math-7 (57),
+2. **No coverage: 7,183 (12.7%)**, concentrated in the older JUnit 3 codebase. Before the
+   re-score it was 18,223 (32.1%): stripping `suite.setName(...)` in the scratch re-score restored
+   test discovery on the 11 affected bugs and removed 11,040 NO_COVERAGE mutants. Eleven bugs had
+   >50% NO_COVERAGE before; none does now. The remaining NO_COVERAGE is ordinary uncovered code
+   (Math-75 150; Math-76/77/80/81/86 271–278 each; Math-89/90 339 each; Math-98 30; Math-102 21;
+   Math-105 0), not a discovery failure.
+3. **Timeouts: 420 (0.7%)**, concentrated in slow numerical tests: Math-74 (59), Math-7 (57),
    Math-44 (51), Math-71 (45), Math-39 (40). PIT's per-test timeout, not a tool failure.
 4. **Slowest bugs** (rebuild + 2k+ mutants): Math-6 950 s, Math-38 695 s, Math-54 477 s,
    Math-7 471 s, Math-20 457 s. Whole sweep: ~194 min of bug time.
+
+### JUnit 3 re-score (11 Math bugs, 2026-12-16)
+
+The 11 bugs were re-scored from a scratch copy of each Defects4J checkout under
+`/tmp/d4j-rescore` (outside the repo; no repo test sources were changed). Only the
+`suite.setName(...)` line in `src/test/**/*.java` was removed, the patched test classes were
+recompiled against the existing `cp.test` classpath, and `scripts/d4j_evaluate.py` ran the same
+Bradley mutator set over the same packages:
+
+```bash
+export BRADLEY_RUNTIME_DIR=/home/operator/git/mutation-tooling/build/pitest-runtime \
+       DEFECTS4J_HOME=/tmp/defects4j D4J_JAVA_HOME=~/.local/jdk11 \
+       BRADLEY_JAVA_HOME=~/.jdks/jdk-25.0.5.1+2
+python3 scripts/d4j_evaluate.py --project Math \
+    --bugs 75,76,77,80,81,86,89,90,98,102,105 \
+    --work-dir /tmp/d4j-rescore --reports-dir /tmp/d4j-rescore/reports \
+    --out /tmp/d4j-rescore/results.json --threads 4 --rescan
+```
+
+| Bug | Before killed/mutants (NoCov) | After killed/mutants (NoCov) | After kill% | After viability |
+|---|---|---|---|---|
+| Math-75 | 342/1474 (922) | 1001/1474 (150) | 67.9% | 99.39% |
+| Math-76 | 288/2288 (1914) | 1529/2288 (278) | 66.8% | 99.96% |
+| Math-77 | 192/2284 (2037) | 1528/2284 (278) | 66.9% | 99.96% |
+| Math-80 | 161/2265 (2055) | 1523/2265 (273) | 67.2% | 99.96% |
+| Math-81 | 161/2265 (2055) | 1522/2265 (273) | 67.2% | 99.96% |
+| Math-86 | 169/2196 (1993) | 1467/2196 (271) | 66.8% | 99.95% |
+| Math-89 | 299/1371 (885) | 771/1371 (339) | 56.2% | 100% |
+| Math-90 | 299/1371 (885) | 770/1371 (339) | 56.2% | 100% |
+| Math-98 | 0/391 (391) | 200/391 (30) | 51.2% | 100% |
+| Math-102 | 0/97 (97) | 53/97 (21) | 54.6% | 100% |
+| Math-105 | 0/58 (58) | 38/58 (0) | 65.5% | 100% |
+| **Total** | **1,911/16,060 (13,292)** | **10,402/16,060 (2,252)** | **64.8%** | **99.91%** |
+
+The patch changes only PIT's discovery outcome (0 covered mutants on Math-98/102/105 before; now
+200/391, 53/97 and 38/58 killed). The unchanged mutant totals confirm no mutation was added or
+removed by the test-source edit.
 
 ### Per-mutator results (all 106 bugs)
 
 | Mutator | Mutants | Killed | Kill% | Survived | NoCov | TimeOut | NonViable |
 |---|---|---|---|---|---|---|---|
-| FIELD_WRITES | 13,582 | 7,004 | 51.6% | 2,928 | 3,491 | 151 | 8 |
-| FIELD_WRITES_STRICT | 12,909 | 6,565 | 50.9% | 2,822 | 3,378 | 136 | 8 |
-| REMOVE_CHAINED_CALL | 5,250 | 2,581 | 49.2% | 715 | 1,943 | 11 | 0 |
-| SCREENING_EMPTY | 348 | 80 | 23.0% | 1 | 179 | 0 | 88 |
-| SCREENING_NULL | 8,278 | 4,597 | 55.5% | 41 | 3,635 | 0 | 5 |
-| SCREENING_ZERO | 7,076 | 4,467 | 63.1% | 375 | 2,172 | 61 | 1 |
-| SWAP_PARAMS | 9,284 | 3,689 | 39.7% | 2,126 | 3,425 | 41 | 3 |
+| FIELD_WRITES | 13,582 | 8,428 | 62.1% | 3,759 | 1,226 | 161 | 8 |
+| FIELD_WRITES_STRICT | 12,909 | 7,879 | 61.0% | 3,654 | 1,222 | 146 | 8 |
+| REMOVE_CHAINED_CALL | 5,250 | 3,376 | 64.3% | 878 | 985 | 11 | 0 |
+| SCREENING_EMPTY | 348 | 109 | 31.3% | 1 | 146 | 0 | 92 |
+| SCREENING_NULL | 8,278 | 7,072 | 85.4% | 49 | 1,152 | 0 | 5 |
+| SCREENING_ZERO | 7,076 | 5,542 | 78.3% | 385 | 1,087 | 61 | 1 |
+| SWAP_PARAMS | 9,284 | 5,068 | 54.6% | 2,807 | 1,365 | 41 | 3 |
 
-`SWAP_PARAMS` has the highest survivor count (2,126) — the known commutative-method and
+`SWAP_PARAMS` has the highest survivor count (2,807) — the known commutative-method and
 call-site-equivalence problem on numeric code. `SCREENING_NULL` is the most effective operator by
 kill rate among those with real reach.
 
@@ -314,7 +361,7 @@ competing.
 
 ### Survivor patterns
 
-The 9,008 survivors are dominated by:
+The 11,533 survivors are dominated by:
 - **FIELD_WRITES on field initializers** — fields whose initial values are never read in the
   tested code paths. Some are default-value writes (`numElements = 0`, `startIndex = 0`) that are
   potential equivalent mutants; others are non-default writes (`roundingMode = HALF_UP`,
