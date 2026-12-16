@@ -672,7 +672,7 @@ land, making INEFFECTIVE fire on real equivalent mutants rather than only on del
 ## 2026-12-16 — Phase 7 gate: mutation analysis dominates, accelerated runner (C9) not warranted
 
 **Decision.** The Phase 7 measure-first gate is answered from the controlled dogfood measurement
-in `docs/execution-economy.md`. Test-execution overhead dominates: PIT's mutation analysis is
+in `docs/research/execution-economy.md`. Test-execution overhead dominates: PIT's mutation analysis is
 96–98% of wall (164/167 s in the verbose run; generation <1 s, coverage/dependency analysis 2 s),
 and 194 min for 56,727 Defects4J mutants agrees. But the C9 accelerated runner is **not** built:
 the JUnit 5/test-execution slice it could attack is ~188 s CPU ≈ 24 s wall (~14% of wall), while
@@ -743,7 +743,7 @@ method in `BytecodeKeyer`, bytes per class name in `ClassPathBytes`, jar digest 
 removed from `runEnd`'s `buildTabData` and a `Set` lookup in `CoverageTab`. Measured before/after
 on the dogfood JFR profile: main-thread `handleMutationResult` samples 2328 → 166, `ClosureHash`
 2275 → 127, PIT run mutation analysis 309 s → 163 s under higher load; details and conditions in
-`docs/execution-economy.md`.
+`docs/research/execution-economy.md`.
 
 **The alternative that lost.** Leaving `runEnd` alone and treating the Phase 7 number as a report
 budget — rejected: profiling put 86% of main-thread listener samples in the closure walk and only
@@ -842,8 +842,8 @@ first from a persisted prior-run file (cross-run only, no measured benefit, thin
 reuse), or rewiring `testsInOrder` in a PIT fork — both rejected: no measured reduction, or
 forbidden by the no-fork constraint.
 
-**Cost.** No production code; documentation only (this record, `docs/execution-economy.md`
-answer (c), `docs/upstream-opportunities.md`, `docs/DESIGN.md` C9). Phase 7's −8.6% / −9.3%
+**Cost.** No production code; documentation only (this record, `docs/research/execution-economy.md`
+answer (c), `docs/research/upstream-opportunities.md`, `docs/DESIGN.md` C9). Phase 7's −8.6% / −9.3%
 measurement stands as what within-run memoisation would save if PIT had the hook.
 
 **Revisit when.** PIT adds per-mutant result feedback to `TestPrioritiser` (or re-prioritisation
@@ -897,8 +897,8 @@ the oracle number is measured with the same-run killer, and the prior-run data i
 reuse before the prioritiser could use it, so the expected benefit is unproven and overlaps reuse.
 
 **Cost.** No production code; the quiet re-measure and SPI evidence are in
-`docs/execution-economy.md` (Recommendation #3) and the row is updated in
-`docs/upstream-opportunities.md`.
+`docs/research/execution-economy.md` (Recommendation #3) and the row is updated in
+`docs/research/upstream-opportunities.md`.
 
 **Revisit when.** PIT exposes per-mutant result feedback to `TestPrioritiser` (or re-prioritises
 inside the minion); otherwise "order tests by last killer" stays an upstream candidate and the
@@ -1001,7 +1001,7 @@ packages. The 11 went from 1,911 / 16,060 killed (13,292 NO_COVERAGE) to 10,402 
 (64.8%, 2,252 NO_COVERAGE, viability 99.91%); mutant totals are unchanged. `docs/results-math.json`
 now carries the re-scored rows (`test_source_patch`) and the full Math aggregate (56,727 mutants,
 37,474 killed, 66.1% overall / 76.5% of covered, viability 99.79%), with the pre-re-score aggregate
-kept as `aggregate_unpatched_baseline`. `docs/G4-evaluation.md` shows both, plus the per-bug
+kept as `aggregate_unpatched_baseline`. `docs/research/G4-evaluation.md` shows both, plus the per-bug
 before/after table. No product code, script or repo test source changed.
 
 **The alternative that lost.** Option (b), labelling the 11 `unmeasured` and leaving the excluded-11
@@ -1032,7 +1032,7 @@ Math-7 `AbstractIntegrator.acceptStep` plus integrators). The differential detec
 evaluation was missing lives in the trigger tests: on the fixed revision they kill 107 of the 6,794
 sample mutants (fixed full 5,061 − trigger-ignored 4,954; 0–83 per bug), and on the buggy revision
 they fail. Recorded in `docs/results-math.json` (`buggy_revision_probe`) and
-`docs/G4-evaluation.md` § Buggy vs fixed revisions; the fixed-revision aggregate (56,727 mutants,
+`docs/research/G4-evaluation.md` § Buggy vs fixed revisions; the fixed-revision aggregate (56,727 mutants,
 37,474 killed, 66.1%) is unchanged.
 
 **The alternative that lost.** (a) Treating the buggy revision as unmeasurable and leaving the
@@ -1067,14 +1067,14 @@ merged R5/P8.6/R2 code and re-introduce duplicate constants, with no functional 
 
 **Decision.** C9's revisit trigger is a quiet-machine profile showing JUnit 5 container setup
 above half of total wall on a real project (`docs/DESIGN.md` C9; `docs/decisions.md` 2026-12-16
-Phase 7 gate). Against the current `docs/execution-economy.md` numbers the trigger is not met, so
+Phase 7 gate). Against the current `docs/research/execution-economy.md` numbers the trigger is not met, so
 the `TestPluginFactory` container-reusing runner is **not built**. The clean-machine re-measure
 (10:33 UTC, load 7.54 at start, 110.97 s wall) puts the whole test-execution + JUnit 5 container
 init slice at 200.6 s CPU = 44.6% of per-mutant CPU ≈ 25.1 s wall-equivalent ≈ 23% of wall; the
 earlier verbose run (`--verbose` minion timers, 127.75 s wall) gives the same slice at ~20%
 (19.6%). The profile does not separate container setup from test bodies, so container setup is at
 most that ~20–23% and is bounded well below half of total wall (50%). The SPI verification stands:
-`TestPluginFactory` is a reachable seam (`docs/upstream-opportunities.md`, seam verified), and
+`TestPluginFactory` is a reachable seam (`docs/research/upstream-opportunities.md`, seam verified), and
 C9 stays deferred at its measured bound.
 
 **The alternative that lost.** Building the runner anyway because the seam exists and the slice is
@@ -1083,7 +1083,7 @@ maintenance-risk item on the roadmap (PIT test-plugin ABI break, two-version CI)
 minority slice, and PIT's per-mutant hot-swap (55.5% of per-mutant CPU, 24.4% wall) plus minion
 startup (~71 s residual) are outside what the plugin can touch.
 
-**Cost.** Docs only — no code, no contract; `docs/upstream-opportunities.md` row status updated to
+**Cost.** Docs only — no code, no contract; `docs/research/upstream-opportunities.md` row status updated to
 "seam verified, C9 not triggered".
 
 **Revisit when.** A quiet-machine profile on a real project separates container setup from test

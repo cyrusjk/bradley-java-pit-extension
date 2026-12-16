@@ -67,7 +67,7 @@ base `History` SPI for anyone *not* running Bradley — that is the upstream con
 | | |
 |---|---|
 | **Base PIT** | `JUnitCustomRunnerTestUnitFinder.isJUnitThreeSuiteMethodNotForOwnClass` compares the runner description's class name to the test class name; a JUnit 3 `suite()` that calls `suite.setName("...")` makes them differ, so the class is dropped (`Found 0 tests`). |
-| **Bradley** | no change — relies on stock PIT discovery; the gap surfaced through the Defects4J Math evaluation (`docs/d4j-junit3-gap.md`). |
+| **Bradley** | no change — relies on stock PIT discovery; the gap surfaced through the Defects4J Math evaluation (`docs/research/d4j-junit3-gap.md`). |
 | **Gap closed** | correctness — JUnit 3 `TestCase` classes whose `suite()` renames the suite are discovered (accept the suite when its children belong to the examined class); aggregator suites of other classes stay rejected. |
 | **Status** | ready to file. Issue text, verified minimal repro, one-method patch and filing checklist in `upstream-junit3-suitemethod.md`. |
 
@@ -97,7 +97,7 @@ been checked against PIT 1.30.2's actual seam (evidence below each).
 |---|---|---|
 | RTA precision (reachable test analysis) | blocked from a plugin (no PIT seam) | PIT 1.30.2 has no reachability-analysis phase to tune. Test selection is exact dynamic block coverage (`DefaultTestPrioritiser.pickTests` → `CoverageDatabase.getTestsForBlockLocation`), and the instrumented class set is fixed from `ReportOptions` in `SettingsFactory.createCoverageOptions` / `CoverageOptions.getFilter` with no plugin SPI. `TestPrioritiserFactory` can only re-order/filter the candidate tests already derived from coverage; `CoverageTransformer` runs after test assignment (report-only). Bradley's own RTA is `RtaPolicy`/`ClosureHash` (P6.2), not a PIT extension point. Evidence below. |
 | Test prioritisation (fail-fast kill) | blocked from a plugin | PIT's `TestPrioritiser` is called once per mutant while mutations are generated, before any test runs, and gets no results (`MutationSource.createMutations`; `assignTests(MutationDetails)`), so neither within-run killing-test memoisation nor "order tests by last killer" has a plugin seam — verified 1.30.2/1.29.10 (`docs/decisions.md` 2026-12-16). Static or prior-run ordering is reachable, but a persisted prior killer only exists for the mutants Bradley's reuse already skips (unchanged key + class fingerprint), so it has no measured benefit; per-mutant result feedback is the upstream candidate. |
-| Test-framework plugins (`TestPluginFactory`) | seam verified, C9 not triggered | A custom `TestPluginFactory` owns test discovery (`TestUnitFinder`/`TestSuiteFinder`), environment check and full test execution (`TestUnit.execute(ResultCollector)`), including container/engine lifecycle; PIT loads every `TestPluginFactory` on the client classpath via `META-INF/services` and combines them by `Configuration.priority()` — `--testPlugin` is **defunct** in 1.30.2. It cannot change test selection/order (`testsInOrder` is fixed before execution) or hot-swap. Candidate use is C9's accelerated/container-reusing JUnit 5 runner, bounded by the measured test-execution slice (~20% wall); revisit only on C9's quiet-machine trigger (`docs/execution-economy.md`, `docs/DESIGN.md` C9). Also the discovery-time seam for test-side control annotations (`docs/annotations.md` §3). Evidence below. |
+| Test-framework plugins (`TestPluginFactory`) | seam verified, C9 not triggered | A custom `TestPluginFactory` owns test discovery (`TestUnitFinder`/`TestSuiteFinder`), environment check and full test execution (`TestUnit.execute(ResultCollector)`), including container/engine lifecycle; PIT loads every `TestPluginFactory` on the client classpath via `META-INF/services` and combines them by `Configuration.priority()` — `--testPlugin` is **defunct** in 1.30.2. It cannot change test selection/order (`testsInOrder` is fixed before execution) or hot-swap. Candidate use is C9's accelerated/container-reusing JUnit 5 runner, bounded by the measured test-execution slice (~20% wall); revisit only on C9's quiet-machine trigger (`docs/research/execution-economy.md`, `docs/DESIGN.md` C9). Also the discovery-time seam for test-side control annotations (`docs/annotations.md` §3). Evidence below. |
 
 ## RTA precision — SPI verification (PIT 1.30.2)
 
@@ -206,7 +206,7 @@ returns `org.pitest.testapi.Configuration` (the task body's name predates this c
 
 **What it can and cannot influence against the measured slice**
 
-- `docs/execution-economy.md` (clean-machine re-measure): test execution + JUnit 5 container init =
+- `docs/research/execution-economy.md` (clean-machine re-measure): test execution + JUnit 5 container init =
   200.6 s CPU = 44.6% of per-mutant CPU ≈ 25.1 s wall-equivalent ≈ 23% of the 110.97 s wall (about
   20% in the earlier 127.75 s run). The split between container setup and test bodies was not
   measured. The plugin owns `TestUnit.execute`, so it owns that container setup — stock
@@ -228,7 +228,7 @@ returns `org.pitest.testapi.Configuration` (the task body's name predates this c
 
 **Revisit trigger.** C9's gate: the accelerated/container-reusing runner is revisited only after the
 report-render trim and prioritiser work, and only if a quiet-machine profile shows JUnit 5 container
-setup is over half of total wall on a real project (`docs/execution-economy.md` Recommendation;
+setup is over half of total wall on a real project (`docs/research/execution-economy.md` Recommendation;
 `docs/DESIGN.md` C9). The current profile puts the whole test-execution slice at ~20–23% of wall and
 does not separate container setup from test bodies, so C9's default ("not worth the maintenance")
 still stands — the seam exists and is reachable if that gate fires.

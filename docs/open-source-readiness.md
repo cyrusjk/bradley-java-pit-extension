@@ -59,10 +59,10 @@ regeneration for no licensing benefit. The claims register (C-05) states this sc
 links for each row), a quick start (build, test, local plugin use, dogfood), the guard list, and
 links to the evaluation results:
 
-- `docs/G4-evaluation.md` — jsoup, commons-lang3, jimfs (viability 1.000; equivalent-mutant rates)
+- `docs/research/G4-evaluation.md` — jsoup, commons-lang3, jimfs (viability 1.000; equivalent-mutant rates)
   and the Defects4J `Math` sweep: 106/106 bugs, 56,727 mutants, 37,474 killed (66.1%; 76.5% of
   covered), viability 99.79% (11 JUnit 3 bugs re-scored 2026-12-16 with `suite.setName` stripped — see
-  `docs/d4j-junit3-gap.md`). Since the audit: a 30-bug buggy-vs-fixed differential sample
+  `docs/research/d4j-junit3-gap.md`). Since the audit: a 30-bug buggy-vs-fixed differential sample
   (Math-1..30, 18,731 mutants) added 2026-12-16; the fixed-revision aggregate is unchanged.
 - `docs/results-math.json` — per-bug data, plus `buggy_revision_probe`.
 
@@ -160,7 +160,7 @@ Findings for the maintainer:
    (`git filter-repo --email-callback ...`), which changes every commit hash. This document itself
    quotes the address (§6 and §8) — sanitise it along with the decision.
 2. **Absolute local paths in tracked docs and history (tree fixed, history open).**
-   `docs/G4-evaluation.md` lines 291 and 471 and `docs/d4j-junit3-gap.md` lines 62, 168 and 180
+   `docs/research/G4-evaluation.md` lines 291 and 471 and `docs/research/d4j-junit3-gap.md` lines 62, 168 and 180
    used to contain absolute home-directory paths (`git/mutation-tooling/...` under the user's home); they are now `~/...` in
    the working tree. The same strings remain in commits `4e38b4a`, `44009ca` and `36ef22c`, so
    they are only gone if the history is rewritten for finding 1 (or the maintainer accepts them).
@@ -208,8 +208,8 @@ Open items, all maintainer-owned (state as of `main` `670a8cd`, 2026-12-16):
    the `docs/claims.md` edits, and the §6 finding-2 path sanitisation.
 6. **Upstream JUnit 3 issue** — maintainer action, not a publish blocker: the
    `JUnitCustomRunnerTestUnitFinder.isJUnitThreeSuiteMethodNotForOwnClass` finding is `ready to
-   file` in `docs/upstream-opportunities.md` (item 5); issue text, verified repro and filing
-   checklist in `docs/upstream-junit3-suitemethod.md`. No issue or PR has been opened.
+   file` in `docs/research/upstream-opportunities.md` (item 5); issue text, verified repro and filing
+   checklist in `docs/research/upstream-junit3-suitemethod.md`. No issue or PR has been opened.
 
 **Ready to publish the moment §8 items 1, 2 and 5 are settled** (and `10`/`.worktrees/` deleted or
 ignored per §6 finding 4): the licence, NOTICE, README, CONTRIBUTING, CI matrix, secret scan and

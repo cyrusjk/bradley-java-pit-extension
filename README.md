@@ -22,8 +22,8 @@ and how one work item is executed in [`docs/PIPELINE.md`](docs/PIPELINE.md).
 | Long-term metrics series (per-run mutation line, per-class coverage line, separate retention) | **Shipped** | `:checkMetrics`, `:checkHistory` |
 | PIT compatibility | **Shipped** — pinned 1.30.2, tested on 1.29.10 | CI matrix in [`.github/workflows/ci.yml`](.github/workflows/ci.yml); PIT 1.29.10 compiles, unit-tests and passes the gates |
 | Java baseline | **Shipped** — bytecode targets Java 11 (`--release 11`), built and tested on Temurin 25 with a JDK 11 matrix leg | CI matrix |
-| Equivalent-mutant precision | **Partial** — ~15% on jsoup, ≥54% on math-heavy code before the commutative skip list; the configurable `META-INF/bradley/commutative.txt` list shipped, user-defined commutative methods remain the gap | [`docs/G4-evaluation.md`](docs/G4-evaluation.md) |
-| JUnit 3 test suites | **Partial** — the JUnit 5 runtime plugin does not execute JUnit 3 tests; 11 Defects4J Math bugs therefore show zero or low coverage | [`docs/G4-evaluation.md`](docs/G4-evaluation.md) |
+| Equivalent-mutant precision | **Partial** — ~15% on jsoup, ≥54% on math-heavy code before the commutative skip list; the configurable `META-INF/bradley/commutative.txt` list shipped, user-defined commutative methods remain the gap | [`docs/research/G4-evaluation.md`](docs/research/G4-evaluation.md) |
+| JUnit 3 test suites | **Partial** — the JUnit 5 runtime plugin does not execute JUnit 3 tests; 11 Defects4J Math bugs therefore show zero or low coverage | [`docs/research/G4-evaluation.md`](docs/research/G4-evaluation.md) |
 | Kotlin and source attribution (SMAP rewriting, synthetic classification, name reconstruction) | **Planned, not started** — Phase 8, gated on the project being used on Kotlin code | [`docs/PLAN.md`](docs/PLAN.md) §5 |
 | Named mutation sets — user sets files (`-Dbradley.mutatorSets`), selected through PIT's `--mutators` | **Shipped** (P8.4) | [`docs/reporting.md`](docs/reporting.md) §4.1; `:checkSets` |
 | Per-environment profiles — profiles file (`-Dbradley.profiles`), selected through PIT's `--mutators` | **Shipped** (P8.5) | [`docs/reporting.md`](docs/reporting.md) §4.1; `:checkProfiles` |
@@ -63,7 +63,7 @@ Feature parameters and the TOML configuration file are documented in
 ## Evaluation
 
 Accuracy on real code — viability, precision (equivalent-mutant rate) and comparison with stock
-PIT — is recorded in [`docs/G4-evaluation.md`](docs/G4-evaluation.md), covering jsoup,
+PIT — is recorded in [`docs/research/G4-evaluation.md`](docs/research/G4-evaluation.md), covering jsoup,
 commons-lang3, jimfs and the Defects4J `Math` project (106/106 bugs, 56,727 mutants, viability
 99.79%, per-bug data in [`docs/results-math.json`](docs/results-math.json)).
 

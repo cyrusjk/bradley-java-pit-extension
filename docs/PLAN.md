@@ -535,7 +535,7 @@ becomes Phase 6's first item instead of an unspoken debt.
 signature, current as of this session:
 
 - **Viability 1.000** on three external codebases (jsoup.nodes, commons-lang3.math, jimfs),
-  re-verified against the post-adversarial-review build (`docs/G4-evaluation.md`).
+  re-verified against the post-adversarial-review build (`docs/research/G4-evaluation.md`).
 - **Zero NON_VIABLE / RUN_ERROR / MEMORY_ERROR** across those runs — the engine fixes did not
   break bytecode generation on real code.
 - The **dogfood gate now actually ratchets** (P1#7): it fails on a KILLED→non-KILLED regression,
