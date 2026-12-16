@@ -731,6 +731,7 @@ status keeps it visible.
 EQUIVALENT suggesting an equivalence annotation); then extend the derivation, not the enum.
 
 ---
+
 ## 2026-12-16 — Report-render trim: cache the closure walk and classpath bytes; correct the Phase 7 `runEnd` attribution
 
 **Decision.** Apply the 2026-12-16 Phase 7 recommendation #1 by trimming the listener's measured
@@ -847,3 +848,27 @@ measurement stands as what within-run memoisation would save if PIT had the hook
 inside the minion); then the measured −8.6–9.3% test-execution saving is reachable from a plugin.
 Cross-run killer ordering could be considered with the history-driven prioritiser if a
 quiet-machine profile justifies it.
+
+---
+
+## 2026-12-16 — P7.2 follow-on closed: the deferred rendering is P8.1/P8.3, no new contract or status
+
+**Decision.** The `@Survivable` report section and history bars that contract `P7.2.md` deferred to
+"Phase 8" are already delivered by `P8.1.md` (the survivable section and exclusion-aware totals) and
+`P8.3.md` (the per-run history bars over the delta-log window). This follow-on therefore adds no new
+contract, render code or `MutantStatus` value: `P7.2.md`'s non-goal is removed and replaced by a
+Delivery note pointing at P8.1/P8.3, and `reporting.md` §1 records the shipped surface.
+
+The render already satisfies the deferred obligations, verified against the existing gates: HTML
+section grouped per element and per `@Domain`, deterministic ordering (total sort key + `TreeMap`),
+bars one cell per recorded run in `MutantKey`'s own window plus the current run (green/red/gray),
+missing or unreadable history rendering no bar, `MutantStatus` still 9-valued, suppression a
+classification. Unit coverage is `ReportHistoryBarTest` (P8.3#O1–O4, I1, failure behaviour);
+end-to-end is `checkReport` on `corpus/fixture-report`.
+
+**The alternative that lost.** Re-implementing the section/bars or adding a second follow-on
+contract — rejected: the surface, invariants and obligations already exist and are shipped and
+tested; duplicating them would create two sources of truth for the same HTML.
+
+**Revisit when.** A P8.1/P8.3 obligation changes and the render must move with it; or P7.1's own
+Phase 8 deferral (the stake callout layout) is picked up.

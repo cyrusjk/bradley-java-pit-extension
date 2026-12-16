@@ -117,6 +117,19 @@ signature falls back to the previous positional indexes with a recorded reason:
 `baseline.jsonl`, `findings.jsonl`, SARIF and the explain trace carries the new string; no
 `MutantStatus` value or finding is added or removed.
 
+**Shipped in P8.1/P8.3 (2026-12-14): the survivable report section and history bars** (contracts
+`P8.1.md`, `P8.3.md`). This is the "Phase 8" rendering P7.2 deferred: `bradley-report.html` carries
+`<section id="survivable">` — every acknowledged mutant (any verdict, timed out included) grouped per
+declaring test element and per `@Domain` label, each line item with the mutation's own description,
+its status, the author's `text` where present, and a per-run history bar — alongside the
+exclusion-aware totals (`data-killed`/`data-survived`/`data-acknowledged`/`data-score`). The bar is
+one `<span>` cell per recorded run in the mutant key's own delta-log window (oldest first, never
+crossing a rebaseline) plus one final cell for the current run from the finding; green = KILLED, red
+= SURVIVED, gray = every result that indicates neither pass nor fail (TIMED_OUT, EQUIVALENT,
+crashes, NO_COVERAGE, no-data); a missing/unreadable delta log renders no bar cells, not a fake bar.
+Ordering is deterministic (a total sort key, `TreeMap` groups), no `MutantStatus` value is added, and
+suppression stays a classification.
+
 ---
 
 ## 2. Observability of a mutation scenario (logging / explain)
