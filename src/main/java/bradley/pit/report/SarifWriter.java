@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import bradley.pit.history.Json;
 
 /**
@@ -26,6 +27,7 @@ public final class SarifWriter {
     public static String write(List<MutationFinding> findings, String toolName) {
         Map<String, Integer> ruleIndex = new LinkedHashMap<>();
         List<MutationFinding> nonKilled = new ArrayList<>();
+        Set<String> duplicates = Taxonomy.duplicateDeltaSignatures(findings);
 
         for (MutationFinding finding : findings) {
             if (finding.getStatus() == MutantStatus.KILLED) {
@@ -51,7 +53,7 @@ public final class SarifWriter {
 
         List<String> results = new ArrayList<>();
         for (MutationFinding finding : nonKilled) {
-            results.add(result(finding, ruleIndex.get(finding.getOperatorId())));
+            results.add(result(finding, ruleIndex.get(finding.getOperatorId()), duplicates));
         }
 
         return "{\"version\":\"2.1.0\",\"runs\":[{\"tool\":{\"driver\":{\"name\":"
@@ -61,11 +63,15 @@ public final class SarifWriter {
                 + "]}]}";
     }
 
-    private static String result(MutationFinding finding, int ruleIndex) {
+    private static String result(
+            MutationFinding finding, int ruleIndex, Set<String> duplicateDeltaSignatures) {
         // Significance owns SARIF's severity (Amendment 1); status moves to a property so a scanner
         // still renders CRITICAL as an error while the run's own status is preserved out of band.
         String level = sarifLevel(finding.getStake().getLevel());
-        String properties = "{\"bradley/status\":" + Json.quote(finding.getStatus().name()) + "}";
+        Remediation remediation = Taxonomy.remediation(finding, duplicateDeltaSignatures);
+        String properties = "{\"bradley/status\":" + Json.quote(finding.getStatus().name())
+                + ",\"bradley/reviewerAction\":" + Json.quote(remediation.getAction())
+                + ",\"bradley/remediationReason\":" + Json.quote(remediation.getReason()) + "}";
         // The mutant's stable identity (h/op/d) as partialFingerprints: a scanner correlates the
         // same mutant across runs (regression vs new, previously reviewed) instead of fresh each run.
         String fingerprints = "{\"bradley/methodContentHash\":"

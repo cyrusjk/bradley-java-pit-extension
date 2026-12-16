@@ -67,9 +67,9 @@ class TabsRenderContractTest {
             + "<summary>Cart — 2/4 (50.0%)</summary>\n"
             + "<table class=\"cov\">\n"
             + "<tr class=\"cov-yes\" data-line=\"1\"><td class=\"ln\">1</td><td class=\"txt\">package com.example.pay;</td><td class=\"mut\"></td></tr>\n"
-            + "<tr class=\"cov-no\" data-line=\"2\"><td class=\"ln\">2</td><td class=\"txt\">class Cart {</td><td class=\"mut\"><span class=\"status status-SURVIVED\">SURVIVED</span> <span class=\"desc\">negated &lt;cond&gt; &amp; co</span> <span class=\"loc\">bradley.NEGATE_CONDITIONALS</span> </td></tr>\n"
-            + "<tr class=\"cov-yes\" data-line=\"3\"><td class=\"ln\">3</td><td class=\"txt\">  String s = &quot;a &lt; b &amp; c&quot;;</td><td class=\"mut\"><span class=\"status status-SURVIVED\">SURVIVED</span> <span class=\"desc\">acknowledged survivor</span> <span class=\"loc\">bradley.NEGATE_CONDITIONALS</span> <span class=\"status status-KILLED\">KILLED</span> <span class=\"desc\">replaced return</span> <span class=\"loc\">bradley.REPLACE_RETURNS</span> <span class=\"status status-TIMED_OUT\">TIMED_OUT</span> <span class=\"desc\">timed out</span> <span class=\"loc\">bradley.REPLACE_RETURNS</span> </td></tr>\n"
-            + "<tr class=\"cov-no\" data-line=\"4\"><td class=\"ln\">4</td><td class=\"txt\">}</td><td class=\"mut\"><span class=\"status status-SURVIVED\">SURVIVED</span> <span class=\"desc\">ignorable survivor</span> <span class=\"loc\">bradley.NEGATE_CONDITIONALS</span> <span class=\"status status-SURVIVED\">SURVIVED</span> <span class=\"desc\">swapped args</span> <span class=\"loc\">bradley.NEGATE_CONDITIONALS</span> </td></tr>\n"
+            + "<tr class=\"cov-no\" data-line=\"2\"><td class=\"ln\">2</td><td class=\"txt\">class Cart {</td><td class=\"mut\"><span class=\"status status-SURVIVED\">SURVIVED</span> <span class=\"desc\">negated &lt;cond&gt; &amp; co</span> <span class=\"loc\">bradley.NEGATE_CONDITIONALS</span> <span class=\"action\" data-reviewer-action=\"write a test\" data-reason=\"taxonomy SURVIVED\">write a test</span> </td></tr>\n"
+            + "<tr class=\"cov-yes\" data-line=\"3\"><td class=\"ln\">3</td><td class=\"txt\">  String s = &quot;a &lt; b &amp; c&quot;;</td><td class=\"mut\"><span class=\"status status-SURVIVED\">SURVIVED</span> <span class=\"desc\">acknowledged survivor</span> <span class=\"loc\">bradley.NEGATE_CONDITIONALS</span> <span class=\"action\" data-reviewer-action=\"write a test\" data-reason=\"taxonomy SURVIVED\">write a test</span> <span class=\"status status-KILLED\">KILLED</span> <span class=\"desc\">replaced return</span> <span class=\"loc\">bradley.REPLACE_RETURNS</span> <span class=\"action\" data-reviewer-action=\"write a test\" data-reason=\"no taxonomy classification for status KILLED: default to the safe action\">write a test</span> <span class=\"status status-TIMED_OUT\">TIMED_OUT</span> <span class=\"desc\">timed out</span> <span class=\"loc\">bradley.REPLACE_RETURNS</span> <span class=\"action\" data-reviewer-action=\"write a test\" data-reason=\"no taxonomy classification for status TIMED_OUT: default to the safe action\">write a test</span> </td></tr>\n"
+            + "<tr class=\"cov-no\" data-line=\"4\"><td class=\"ln\">4</td><td class=\"txt\">}</td><td class=\"mut\"><span class=\"status status-SURVIVED\">SURVIVED</span> <span class=\"desc\">ignorable survivor</span> <span class=\"loc\">bradley.NEGATE_CONDITIONALS</span> <span class=\"action\" data-reviewer-action=\"write a test\" data-reason=\"taxonomy SURVIVED\">write a test</span> <span class=\"status status-SURVIVED\">SURVIVED</span> <span class=\"desc\">swapped args</span> <span class=\"loc\">bradley.NEGATE_CONDITIONALS</span> <span class=\"action\" data-reviewer-action=\"write a test\" data-reason=\"taxonomy SURVIVED\">write a test</span> </td></tr>\n"
             + "</table>\n"
             + "</details>\n"
             + "</details>\n"
@@ -89,8 +89,8 @@ class TabsRenderContractTest {
             + "<tr class=\"cov-none\" data-line=\"8\"><td class=\"ln\">8</td><td class=\"mut\"></td></tr>\n"
             + "<tr class=\"cov-none\" data-line=\"9\"><td class=\"ln\">9</td><td class=\"mut\"></td></tr>\n"
             + "<tr class=\"cov-yes\" data-line=\"10\"><td class=\"ln\">10</td><td class=\"mut\"></td></tr>\n"
-            + "<tr class=\"cov-yes\" data-line=\"11\"><td class=\"ln\">11</td><td class=\"mut\"><span class=\"status status-NO_COVERAGE\">NO_COVERAGE</span> <span class=\"desc\">returned empty</span> <span class=\"loc\">bradley.SCREENING_EMPTY</span> </td></tr>\n"
-            + "<tr class=\"cov-no\" data-line=\"12\"><td class=\"ln\">12</td><td class=\"mut\"><span class=\"status status-SURVIVED\">SURVIVED</span> <span class=\"desc\">swapped call args</span> <span class=\"loc\">bradley.SWAP_PARAMS</span> </td></tr>\n"
+            + "<tr class=\"cov-yes\" data-line=\"11\"><td class=\"ln\">11</td><td class=\"mut\"><span class=\"status status-NO_COVERAGE\">NO_COVERAGE</span> <span class=\"desc\">returned empty</span> <span class=\"loc\">bradley.SCREENING_EMPTY</span> <span class=\"action\" data-reviewer-action=\"write a test\" data-reason=\"no taxonomy classification for status NO_COVERAGE: default to the safe action\">write a test</span> </td></tr>\n"
+            + "<tr class=\"cov-no\" data-line=\"12\"><td class=\"ln\">12</td><td class=\"mut\"><span class=\"status status-SURVIVED\">SURVIVED</span> <span class=\"desc\">swapped call args</span> <span class=\"loc\">bradley.SWAP_PARAMS</span> <span class=\"action\" data-reviewer-action=\"write a test\" data-reason=\"taxonomy SURVIVED\">write a test</span> </td></tr>\n"
             + "</table>\n"
             + "</details>\n"
             + "</details>\n"
@@ -583,14 +583,14 @@ class TabsRenderContractTest {
     @Test
     void coverageTabEmptyRendersAbsentState() {
         // spec: R5 — an empty coverage list renders the absent state, never a failure
-        assertEquals(COV_EMPTY, CoverageTab.render(List.of(), Map.of()));
+        assertEquals(COV_EMPTY, CoverageTab.render(List.of(), Map.of(), List.of()));
     }
 
     @Test
     void coverageTabRendersRichTree() {
         // spec: R5 — the coverage tree marks every line and annotates mutant lines; fully pinned
         List<MutationFinding> findings = findings();
-        assertEquals(COV_RICH, CoverageTab.render(coverage(), byClass(findings)));
+        assertEquals(COV_RICH, CoverageTab.render(coverage(), byClass(findings), findings));
     }
 
     @Test

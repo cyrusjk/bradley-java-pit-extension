@@ -5,8 +5,21 @@ leaf logic and demands that every surviving mutant be *killed by a new test* or 
 a reason*. This file is the second half of that obligation: the survivors that were examined and
 deliberately left un-killed, with the reason.
 
-**Current state** (last run): 1948 mutants, **1877 killed (96.4%)**, 27 SURVIVED, 41 NO_COVERAGE,
+**Current state** (last run): 1968 mutants, **1898 killed (96.4%)**, 26 SURVIVED, 41 NO_COVERAGE,
 3 TIMED_OUT.
+
+> **Change (2026-12-16):** R2 (per-status remediation) added `Remediation`,
+> `Taxonomy.remediation`, the `findings.jsonl` remediation field, the SARIF result properties and
+> the Coverage tab's action span. +20 mutants (1948 → 1968), all KILLED by the new unit tests
+> (`RemediationTest`, `FindingsRemediationTest`) and the updated byte-pinned
+> `TabsRenderContractTest`; kill rate 96.4%. The 35 untriaged keys from the fresh run are re-keyed
+> copies of survivors already recorded below — same sites, new closure hashes from the edited
+> class graph: `ExplainPolicy.trace` equivalent swap (d=10), `Baseline.render` delta tie-break
+> (d=24), the `CollectorListenerFactory` handler-list `List.of` and `ConfigHash.of` swaps, and the
+> P7.4 scope package (`MutateInterceptor`/`MutateInterceptorFactory`/`MutateReader`, 31 NO_COVERAGE
+> keys). `HistoryAnalyses.stableSurvivors:42` flipped KILLED↔SURVIVED between runs (the recorded
+> `HashMap` salt-luck tie-break); the baseline keeps it non-KILLED conservatively. Baseline
+> regenerated (1968 mutants, 1898 killed, 26 survived); `docs/claims.md` tests 817 → 826.
 
 > **Change (2026-12-15):** R5 (three-tab report) merged and triaged — 1433 → 1948 mutants (+515:
 > the new `CoverageTab`/`DeltasTab`/`TrendsTab` renderers, `ClassCoverage`/`TabData`/`LogScan`, and

@@ -16,6 +16,12 @@ config holder / framework bean / entity / generated / wiring field writes suppre
 and its unread survivor classified DEAD, a plain-service survivor classified SURVIVED, and a
 non-survivor carrying classification null.
 
+R2 (per-status remediation): every findings.jsonl line carries `remediation:{action,reason}` derived
+from the classification (DEAD `delete the code`, SURVIVED `write a test`, UNFALSIFIABLE action for the
+suppressed/relocated survivors, the safe default naming the status for a killed mutant); each
+non-killed SARIF result's properties carry the same `bradley/reviewerAction` and
+`bradley/remediationReason`; the Coverage tab renders one action span per finding.
+
   check_accesspath.py <fixture>
 """
 import json
@@ -129,6 +135,16 @@ def main(argv):
         if len(baseline) != 14:
             return fail(f"expected 14 baseline entries, got {len(baseline)}")
 
+        # ---- R2: every findings line carries the derived remediation (action + reason). ----
+        finding_records = [json.loads(line) for line in findings]
+        by_key = {(f["h"], f["op"], f["d"]): f for f in finding_records}
+        for f in finding_records:
+            rem = f.get("remediation")
+            if not isinstance(rem, dict) or set(rem) != {"action", "reason"}:
+                return fail(f"findings.jsonl: bad remediation object {rem!r}")
+            if not rem["action"] or not rem["reason"]:
+                return fail(f"findings.jsonl: empty remediation on {f['h']} {f['op']}")
+
         # ---- report taxonomy section: classifications and suppression counts. ----
         html = report_html(report)
         sec = taxonomy_section(html or "")
@@ -225,6 +241,79 @@ def main(argv):
             problem = expect_access_path(record, label, want)
             if problem:
                 return fail(problem)
+
+        # ---- R2: the reviewer action per finding is derived from its classification, and a
+        # non-survivor defaults to the safe SURVIVED action with its status named. ----
+        def remediation_of(record):
+            if record is None:
+                return None
+            f = by_key.get((record["h"], record["op"], record["d"]))
+            return None if f is None else f["remediation"]
+
+        remedy_checks = [
+            ("plain service survivor", remediation_of(
+                mutant_for(records, "PlainService.java", op=SCREENING, status="SURVIVED")),
+             {"action": "write a test", "reason": "taxonomy SURVIVED"}),
+            ("suppressed bean write", remediation_of(
+                mutant_for(records, "InjectedBean.java",
+                           description="removed the write to label")),
+             {"action": "none — not assertable in a unit test",
+              "reason": "taxonomy UNFALSIFIABLE"}),
+            ("relocated generated write", remediation_of(
+                mutant_for(records, "GeneratedHolder.java",
+                           description="removed the write to id")),
+             {"action": "none — not assertable in a unit test",
+              "reason": "taxonomy UNFALSIFIABLE"}),
+            ("dead survivor", remediation_of(
+                mutant_for(records, "Opaque.java",
+                           description="removed the write to hidden")),
+             {"action": "delete the code", "reason": "taxonomy DEAD"}),
+            ("killed defaults to safe action", remediation_of(
+                mutant_for(records, "PlainService.java",
+                           description="removed the write to count")),
+             {"action": "write a test",
+              "reason": "no taxonomy classification for status KILLED: default to the safe action"}),
+        ]
+        for label, got, want in remedy_checks:
+            if got != want:
+                return fail(f"R2 {label}: remediation {got!r}, expected {want!r}")
+
+        # ---- R2: the SARIF non-killed result carries the same remediation as the finding. ----
+        sarif_path = report / "bradley.sarif"
+        if not sarif_path.exists():
+            return fail("bradley.sarif was not written")
+        sarif = json.loads(sarif_path.read_text())
+        results = sarif["runs"][0]["results"]
+        if not results:
+            return fail("SARIF carries no results")
+        for result in results:
+            fp = result["partialFingerprints"]
+            key = (fp["bradley/methodContentHash"], fp["bradley/operator"],
+                   fp["bradley/deltaSignature"])
+            finding = by_key.get(key)
+            if finding is None:
+                return fail(f"SARIF result {key} has no matching finding")
+            props = result["properties"]
+            if props.get("bradley/reviewerAction") != finding["remediation"]["action"]:
+                return fail(f"SARIF reviewerAction disagrees with findings for {key}: "
+                            f"{props.get('bradley/reviewerAction')!r}")
+            if props.get("bradley/remediationReason") != finding["remediation"]["reason"]:
+                return fail(f"SARIF remediationReason disagrees with findings for {key}")
+
+        # ---- R2: the Coverage tab renders one action span per finding with its own action. ----
+        panel = (html or "")[html.find('id="panel-coverage"'):]
+        spans = re.findall(
+            r'<span class="action" data-reviewer-action="([^"]*)" data-reason="([^"]*)">'
+            r'([^<]*)</span>', panel)
+        if len(spans) != 14:
+            return fail(f"R2: Coverage tab carries {len(spans)} action spans, expected 14")
+        for action, reason, text in spans:
+            if action != text or not action or not reason:
+                return fail(f"R2: malformed action span {action!r}/{reason!r}/{text!r}")
+        if ("delete the code", "taxonomy DEAD", "delete the code") not in spans:
+            return fail("R2: Coverage tab does not render the DEAD action")
+        if not any(a == "write a test" and r == "taxonomy SURVIVED" for a, r, _ in spans):
+            return fail("R2: Coverage tab does not render the SURVIVED action")
 
         # Reasons are never empty: every suppression/relocation names its matrix cell.
         for r in mutants:

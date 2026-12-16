@@ -89,6 +89,20 @@ and relocation counts per type role; the explain trace's mutant record gains `ac
 `classification`. No `MutantStatus` value is added. R2 can now consume `Taxonomy.reviewerAction()`
 and the facts; rendering the remediation text stays R2's work.
 
+**Shipped in R2 (2026-12-16): per-status remediation** (contract `R2.md`). Every finding now
+carries a derived **remediation** — the reviewer `action` and the `reason` that selected it —
+computed from its status and the P8.6 taxonomy classification (typeRole × operatorRole/policy ×
+stateRead × duplicate delta signatures): SURVIVED → `write a test`, UNFALSIFIABLE → `none — not
+assertable in a unit test` (suppressed or relocated), INEFFECTIVE → `none, or mark equivalent`
+(duplicate delta signature), DEAD → `delete the code`. Any finding the taxonomy does not classify —
+every non-survivor status — defaults to the safe `write a test` action with a reason naming the
+status that defaulted; no `MutantStatus` value is added and no finding is filtered. The
+remediation appears as `remediation:{action,reason}` on every `findings.jsonl` line (killed
+included), as `bradley/reviewerAction` and `bradley/remediationReason` on each non-killed SARIF
+result's `properties`, and as an `<span class="action" data-reviewer-action data-reason>` on every
+mutant annotation in the report's Coverage tab. The taxonomy section's classification rows now
+line up with the §5 wording (`SURVIVED — write a test`).
+
 ---
 
 ## 2. Observability of a mutation scenario (logging / explain)
@@ -469,7 +483,11 @@ is ordered until D1–D5 are decided.
 - **R2 — per-status remediation.** Extend the finding with a reviewer action (canned or derived per
   D3) and surface it in whatever R1 emits. *Substrate shipped:* P8.6 (2026-12-15) — contract
   `P8.6.md` — the access-path facts, the applicability matrix and the derived taxonomy with its
-  reviewer action.
+  reviewer action. *Done:* shipped 2026-12-16 (contract `R2.md`) — the derived
+  `remediation:{action,reason}` on every findings record, the Coverage tab's per-finding action
+  span, and the SARIF result's `bradley/reviewerAction`/`bradley/remediationReason`; unknown or
+  unclassified findings default to the safe `write a test` action with their status named, and
+  `MutantStatus` stays 9-valued.
 - **R3 — minimal `--explain`/provenance.** Per D4. *Done:* shipped as P3.2 (2026-12-15), at full
   scope per the 2026-12-15 ruling — contract `P3.2.md`.
 - **R4 — aggregate event series (P6.6).** As written in `PLAN.md`, or merged with R5 per D5.

@@ -15,7 +15,9 @@ real listener). The second run's report must then carry the bar: one cell per re
 in log order, plus the current run's cell from the finding. An absent-log run renders no bars.
 
 The first run's findings.jsonl is also checked for the @Survivable attribution fields
-(acknowledgement.element, .text, .domains) on acknowledged and unacknowledged records.
+(acknowledgement.element, .text, .domains) on acknowledged and unacknowledged records, and (R2) for
+each line's derived `remediation:{action,reason}` — a survivor's `write a test` and a killed
+mutant's safe default naming the status.
 
 R5 (the three-tab report): the Coverage / Deltas / Trends tabs render in order on every run. The
 first run's Coverage tab carries the package→class tree with located source; the Deltas tab
@@ -203,6 +205,22 @@ def main(argv):
         findings = records(report / "findings.jsonl")
         if len(findings) != 5:
             return fail(f"findings.jsonl: expected 5 lines, got {len(findings)}")
+        # R2: every findings line carries the derived remediation; a survivor is write a test,
+        # and a killed mutant defaults to the safe action with its status named.
+        for f in findings:
+            rem = f.get("remediation")
+            if not isinstance(rem, dict) or set(rem) != {"action", "reason"}:
+                return fail(f"findings.jsonl: bad remediation object {rem!r}")
+            if not rem["action"] or not rem["reason"]:
+                return fail(f"findings.jsonl: empty remediation on {f}")
+        if not any(f["remediation"] == {"action": "write a test",
+                                        "reason": "taxonomy SURVIVED"} for f in findings):
+            return fail("findings.jsonl: no survivor carries the SURVIVED remediation")
+        if not any(f["remediation"] == {
+                "action": "write a test",
+                "reason": "no taxonomy classification for status KILLED: default to the safe action"}
+                for f in findings):
+            return fail("findings.jsonl: no killed mutant carries the safe default remediation")
         for f in findings:
             a = f.get("acknowledgement")
             if not isinstance(a, dict) or set(a) != {"element", "text", "domains"}:
