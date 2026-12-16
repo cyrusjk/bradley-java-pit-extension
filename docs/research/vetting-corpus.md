@@ -28,6 +28,7 @@ in each registry entry (`coordinates`).
 | `jackson-databind` | `databind-core` | `jackson-databind-3.3.1` (`b9f9caa8a70a604667a27472725bf513471400f6`) | Temurin 25.0.5.1+2 | 56.515 | 154 (149) | 650 (0 skipped) | none |
 | `netty` | `buffer-util` | `netty-4.2.22.Final` (`047be555991da782e37ede6bfcbad5d61ceec294`) | Temurin 11.0.33.1+1 | 57.082 | 204 (199) | 15701 (1399 skipped) | none |
 | `conductor` | `core-engine` | `main` (`548f386c2c6c1e4d467b8551edbb6182881004ae`) | Temurin 17.0.21.1+2 | 29.443 | 179 (176) | 498 (7 skipped) | none |
+| `spring-framework` | `core-util-env-io-convert` | `v7.1.0` (`f2e4863de60e6a20e827a0aa3c524ffb3ae96ad4`) | Temurin 25.0.5.1+2 | 50.814 | 272 (273) | 2951 (0 skipped) | none |
 
 For the three corpus-B entries the registry `exclusions` lists code-generated classes that PIT would
 otherwise mutate (not test classes); see each project section below.
@@ -342,6 +343,69 @@ from the two green verification runs.
   compiled into `core`/`common`).
 - Excluded test classes: none.
 
+## `spring-framework` — `core-util-env-io-convert`
+
+- Repo: `https://github.com/spring-projects/spring-framework.git`
+- Pin: `v7.1.0` (latest release tag) → `f2e4863de60e6a20e827a0aa3c524ffb3ae96ad4`
+- JDK: Temurin 25.0.5.1+2 (`~/.jdks/jdk-25.0.5.1+2`); the build's `JavaConventions` pins the
+  toolchain to Java 25 with `options.release=17`. The Gradle 9.9.0 wrapper is used with
+  `-Dorg.gradle.java.home` (a machine-wide pin would otherwise override `JAVA_HOME`).
+- Build (Gradle single module; the test runtime classpath is printed by an init script that
+  registers `:spring-core:printTestCp`):
+  ```sh
+  cd $BRADLEY_VET_HOME/src/spring-framework
+  JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 ./gradlew :spring-core:testClasses \
+    -Dorg.gradle.java.home=$HOME/.jdks/jdk-25.0.5.1+2
+  JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 ./gradlew :spring-core:printTestCp \
+    -I $BRADLEY_VET_HOME/spring-framework/printcp.gradle \
+    -Dorg.gradle.java.home=$HOME/.jdks/jdk-25.0.5.1+2 -q > $BRADLEY_VET_HOME/spring-framework/cp-raw.txt
+  ```
+  with `printcp.gradle`:
+  ```groovy
+  allprojects { p ->
+    p.afterEvaluate {
+      if (p.path == ':spring-core') {
+        p.tasks.register('printTestCp') { doLast { println p.sourceSets.test.runtimeClasspath.asPath } }
+      }
+    }
+  }
+  ```
+  The merged `classes` dir receives `spring-core/build/classes/java/main`,
+  `classes/kotlin/main`, `classes/java/testFixtures` and `resources/main`; `test-classes`
+  receives `classes/java/test`, `classes/kotlin/test` and `resources/test`; the local
+  `spring-core/build/libs/*.jar` entries (the module jar, repacked javapoet/objenesis jars and
+  the test-fixtures jar) are stripped from `cp.txt` so the merged dirs are the single copy.
+  Full recipe in the registry `build_cmd`.
+- Test:
+  ```sh
+  JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 ./gradlew :spring-core:cleanTest :spring-core:test \
+    --no-build-cache -Dorg.gradle.java.home=$HOME/.jdks/jdk-25.0.5.1+2 \
+    --tests 'org.springframework.util.*' --tests 'org.springframework.core.env.*' \
+    --tests 'org.springframework.core.io.*' --tests 'org.springframework.core.convert.*'
+  ```
+  Both runs green (~26 s and ~24 s): **128 top-level test classes (162 surefire XML files
+  including `@Nested` classes), 2,951 tests, 0 failures/errors/skips**. `--no-build-cache` is
+  required for a genuine second run: a plain repeat restored `:spring-core:test` `FROM-CACHE`
+  without executing it.
+- Scope (4 package roots including subpackages): `org.springframework.util` (incl. `xml`,
+  `function`, `backoff`, `comparator`, `unit`, `concurrent`), `org.springframework.core.env`,
+  `org.springframework.core.io` (incl. `support`, `buffer`), `org.springframework.core.convert`
+  (incl. `support`, `converter`). 272 main sources, 50.814 kSLOC, 273 top-level compiled target
+  classes (451 class files). Rationale: the plan's strings/MIME/charset/env/locale subject —
+  `MimeType`, `MediaType` is in `spring-web` and outside the module (see findings); the
+  `System.getenv` sites are in `AbstractEnvironment.getSystemEnvironment()` (used by
+  `StandardEnvironment`) and `SystemPropertyUtils`; default-charset sites in
+  `FastByteArrayOutputStream` and `EncodedResource`; default-locale in
+  `LinkedCaseInsensitiveMap`; charset/locale/timezone/currency conversion in
+  `core.convert.support`; `Resource`/`EncodedResource`/`PropertiesLoaderSupport`-style IO and
+  `StringUtils`/`AntPathMatcher`/`CollectionUtils` in `util`. Kept `core.annotation` (10.8
+  kSLOC) and `core.codec`/`core.type`/`core.task` out to stay in the mutant band; 50.8 kSLOC is
+  comparable to the `jts`/`netty` scopes. The repackaged third-party packages
+  (`org.springframework.asm`, `cglib`, `javapoet`, `objenesis`) and the `aot` package are
+  outside the scope, and the multi-release sources under `src/main/java21`/`java24` belong to
+  out-of-scope packages (`core.task`, `core.type`).
+- Excluded test classes: none.
+
 ## Construct census (scoped main sources, pre-mutation)
 
 Raw source-text counts from a grep pass over the scoped main sources (numbers are
@@ -453,6 +517,50 @@ Census notes:
   `jts` (no `java.util.stream` imports in the scoped packages); `commons-configuration` has
   stream usage in the scoped packages and no predicate negation.
 
+Wave-1 corpus D, same families and patterns, counted on the scoped `source_dirs` sources with
+comments stripped:
+
+| Family | Pattern | spring-framework |
+|---|---|---|
+| env/charset/locale/clock | `Charset.defaultCharset(` | 2 |
+| | `System.getenv(` | 2 |
+| | `Locale.getDefault(` | 1 |
+| | `System.currentTimeMillis` | 0 |
+| | `System.nanoTime` | 2 |
+| stream | `.filter(` | 6 |
+| | `.distinct(` | 1 |
+| | `.limit(` | 14 |
+| | `.skip(` | 2 |
+| | `.sorted(` | 1 |
+| | files importing `java.util.stream` | 10 |
+| predicate | `java.util.function.Predicate` usage | 9 |
+| | `.and(` | 0 |
+| | `.or(` | 0 |
+| | `.negate(` | 3 |
+| | `Predicate.not(` | 0 |
+| vararg | method declarations with `...` | 46 |
+| reactive | `flatMapConcat` / `flatMapMerge`; Flux/Mono/Mutiny names | 0 / 39 Flux+`Mono` occurrences |
+
+Census notes (corpus D):
+
+- `spring-framework` `Charset.defaultCharset(` 2 sites are `FastByteArrayOutputStream` and
+  `EncodedResource`; `System.getenv(` 2 sites are `AbstractEnvironment.getSystemEnvironment`
+  and `SystemPropertyUtils.resolvePlaceholders`; the single `Locale.getDefault(` is
+  `LinkedCaseInsensitiveMap`; the 2 `System.nanoTime` sites are both in `util.StopWatch`
+  (`start`/`stop`).
+- Stream-family hits are real in `StringUtils` (`.skip(`), `SpringFactoriesLoader`
+  (`.distinct()`), `PathMatchingResourcePatternResolver` (`.filter`/`.sorted`) and
+  `PropertiesPropertySource` (`.filter`); the other `.skip(` hit is `InputStream.skip` in
+  `StreamUtils`, the two `Predicate.negate(` hits are in `NettyDataBuffer`, and the remaining
+  `.negate(` is `NumberUtils` numeric negation.
+- `org.springframework.core.io.buffer` (`DataBufferUtils`, `LimitedDataBufferList`,
+  `DefaultDataBuffer`, `PooledDataBuffer`) is reactively aware: 39 `Flux`/`Mono` occurrences
+  but 0 `flatMapConcat`/`flatMapMerge` (the reactive `flatMap`/`concatMap` compositions are
+  counted by the run, not this grep). The 14 `.limit(` hits are mostly `ByteBuffer.limit()`
+  in `core.io.buffer`, a grep false positive for stream pipelines; the 10 files importing
+  `java.util.stream` carry the stream-family candidates.
+- Vararg count (46) is comment-stripped declaration sites; call sites are not reported.
+
 ## Acquisition findings
 
 Shortcomings and feature opportunities observed during acquisition are recorded in
@@ -465,5 +573,10 @@ main classes sitting inside scoped packages for all three corpus-B projects; mul
 class-dir merging and duplicate reactor classes on the Maven/Gradle classpath for `netty` and
 `conductor`; the Gradle init script needed to extract a test runtime classpath; stale netty
 module/package layout in the plan note (`codec.string` is in `codec-base`, `util.*` crosses
-into `util.internal` and templated `util.collection`); the large JDK-conditioned skipped share
-in netty's buffer suite).
+into `util.internal` and templated `util.collection`; the large JDK-conditioned skipped share
+in netty's buffer suite; the stale spring-framework project note naming `MediaType` (in
+`spring-web`, not `spring-core`) and `StandardEnvironment` instead of the
+`AbstractEnvironment`/`SystemPropertyUtils` env sites; the Gradle build cache turning a
+repeated `cleanTest test` into a cache restore unless `--no-build-cache` is passed; and
+Spring's `*Tests` naming plus JUnit `@Nested` surefire XML names inflating the test-class
+count from XML files).
