@@ -12,20 +12,27 @@ The per-codebase build (Maven/Gradle/javac) is done once by hand; this script ta
 Usage:
   eval_external.py --name NAME --classes DIR --tests DIR --target PKG.GLOB \\
       [--target-tests GLOB] [--classpath JAR[:JAR...]] [--mutators M1,M2,...] \\
-      [--sample N] [--report DIR] [--threads N]
+      [--mutator-set bradley-all|pit-defaults|default] [--jsonl PATH] \\
+      [--excluded-classes GLOB] [--sample N] [--report DIR] [--threads N]
 
   --classes DIR        compiled main classes (the mutation target)
   --tests DIR          compiled test classes (the killing suite)
   --target PKG.GLOB    PIT --targetClasses filter, e.g. 'org.jsoup.nodes.*'
   --target-tests GLOB  PIT --targetTests filter (default: PKG.*Test)
   --classpath CP       colon-separated extra jars (the codebase's runtime deps), optional
-  --mutators M         comma-separated Bradley mutator ids (default: the full Bradley set)
+  --mutators M         comma-separated mutator ids; overrides --mutator-set when given
+  --mutator-set S      bradley-all (all ids in the generated docs/mutators.md table — OperatorTable
+                       exposes no list accessor), pit-defaults (PIT's DEFAULTS group), or default
+                       (the existing 18-id list)
+  --jsonl PATH         stream one compact JSON object per mutation (all mutations.xml fields)
+  --excluded-classes G PIT --excludedClasses filter
   --sample N           how many SURVIVED mutants to print for the human pass (default 15)
   --report DIR         where PIT writes mutations.xml (default: build/external-<name>)
 
 Exit 0 on success, 1 on PIT failure, 2 on usage error.
 """
 import argparse
+import json
 import os
 import pathlib
 import subprocess
@@ -49,6 +56,28 @@ DEFAULT_MUTATORS = ",".join([
     "bradley.REMOVE_STREAM_SKIP", "bradley.SCREENING_NULL", "bradley.SCREENING_ZERO",
     "bradley.SCREENING_EMPTY",
 ])
+
+def bradley_all_mutators():
+    """The 35 registered mutator ids, read from the generated docs/mutators.md table.
+
+    OperatorTable renders that table from the ServiceLoader registry but exposes no list
+    accessor, so the generated table (kept in sync by :checkOperatorTable) is the source.
+    """
+    table = ROOT / "docs" / "mutators.md"
+    ids = []
+    for line in table.read_text().splitlines():
+        if line.startswith("| `"):
+            ids.append(line.split("`")[1])
+    if not ids:
+        sys.exit(f"eval_external: no mutator ids found in {table}")
+    return ",".join(ids)
+
+
+MUTATOR_SETS = {
+    "bradley-all": bradley_all_mutators,
+    "pit-defaults": lambda: "DEFAULTS",
+    "default": lambda: DEFAULT_MUTATORS,
+}
 
 # Statuses that mean "the mutant built and tests actually ran against it" — the denominator of
 # viability. The rest (NON_VIABLE, RUN_ERROR, MEMORY_ERROR) mean the operator broke the code.
@@ -75,6 +104,8 @@ def run_pit(args):
            "--timestampedReports", "false",
            "--threads", str(args.threads),
            "--mutators", args.mutators]
+    if args.excluded_classes:
+        cmd += ["--excludedClasses", args.excluded_classes]
     classpath = [pathlib.Path(args.classes), pathlib.Path(args.tests)]
     classpath += [pathlib.Path(p) for p in args.classpath.split(":") if p]
     classpath += [pathlib.Path(j) for j in runtime_jars()]
@@ -129,6 +160,21 @@ def report(name, xml, sample):
         print("  no survivors")
 
 
+def write_jsonl(xml, path):
+    """One compact JSON record per mutation: every mutation attribute and child element as-is."""
+    out = pathlib.Path(path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    count = 0
+    with out.open("w") as fh:
+        for m in ET.parse(xml).getroot().iter("mutation"):
+            rec = {k: v for k, v in m.attrib.items()}
+            for child in m:
+                rec[child.tag] = child.text
+            fh.write(json.dumps(rec, separators=(",", ":"), sort_keys=True) + "\n")
+            count += 1
+    return count
+
+
 def main(argv):
     p = argparse.ArgumentParser()
     p.add_argument("--name", required=True)
@@ -139,16 +185,25 @@ def main(argv):
     p.add_argument("--source-dirs", required=True,
                    help="comma-separated source dirs — PIT requires at least one for line attribution")
     p.add_argument("--classpath", default="")
-    p.add_argument("--mutators", default=DEFAULT_MUTATORS)
+    p.add_argument("--mutators", default=None,
+                   help="comma-separated mutator ids; overrides --mutator-set")
+    p.add_argument("--mutator-set", choices=sorted(MUTATOR_SETS), default="default")
+    p.add_argument("--jsonl", default=None, help="write one JSON object per mutation to PATH")
+    p.add_argument("--excluded-classes", default=None)
     p.add_argument("--sample", type=int, default=15)
     p.add_argument("--report", default=None)
     p.add_argument("--threads", type=int, default=8)
     args = p.parse_args(argv)
+    if args.mutators is None:
+        args.mutators = MUTATOR_SETS[args.mutator_set]()
     if args.target_tests is None:
         args.target_tests = args.target.rstrip(".*") + ".*Test"
     if args.report is None:
         args.report = str(ROOT / "build" / ("external-" + args.name))
-    report(args.name, run_pit(args), args.sample)
+    xml = run_pit(args)
+    if args.jsonl:
+        write_jsonl(xml, args.jsonl)
+    report(args.name, xml, args.sample)
     return 0
 
 
