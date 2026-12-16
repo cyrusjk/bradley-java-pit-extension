@@ -748,10 +748,11 @@ its `d` string.
 
 **Measured effect.** Dogfood corpus: INEFFECTIVE findings 0 before → 19 after (18 of them the
 semantic field-write pairs, 1 an existing cross-operator positional-fallback collision). The
-dogfood baseline was regenerated: 1968 → 1977 mutants because `DeltaSignature` is a new class and
-`DefaultMutantIdentity` changed inside the mutated identity package; KILLED 1898 → 1902,
-SURVIVED 26 → 28, NO_COVERAGE 41 → 44, TIMED_OUT 3 → 3. The unchanged fixture checkAccessPath has
-no duplicate field-write site, so its 14 findings and 0 INEFFECTIVE stay put.
+dogfood baseline was regenerated and two consecutive runs produced identical keys and statuses:
+1968 → 1978 mutants (the new `DeltaSignature` class and the changed `DefaultMutantIdentity` sit
+in the mutated identity package, plus the merged `t_eb02929b` closure-hash determinism fix), with
+KILLED 1898 → 1904, SURVIVED 26 → 27, NO_COVERAGE 41 → 44, TIMED_OUT 3 → 3. The unchanged fixture
+checkAccessPath has no duplicate field-write site, so its 14 findings and 0 INEFFECTIVE stay put.
 
 **The alternative that lost.** Keeping the positional instruction indexes and relying on the
 taxonomy alone (INEFFECTIVE rare), or dropping the site anchor (description-only delta): the
