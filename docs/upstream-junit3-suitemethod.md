@@ -238,7 +238,50 @@ that shape; the common `new TestSuite(ThisTest.class)` + `setName(...)` form is 
 - **Do not:** open the issue/PR from automation — filing is the maintainer's action. Record the
   issue/PR URL here and change the status to `upstream proposed` once filed.
 
+## Filed
+
+**Existing upstream issue (same root cause):** https://github.com/hcoles/pitest/issues/863 —
+"PIT finds only a subset of tests" (opened 2021-02-21, open). No separate issue or PR was opened;
+this finding is recorded against #863.
+
+The issue thread already identifies the exact root cause: comment 2021-02-23
+(https://github.com/hcoles/pitest/issues/863#issuecomment-784099969) logs
+`runner.getClass().getName() = org.junit.internal.runners.SuiteMethod`,
+`runner.getDescription().getClassName() = DateFormatUtils Tests`, the source
+`suite.setName("DateFormatUtils Tests")`, and names `isJUnitThreeSuiteMethodNotForOwnClass` in
+`org.pitest.junit.JUnitCustomRunnerTestUnitFinder`. Related open issue: #172 (JUnit 3 `suite()`
+method, 2015); #694 closed as a duplicate of #172.
+
+**What the thread lacks** (add as a comment on #863, not posted): a minimal standalone repro and a
+one-method patch. Both are in this file — "Minimal reproduction" and "Proposed fix" / "Filing
+checklist" patch hunk — with the verified before/after results (`Found 0 tests` → `Found 1 tests`,
+`Killed 0 (0%)` → `Killed 2 (100%)`, aggregator control still rejected). No GitHub write actions
+were performed from automation.
+
+## Search evidence
+
+Queries run against `hcoles/pitest` on 2026-12-16 (GitHub CLI `gh search issues`/`gh search prs` and
+web search):
+
+- `SuiteMethod` (issues): 1 hit — #863 "PIT finds only a subset of tests" (open). (PRs): none matching.
+- `JUnitThreeSuiteMethodNotForOwnClass` (issues): no hits (that identifier is not in issue text).
+- `TestSuite.setName` (issues): no hits.
+- `"Found 0 tests"` (issues): hits include #767, #172 ("Not finding tests in classes that have
+  suite() method (junit 3 tests)", open, 2015), #694 ("Found 0 tests when testing
+  commons-collections", closed, comment links #172), plus unrelated test-framework reports (#313,
+  #436, #479, #515, #567, #602, #819, #878, #1259, #1352). Read #172, #694, #767, #863.
+- `junit 3` (issues and PRs): #172 and #863 relevant; other hits unrelated.
+- `suite()` (issues): #172, #863 relevant; others unrelated.
+- `setName suite` (issues): 1 hit — #863.
+- `JUnitCustomRunnerTestUnitFinder` (PRs): #126 merged 2014, unrelated; no PR for this fix.
+- Timeline of #863: no linked PR, no maintainer resolution; one cross-reference to #694.
+
+**Not verified:** GitHub code search for forks/branches containing the patch; closed PRs beyond the
+`gh search prs` queries above (default search covers open+closed, and `SuiteMethod` returned no PRs);
+whether a maintainer intends to fix it inside #863 rather than a new issue; other trackers (JIRA,
+mailing list) were not searched.
+
 ## Status
 
-`ready to file` (recorded in `docs/upstream-opportunities.md`). No issue or PR opened — that is a
-maintainer action.
+`upstream proposed` — tracked in existing issue https://github.com/hcoles/pitest/issues/863.
+No new issue or PR opened (that is a maintainer action).
