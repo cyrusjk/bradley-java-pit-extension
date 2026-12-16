@@ -110,11 +110,12 @@ final class CoverageTab {
         }
         sb.append("<table class=\"cov\">\n");
         int lineCount = null == source ? 0 : source.size();
-        for (Integer codeLine : classCoverage.getCodeLines()) {
+        Set<Integer> codeLines = Set.copyOf(classCoverage.getCodeLines());
+        for (Integer codeLine : codeLines) {
             lineCount = Math.max(lineCount, codeLine);
         }
         for (int line = 1; line <= lineCount; line++) {
-            boolean isCode = classCoverage.getCodeLines().contains(line);
+            boolean isCode = codeLines.contains(line);
             boolean isCovered = isCode && classCoverage.getCoveredLines().contains(line);
             String rowClass = !isCode ? "cov-none" : (isCovered ? "cov-yes" : "cov-no");
             sb.append("<tr class=\"").append(rowClass).append("\" data-line=\"").append(line)

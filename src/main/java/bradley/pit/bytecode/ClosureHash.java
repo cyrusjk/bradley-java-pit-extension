@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
+import org.jspecify.annotations.Nullable;
 import org.pitest.reloc.asm.AnnotationVisitor;
 import org.pitest.reloc.asm.ClassReader;
 import org.pitest.reloc.asm.ClassVisitor;
@@ -160,6 +161,11 @@ public final class ClosureHash {
         private final Set<String> instantiatedTypes = new HashSet<>();
         private final Map<MethodKey, Set<MethodKey>> edges = new HashMap<>();
         private final Map<String, Set<String>> subtypeCache = new HashMap<>();
+        // Parsed per-class metadata, cached for the walk: avoids re-reading/re-parsing the same
+        // class bytes for every subtype/declaring-class query.
+        private final Map<String, ClassInfo> classInfos = new HashMap<>();
+        private final Map<String, Set<String>> supertypeCache = new HashMap<>();
+        private final Map<String, Boolean> projectNames = new HashMap<>();
 
         // Tarjan state, reset per hashOf() call.
         private int index;
@@ -424,7 +430,41 @@ public final class ClosureHash {
         }
 
         private boolean isProject(String dottedName) {
-            return null != projectClasses.apply(dottedName);
+            return projectNames.computeIfAbsent(
+                    dottedName, name -> null != projectClasses.apply(name));
+        }
+
+        /** A class's parsed metadata: supertype, interfaces and declared method signatures. */
+        private @Nullable ClassInfo classInfo(String dottedClass) {
+            if (classInfos.containsKey(dottedClass)) {
+                return classInfos.get(dottedClass);
+            }
+            byte[] bytes = projectClasses.apply(dottedClass);
+            ClassInfo info = null == bytes ? null : ClassInfo.parse(bytes);
+            classInfos.put(dottedClass, info);
+            return info;
+        }
+
+        /** Every dotted supertype/interface of {@code dottedClass}, transitively (excluding Object). */
+        private Set<String> supertypes(String dottedClass) {
+            Set<String> cached = supertypeCache.get(dottedClass);
+            if (null != cached) {
+                return cached;
+            }
+            Set<String> out = new HashSet<>();
+            ClassInfo info = classInfo(dottedClass);
+            if (null != info) {
+                if (info.dottedSuper != null && !"java.lang.Object".equals(info.dottedSuper)) {
+                    out.add(info.dottedSuper);
+                    out.addAll(supertypes(info.dottedSuper));
+                }
+                for (String itf : info.dottedInterfaces) {
+                    out.add(itf);
+                    out.addAll(supertypes(itf));
+                }
+            }
+            supertypeCache.put(dottedClass, out);
+            return out;
         }
 
         /** Every project class that is a subtype of {@code dottedOwner} (cached per owner). */
@@ -447,52 +487,31 @@ public final class ClosureHash {
 
         /** Whether a project owner declares a {@code <clinit>()V} (a static field's initialiser). */
         private boolean declaresClinit(String dottedOwner) {
-            byte[] bytes = projectClasses.apply(dottedOwner);
-            return null != bytes && declaresMethod(bytes, CLINIT_NAME, VOID_DESC);
+            ClassInfo info = classInfo(dottedOwner);
+            return null != info && info.declares(CLINIT_NAME, VOID_DESC);
         }
 
         private boolean isSubtype(String dottedClass, String dottedTarget) {
-            if (dottedClass.equals(dottedTarget)) {
-                return true;
-            }
-            byte[] bytes = projectClasses.apply(dottedClass);
-            if (null == bytes) {
-                return false;
-            }
-            ClassReader reader = new ClassReader(bytes);
-            String superName = reader.getSuperName();
-            if (superName != null
-                    && !"java/lang/Object".equals(superName)
-                    && isSubtype(toDotted(superName), dottedTarget)) {
-                return true;
-            }
-            for (String itf : reader.getInterfaces()) {
-                if (isSubtype(toDotted(itf), dottedTarget)) {
-                    return true;
-                }
-            }
-            return false;
+            return dottedClass.equals(dottedTarget) || supertypes(dottedClass).contains(dottedTarget);
         }
 
         /** The dotted class that declares {@code name}{@code desc} walking up from {@code dottedClass}. */
         private String findDeclaringClass(String dottedClass, String name, String desc) {
-            byte[] bytes = projectClasses.apply(dottedClass);
-            if (null == bytes) {
+            ClassInfo info = classInfo(dottedClass);
+            if (null == info) {
                 return null;
             }
-            if (declaresMethod(bytes, name, desc)) {
+            if (info.declares(name, desc)) {
                 return dottedClass;
             }
-            ClassReader reader = new ClassReader(bytes);
-            String superName = reader.getSuperName();
-            if (superName != null && !"java/lang/Object".equals(superName)) {
-                String found = findDeclaringClass(toDotted(superName), name, desc);
+            if (info.dottedSuper != null && !"java.lang.Object".equals(info.dottedSuper)) {
+                String found = findDeclaringClass(info.dottedSuper, name, desc);
                 if (found != null) {
                     return found;
                 }
             }
-            for (String itf : reader.getInterfaces()) {
-                String found = findDeclaringClass(toDotted(itf), name, desc);
+            for (String itf : info.dottedInterfaces) {
+                String found = findDeclaringClass(itf, name, desc);
                 if (found != null) {
                     return found;
                 }
@@ -505,14 +524,12 @@ public final class ClosureHash {
          * project/JDK classes. Used to fold a dependency jar when a project subtype's method may be
          * implemented by a dependency it extends (the walk cannot read dependency bytes). */
         private String dependencySupertype(String dottedClass) {
-            byte[] bytes = projectClasses.apply(dottedClass);
-            if (null == bytes) {
+            ClassInfo info = classInfo(dottedClass);
+            if (null == info) {
                 return null;
             }
-            ClassReader reader = new ClassReader(bytes);
-            String superName = reader.getSuperName();
-            if (superName != null && !"java/lang/Object".equals(superName)) {
-                String dottedSuper = toDotted(superName);
+            if (info.dottedSuper != null && !"java.lang.Object".equals(info.dottedSuper)) {
+                String dottedSuper = info.dottedSuper;
                 if (isProject(dottedSuper)) {
                     String found = dependencySupertype(dottedSuper);
                     if (found != null) {
@@ -522,8 +539,7 @@ public final class ClosureHash {
                     return dottedSuper;
                 }
             }
-            for (String itf : reader.getInterfaces()) {
-                String dottedItf = toDotted(itf);
+            for (String dottedItf : info.dottedInterfaces) {
                 if (isProject(dottedItf)) {
                     String found = dependencySupertype(dottedItf);
                     if (found != null) {
@@ -546,25 +562,6 @@ public final class ClosureHash {
                 return;
             }
             parts.add("J:" + jar);
-        }
-
-        private static boolean declaresMethod(byte[] bytes, String name, String desc) {
-            boolean[] found = {false};
-            new ClassReader(bytes)
-                    .accept(
-                            new ClassVisitor(Opcodes.ASM9) {
-                                @Override
-                                public MethodVisitor visitMethod(
-                                        int access, String n, String d, String signature,
-                                        String[] exceptions) {
-                                    if (n.equals(name) && d.equals(desc)) {
-                                        found[0] = true;
-                                    }
-                                    return null;
-                                }
-                            },
-                            ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-            return found[0];
         }
 
         // Tarjan's algorithm. SCCs are emitted dependencies-first (reverse topological order of the
@@ -627,6 +624,57 @@ public final class ClosureHash {
                     || dottedName.startsWith("jdk.")
                     || dottedName.startsWith("sun.")
                     || dottedName.startsWith("[");
+        }
+    }
+
+    /** A class's parsed metadata: dotted supertype, dotted interfaces and declared method keys. */
+    private static final class ClassInfo {
+
+        private final @Nullable String dottedSuper;
+        private final List<String> dottedInterfaces;
+        private final Set<String> methods;
+
+        private ClassInfo(
+                @Nullable String dottedSuper, List<String> dottedInterfaces, Set<String> methods) {
+            this.dottedSuper = dottedSuper;
+            this.dottedInterfaces = dottedInterfaces;
+            this.methods = methods;
+        }
+
+        static ClassInfo parse(byte[] bytes) {
+            String[] superName = new String[1];
+            List<String> interfaces = new ArrayList<>();
+            Set<String> methods = new HashSet<>();
+            new ClassReader(bytes)
+                    .accept(
+                            new ClassVisitor(Opcodes.ASM9) {
+                                @Override
+                                public void visit(
+                                        int version, int access, String name, String signature,
+                                        String parent, String[] itfs) {
+                                    superName[0] = parent;
+                                    if (null != itfs) {
+                                        for (String itf : itfs) {
+                                            interfaces.add(toDotted(itf));
+                                        }
+                                    }
+                                }
+
+                                @Override
+                                public MethodVisitor visitMethod(
+                                        int access, String name, String desc, String signature,
+                                        String[] exceptions) {
+                                    methods.add(name + "\u0000" + desc);
+                                    return null;
+                                }
+                            },
+                            ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            return new ClassInfo(
+                    null == superName[0] ? null : toDotted(superName[0]), interfaces, methods);
+        }
+
+        boolean declares(String name, String desc) {
+            return methods.contains(name + "\u0000" + desc);
         }
     }
 

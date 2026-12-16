@@ -730,4 +730,33 @@ status keeps it visible.
 **Revisit when.** A status needs a distinct reviewer action beyond the safe default (e.g.
 EQUIVALENT suggesting an equivalence annotation); then extend the derivation, not the enum.
 
+---
+
+## 2026-12-16 — Report-render trim: cache the closure walk and classpath bytes; correct the Phase 7 `runEnd` attribution
+
+**Decision.** Apply the 2026-12-16 Phase 7 recommendation #1 by trimming the listener's measured
+dominant cost, after profiling showed the ~48–49 s block is not `runEnd` report writing (~1.1 s)
+but the post-minion tail of `handleMutationResult` → `BytecodeKeyer` → `ClosureHash.compute`
+(re-reading/re-parsing class bytes per mutant). The fix is per-run memoisation — closure hash per
+method in `BytecodeKeyer`, bytes per class name in `ClassPathBytes`, jar digest per jar in
+`ClassPathIndex`, parsed class metadata/supertypes per walk in `ClosureHash` — plus an O(n²) copy
+removed from `runEnd`'s `buildTabData` and a `Set` lookup in `CoverageTab`. Measured before/after
+on the dogfood JFR profile: main-thread `handleMutationResult` samples 2328 → 166, `ClosureHash`
+2275 → 127, PIT run mutation analysis 309 s → 163 s under higher load; details and conditions in
+`docs/execution-economy.md`.
+
+**The alternative that lost.** Leaving `runEnd` alone and treating the Phase 7 number as a report
+budget — rejected: profiling put 86% of main-thread listener samples in the closure walk and only
+3% in `runEnd`; optimizing string building/report layouts would have shaved milliseconds. Also
+rejected: changing `ClosureHash.compute`'s per-call contract for unresolvable dependencies — the
+memo lives in the keyer, so `compute` keeps its per-walk nonce semantics (and its tests).
+
+**Cost.** No new schema/output change; the dogfood target includes the edited engine packages, so
+self-referential closure hashes re-key and +22 mutants come from the cache code; baseline
+regenerated and triaged (`docs/dogfood-backlog.md`), no untriaged survivor.
+
+**Revisit when.** A real-project profile shows the closure walk still above a few percent of wall
+(e.g. very large classpaths), or the next lever (killing-test memoisation, rec #2) lands and the
+profiles are re-taken on a quiet machine.
+
 

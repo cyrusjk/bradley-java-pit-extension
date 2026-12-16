@@ -119,6 +119,7 @@ public final class ClassPathIndex {
             }
         }
         Map<String, String> cache = new HashMap<>();
+        Map<Path, String> jarDigests = new HashMap<>();
         return className -> {
             if (cache.containsKey(className)) {
                 return cache.get(className);
@@ -126,7 +127,7 @@ public final class ClassPathIndex {
             String hash = null;
             for (Path jar : jars) {
                 if (jarContains(jar, className)) {
-                    hash = sha256(jar);
+                    hash = jarDigests.computeIfAbsent(jar, ClassPathIndex::sha256);
                     break;
                 }
             }
