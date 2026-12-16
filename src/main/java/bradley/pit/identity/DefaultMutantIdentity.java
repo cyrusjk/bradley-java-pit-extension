@@ -10,7 +10,6 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.stream.Collectors;
 import org.pitest.mutationtest.engine.Location;
 import org.pitest.mutationtest.engine.MutationDetails;
 
@@ -23,10 +22,9 @@ import org.pitest.mutationtest.engine.MutationDetails;
  * deltaSignature)} — content-addressed and rename-stable, where the content is the method's
  * dependency closure supplied by the keyer.
  *
- * <p>shortcut: the delta signature is the mutation's instruction indexes (positional), so O3
- * ("same observable effect, different offset -> one key") is deferred until operators report their
- * semantic delta; indexes discriminate (I4) and are stable for the same bytecode (I2's scope), but
- * not across javac versions.
+ * <p>The delta signature is semantic where the mutation description names its target (C5): two
+ * operators making the same target change at the same source line share it, and fall back to the
+ * positional instruction indexes with a recorded reason otherwise.
  */
 public final class DefaultMutantIdentity implements MutantIdentity {
 
@@ -65,7 +63,7 @@ public final class DefaultMutantIdentity implements MutantIdentity {
         return MutantKey.of(
                 sha256Hex(method.getInstructions()),
                 mutant.getMutator(),
-                canonicalIndexes(mutant.getId().getIndexes()));
+                DeltaSignature.of(mutant));
     }
 
     /** The deterministic order {@link #addresses} assigns ordinals in: line, then mutator, then indexes. */
@@ -87,13 +85,6 @@ public final class DefaultMutantIdentity implements MutantIdentity {
             }
         }
         return Integer.compare(ai.size(), bi.size());
-    }
-
-    private static String canonicalIndexes(List<Integer> indexes) {
-        if (indexes.isEmpty()) {
-            return "<none>";
-        }
-        return indexes.stream().map(String::valueOf).collect(Collectors.joining(","));
     }
 
     private static String sha256Hex(String text) {

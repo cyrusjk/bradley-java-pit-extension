@@ -105,6 +105,18 @@ mutant annotation in the report's Coverage tab, and (follow-on, 2026-12-16) as
 derivation over the full finding set. The taxonomy section's classification rows now
 line up with the §5 wording (`SURVIVED — write a test`).
 
+**Shipped in C5 (2026-12-16): semantic delta signatures** (contract `C5.md`). The delta signature
+in the key triple is no longer the positional instruction indexes where the operator's mutation
+description names its target: `sem:<effect>:<target>@L<line>` (for the field-write operators,
+`field-write-removed:<field>` and `field-default-written:<field>`), so `bradley.FIELD_WRITES` and
+`bradley.FIELD_WRITES_STRICT` on the same field and line share a delta and surviving pairs classify
+INEFFECTIVE (0 → 19 findings on the dogfood corpus, 18 of them the semantic field-write pairs).
+Where no target can be read (generic descriptions, missing description or source line), the
+signature falls back to the previous positional indexes with a recorded reason:
+`pos:<indexes>#no-target` / `#no-description` / `#no-source-line`. The `d` field in
+`baseline.jsonl`, `findings.jsonl`, SARIF and the explain trace carries the new string; no
+`MutantStatus` value or finding is added or removed.
+
 ---
 
 ## 2. Observability of a mutation scenario (logging / explain)
