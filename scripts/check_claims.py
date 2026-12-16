@@ -3,8 +3,8 @@
 
 Reads the ```yaml block under "## Machine-checked values" and checks each declared value against
 reality:
-  operators  — operator rows in docs/operators.md
-  families   — distinct family values in docs/operators.md
+  operators  — mutator rows in docs/mutators.md
+  families   — distinct family values in docs/mutators.md
   tests      — @Test methods in src/test/java
   packages   — immediate subpackages of src/main/java/bradley/pit
 
@@ -36,7 +36,7 @@ def declared():
 
 
 def reality():
-    op_lines = [l for l in (ROOT / "docs/operators.md").read_text().splitlines()
+    op_lines = [l for l in (ROOT / "docs/mutators.md").read_text().splitlines()
                 if l.startswith("| `bradley.")]
     operators = len(op_lines)
     families = len({l.split("|")[2].strip() for l in op_lines})

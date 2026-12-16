@@ -26,18 +26,18 @@ Four annotations, all `@Retention(CLASS)`, all `@Repeatable` (the single
 | Annotation | `@Target` | Purpose | Parameters |
 |---|---|---|---|
 | `@Domain` | `PACKAGE, TYPE, METHOD` | Name a capability this element covers (DB access, payments, service, critical); scope mutation to it; multiple domains may apply to one element | `name`, `include`, `exclude` |
-| `@Mutate` | `TYPE, METHOD` | Narrow/widen operators on the code a test covers — **experimental** (P7.4): `operators`, `scope` (`NARROW`/`WIDEN`); engine-time seam, feature `bradley-scope` |
+| `@Mutate` | `TYPE, METHOD` | Narrow/widen mutators on the code a test covers — **experimental** (P7.4): `operators`, `scope` (`NARROW`/`WIDEN`); engine-time seam, feature `bradley-scope` |
 | `@Stake` | `TYPE, METHOD` | Weight the significance of an outcome involving this test | `level`, `mutators?`, `text?` |
 | `@Survivable` | `TYPE, METHOD` | Declare these mutations survivable here: a survivor is acknowledged and excluded from the score; `text` surfaces downstream | `mutators`, `text?` |
 
 **`mutators`-array convention (ruled 2026-12-11; member type settled same day):** the member
-stays `String[]` — a closed enum cannot name PIT built-in operators, which would force blanket
-(all-or-nothing) whenever they matter; strings keep full per-operator control (maintainer).
+stays `String[]` — a closed enum cannot name PIT built-in mutators, which would force blanket
+(all-or-nothing) whenever they matter; strings keep full per-mutator control (maintainer).
 Names are validated at **runtime, fail-fast**, in two passes (ruled 2026-12-11). **Startup
 sweep**: at `runStart`, enumerate the run's test class list — which already includes nested
 classes under any glob matching the outer (verified 2026-12-11: `Glob` maps `*`→`.*`, and
 `findClasses` returns `Outer$Nested.class`, so `@Nested` coverage needs no separate reads) —
-and check every annotation mutator name against the run's configured operator universe, failing before any
+and check every annotation mutator name against the run's configured mutator universe, failing before any
 mutation work if a name matches nothing — one error, every location (element, name, valid set).
 Classes curated out of the run are ignored: they cannot run, so their annotations cannot affect
 results. **Runtime backup**: framework expansions (JUnit4 suite references, inherited `@Test`
@@ -48,15 +48,15 @@ The backup throws on names, never on unswept membership, so legitimate expansion
 silently; silent failure is excluded by construction — every executed test's names pass exactly
 one of the two checks. Matching stays the shipped bare-name rule.
 Omitted = ALL (the annotation applies to
-every operator — the blanket form, no warning); an explicitly empty array = NONE (applies to no
-operator — inert, treated as absent; `@Stake` and `@Survivable` both log a warning (ruled
+every mutator — the blanket form, no warning); an explicitly empty array = NONE (applies to no
+mutator — inert, treated as absent; `@Stake` and `@Survivable` both log a warning (ruled
 2026-12-11, warn only), because an empty array where
-operators were meant is almost always a mistake). The distinction is bytecode-visible: ASM's
+mutators were meant is almost always a mistake). The distinction is bytecode-visible: ASM's
 `visitArray` never fires for an omitted pair and fires with zero values for `mutators={}`
 (probe-verified). Fixed in the shipped `@Stake` reader — see §6.6.
 
 `@Domain` and `@Mutate` are partners — together they read "for this domain,
-apply only these operators". Domains extend to methods (ruled 2026-12-11):
+apply only these mutators". Domains extend to methods (ruled 2026-12-11):
 multiple domains may apply to the same package, class, or method (DB access,
 payments, service, critical, …), and a per-domain fail threshold is a
 config-policy requirement for the control tranche (`package-info.java` remains
@@ -67,7 +67,7 @@ the natural home for package-level domains). `@Stake`/`@Survivable` are facts
 
 `text` (not `reason`) contextualizes a finding; it never replaces the
 mutation's own description. A finding carries two distinct fields, rendered
-together: the operator's description ("`SWAP_PARAMS` swapped the last two
+together: the mutator's description ("`SWAP_PARAMS` swapped the last two
 arguments") and the author's `text` ("covered in integration tests", "ignore
 until ABC-123 is fixed"). The javadoc on the parameter carries the
 "contextualizes, doesn't replace" contract.
@@ -80,7 +80,7 @@ until ABC-123 is fixed"). The javadoc on the parameter carries the
 
 Config wins because it is the per-developer, no-recompile override; the
 annotation is the committed intent that travels with code. Every annotation is
-inert when absent (`@Stake` = `NORMAL`, `@Mutate` = all operators,
+inert when absent (`@Stake` = `NORMAL`, `@Mutate` = all mutators,
 `@Survivable` = no declarations, `@Domain` = unscoped). Every annotation needs a
 config equivalent (third-party/generated code cannot be annotated) — same
 config-section question as the parked P3.3.
@@ -97,7 +97,7 @@ Split by *when* the annotation must be read:
   `getMutationClassPaths().test()` (test class names) + `getClassPath()`
   (bytecode read). No `TestPlugin`, no engine hook, no extra config.
 - **Control** (`@Domain`, `@Mutate`) are needed at **discovery/engine time**
-  (operator narrowing before mutation, scope before running). These need the
+  (mutator narrowing before mutation, scope before running). These need the
   test-plugin seam (`TestPluginFactory`, a ServiceLoader SPI — verified
   auto-discovered, no build config) or a config-first expression.
 
@@ -121,7 +121,7 @@ check before that tranche.
 
 @Survivable = run the mutation, capture the actual verdict, and keep the
 results of **in-scope** mutants out of the score totals: for a mutant the
-annotation covers (a listed operator, or any operator when the list is
+annotation covers (a listed mutator, or any mutator when the list is
 null/omitted = blanket), any verdict — killed, survived, timed out — belongs
 to the survivable section, not the totals (ruled 2026-12-11, superseding the
 earlier "exclude a survivor; a kill helps the score" reading). Unlisted
@@ -135,7 +135,7 @@ below).
 **Parameter semantics (ruled 2026-12-11):** `mutators` omitted = blanket —
 every mutation that survives at this element is acknowledged. `mutators={}`
 (explicitly empty) = inert — same effect as if the annotation were absent.
-An explicit list acknowledges only those operators. The distinction is
+An explicit list acknowledges only those mutators. The distinction is
 bytecode-visible and probe-verified: javac writes no `mutators` pair when
 omitted and a `mutators=[]` pair when explicitly empty, so the reader tracks
 pair presence ("never visited" = blanket, "visited but empty" = inert). The
@@ -169,7 +169,7 @@ class name, method name or line number, so a rename leaves it unchanged —
 the report presents the current class & method names (developers navigate by
 them) with the matched history. Logic edits and moves that shift the key
 restart history; that loss is expected and is not a failure. No coarse
-(class, method, operator) aggregation is built — the fine key is the best
+(class, method, mutator) aggregation is built — the fine key is the best
 effort. A mutation whose annotation went away drops out of the section.
 
 Bradley computes its own score from its own `MutantStatus` model (where
@@ -246,7 +246,7 @@ mechanism.
 ### 5.3 Two seams
 
 The pipeline above is the **result-time seam** — annotations that interpret
-results (`@Stake`, `@Survivable`). `@Mutate` (operator narrowing/widening) is
+results (`@Stake`, `@Survivable`). `@Mutate` (mutator narrowing/widening) is
 a **discovery-time seam** — it changes which mutants are built, so it lives
 in a PIT `MutationInterceptorFactory` under `bradley.pit.scope` (contract
 P7.4, **experimental**: feature `bradley-scope`, on by default, disable with
@@ -300,7 +300,7 @@ unfiltered base, as §4 already records.
    earlier note here, which inverted it): **empty array = NONE, omitted = ALL** —
    for `@Stake` as well as `@Survivable`. The shipped reader had conflated them
    (empty = blanket); fixed: the reader tracks bytecode pair presence, discards an
-   explicitly empty array as absent (the annotation applies to no operator — an
+   explicitly empty array as absent (the annotation applies to no mutator — an
    inert method-level array falls through to the class stake) and logs a warning;
    omitted stays blanket with no warning. The runtime model is unchanged — its
    empty set only ever means "all", since inert annotations never reach it.
@@ -311,7 +311,7 @@ unfiltered base, as §4 already records.
    Bradley-only closed enum cannot name PIT built-ins, forcing blanket (all-or-nothing)
    whenever they matter. The sweep's seams are verified in the shipped wiring: `runStart()`
    is a listener hook already overridden by the collector (`CollectorListenerFactory`), the
-   configured operator universe is `ReportOptions.getMutators()` (already wired for
+   configured mutator universe is `ReportOptions.getMutators()` (already wired for
    `ConfigHash`), and test bytecode is reachable via `ClassPathBytes` + the test class-name
    list (`StakeResolver`'s existing read path). A name that matches nothing fails the run
    before mutation work begins, with every mismatch reported at once (element, name, valid

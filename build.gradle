@@ -298,31 +298,31 @@ tasks.register('traceMatrix', Exec) {
 // The matrix is a derived report, never checked in; `build` regenerates it.
 build.dependsOn 'traceMatrix'
 
-// ---- operator table (P2.7): generated docs, so they cannot drift from code ---------------
+// ---- mutator table (P2.7): generated docs, so they cannot drift from code ---------------
 
 tasks.register('generateOperatorTable', JavaExec) {
-    description = 'Writes docs/operators.md from the registered mutator factories.'
+    description = 'Writes docs/mutators.md from the registered mutator factories.'
     group = 'documentation'
     dependsOn 'compileJava'
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'bradley.pit.OperatorTable'
-    args layout.projectDirectory.file('docs/operators.md').asFile.absolutePath
-    outputs.file layout.projectDirectory.file('docs/operators.md')
+    args layout.projectDirectory.file('docs/mutators.md').asFile.absolutePath
+    outputs.file layout.projectDirectory.file('docs/mutators.md')
 }
 
 tasks.register('checkOperatorTable', JavaExec) {
-    description = 'Fails if docs/operators.md is stale relative to the registered mutators.'
+    description = 'Fails if docs/mutators.md is stale relative to the registered mutators.'
     group = 'verification'
     dependsOn 'compileJava'
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'bradley.pit.OperatorTable'
-    def generated = file('build/operators.md')
-    def committed = file('docs/operators.md')
+    def generated = file('build/mutators.md')
+    def committed = file('docs/mutators.md')
     args generated.absolutePath
     outputs.upToDateWhen { false }
     doLast {
         if (!committed.exists() || committed.getText('UTF-8') != generated.getText('UTF-8')) {
-            throw new GradleException("docs/operators.md is stale — run ./gradlew generateOperatorTable")
+            throw new GradleException("docs/mutators.md is stale — run ./gradlew generateOperatorTable")
         }
     }
 }
@@ -332,7 +332,7 @@ tasks.register('checkClaims', Exec) {
     description = 'Every machine-checkable claim in docs/claims.md matches the repo (counts, SPDX headers).'
     inputs.file('scripts/check_claims.py')
     inputs.file('docs/claims.md')
-    inputs.file('docs/operators.md')
+    inputs.file('docs/mutators.md')
     inputs.files(fileTree('src') { include '**/*.java' })
     outputs.upToDateWhen { false }
     commandLine(['python3', 'scripts/check_claims.py'])

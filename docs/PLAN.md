@@ -458,7 +458,7 @@ Where the phase landed against the table, and the G3 outcome.
 chained-call, P2.4 screening, P2.5 environment, P2.8 predicate, P2.9 argument-count, P2.10
 reactive, P2.11 field writes, P2.12 reactive two-way) are implemented, corpus-covered, and the
 full gate is green. P2.6 (declarative/annotation mutants) was dropped on its own merits
-(`contracts/P2.6.md`); P2.7 (generated operator table) shipped as `docs/operators.md`.
+(`contracts/P2.6.md`); P2.7 (generated operator table) shipped as `docs/mutators.md`.
 
 **G3 — signed.** The fix-distinctness audit read the catalogue in *fix* terms (what code change
 does each surviving mutant demand). Three candidates examined and accepted:

@@ -17,7 +17,7 @@ Three cross-cutting gaps, found by reading the code rather than the design. They
 ### Current state
 
 The only thing a run emits end to end is `baseline.jsonl` — one JSON line per mutant:
-`{h, op, d, s, t}` = content hash, operator id, delta signature, status, killing test
+`{h, op, d, s, t}` = content hash, mutator id, delta signature, status, killing test
 (`CollectorListenerFactory` → `Baseline.write`).
 
 - Status is **9-valued and first-class** (`MutantStatus`): `KILLED`, `SURVIVED`, `EQUIVALENT`,
@@ -28,7 +28,7 @@ The only thing a run emits end to end is `baseline.jsonl` — one JSON line per 
   identity as `partialFingerprints` (`methodContentHash`, `operator`, `deltaSignature`) for cross-run
   correlation. Status is **still flattened** to a two-level `error`/`warning` distinction (see R1).
 - **No remediation anywhere.** `MutationFinding.description` is the *mutation's* description (what
-  the operator did), not guidance. There is no "reviewer action", no access-path role, no suggested
+  the mutator did), not guidance. There is no "reviewer action", no access-path role, no suggested
   fix.
 
 ### `findings.jsonl` schema (P5.4 Amendment 1)
@@ -37,7 +37,7 @@ One JSON line per mutant in `<reportDir>/findings.jsonl`:
 
 | key | value |
 |---|---|
-| `h`, `op`, `d` | the stable key triple (method content hash, operator id, delta signature) |
+| `h`, `op`, `d` | the stable key triple (method content hash, mutator id, delta signature) |
 | `file`, `line` | source location |
 | `desc` | the mutation's own description |
 | `domains` | `string[]`, union of the owning tests' `@Domain` labels, `[]` when ungrouped |
@@ -47,7 +47,7 @@ One JSON line per mutant in `<reportDir>/findings.jsonl`:
 
 ### The gap
 
-A survivor tells the operator *where* (file:line) and *what* (operator) but never *what to do*.
+A survivor tells the operator *where* (file:line) and *what* (mutator) but never *what to do*.
 `DESIGN.md §5` already sketches the richer model that is not implemented: a status taxonomy where
 each row carries a reviewer action —
 
@@ -68,7 +68,7 @@ the `EQUIVALENT`/`NO_COVERAGE`/`DEAD`/etc. signal.
 1. Do we adopt the four-role access-path taxonomy from §5 over the current 9-value enum, or extend
    the 9 values with a per-status remediation hint? The two are not the same axis: one is *why the
    mutant is not killed* (9 statuses), the other is *what the operator should do* (4 actions).
-2. Is remediation **canned per operator** (each operator ships a one-line "a survivor here means …")
+2. Is remediation **canned per mutator** (each mutator ships a one-line "a survivor here means …")
    or **derived** (access-path role + status → action)? Canned is cheap and always available;
    derived is honest but needs the access-path model (§5) built first.
 3. Is SARIF still the sole output (the `C13` decision), or does "better than PIT's HTML" mean a
@@ -77,8 +77,8 @@ the `EQUIVALENT`/`NO_COVERAGE`/`DEAD`/etc. signal.
 **Shipped in P8.6 (2026-12-15): the access-path model and the taxonomy** (contract `P8.6.md`).
 Every finding now carries its access-path facts — the mutated type's inferred **typeRole** (plain
 service, framework bean, config holder, entity / DTO / serialised record, generated, test double /
-wiring, or unclassified), the operator's matrix column (`fieldWrite`, `screening`, plus the
-`contractRemoval` / `declarative` columns no shipped operator emits yet), the matrix's **policy**
+wiring, or unclassified), the mutator's matrix column (`fieldWrite`, `screening`, plus the
+`contractRemoval` / `declarative` columns no shipped mutator emits yet), the matrix's **policy**
 (mutate / suppress / relocate) with a recorded reason, the relocation target when one exists, and
 whether the mutated state is read directly in analysed code. Inference is heuristic over class
 bytes (annotation simple names, superclass, synthetic members), defaults to mutate on uncertainty,
@@ -106,8 +106,8 @@ derivation over the full finding set. The taxonomy section's classification rows
 line up with the §5 wording (`SURVIVED — write a test`).
 
 **Shipped in C5 (2026-12-16): semantic delta signatures** (contract `C5.md`). The delta signature
-in the key triple is no longer the positional instruction indexes where the operator's mutation
-description names its target: `sem:<effect>:<target>@L<line>` (for the field-write operators,
+in the key triple is no longer the positional instruction indexes where the mutator's mutation
+description names its target: `sem:<effect>:<target>@L<line>` (for the field-write mutators,
 `field-write-removed:<field>` and `field-default-written:<field>`), so `bradley.FIELD_WRITES` and
 `bradley.FIELD_WRITES_STRICT` on the same field and line share a delta and surviving pairs classify
 INEFFECTIVE (0 → 19 findings on the dogfood corpus, 18 of them the semantic field-write pairs).
@@ -123,7 +123,7 @@ the predicate/method-reference handle from the call site's constant pool, giving
 `sem:stream-<stage>-removed:<target>@L<line>` (tagged with the method reference or a synthetic
 lambda's canonical owner + body line, never the compiler ordinal), and a boolean-true mutant
 consumed by a stage shares that stage's signature at the call-site line. The same stream stage
-under two operators, or a stage removal and a lambda-returns-true mutant in its predicate, now
+under two mutators, or a stage removal and a lambda-returns-true mutant in its predicate, now
 collapse to one delta; surviving pairs in one method classify INEFFECTIVE. No key, status or report
 surface change — only the `d` string moves for those descriptions. Dogfood baseline: INEFFECTIVE
 duplicate-signature findings 18 → 24 among survivors (three new SWAP/STRICT survivor pairs), 2114
@@ -171,7 +171,7 @@ test-scoped, bridging the facade to JUL so the warning-capturing tests keep work
 from JUL 2026-12-15.
 
 - **Generation-time skip reasons** (why a mutant was *not* produced): `AbstractFrameMutator`
-  `warnSkipped()` (stack shape not established); per-operator warnings in `RemoveCallBase`,
+  `warnSkipped()` (stack shape not established); per-mutator warnings in `RemoveCallBase`,
   `RemoveFieldWriteBase`, `SwapParamsBase`, `VarargMutatorBase`, `SwapMapAkkaMutator` (jump targets,
   arity, opaque receivers); `CommutativeMethods` (resource-list read failures).
 - **Reuse verification** (P6.5) writes to `System.err`: `verdict changed for class.method:line` plus
@@ -190,7 +190,7 @@ skipped, and nothing if it survived.
 ### Open questions
 
 1. What is the smallest useful "explain" — the provenance a mutant would need to carry to answer
-   "why is this here / why did it survive"? Candidates: the operator's applicability decision, the
+   "why is this here / why did it survive"? Candidates: the mutator's applicability decision, the
    coverage of the mutated line, the killing-test absence, the suppression reason (if suppressed).
 2. Is the enablement model a **verbosity flag** (JUL level, `-v`), a **structured per-mutant trace**
    written alongside the baseline, or both?
@@ -208,7 +208,7 @@ trace file is off unless a path is specified — the `explainPath` parameter or 
 without removing the path. Resolution is params > config > default. The console block prints the
 effective policy — every explain switch and every P8.2 report key — with the origin of every rule
 (shipped default / config key / feature parameter); the trace file (JSONL) leads with the same
-policy record and then carries one provenance record per mutant: why it exists (operator,
+policy record and then carries one provenance record per mutant: why it exists (mutator,
 description, location, status, killing test) and which rule decided its handling — the stake,
 acknowledgement and domain rules with annotation origins, the acknowledgement naming its declaring
 element. Generation-time skip reasons stay on the run-log channel: a skipped mutant produces no
@@ -265,7 +265,7 @@ report may carry several switches and possibly a flag for a separate config.
 |---|---|---|---|
 | D1 | Primary human-facing lens | delta-first (what changed since last run) vs status-taxonomy (what action per survivor) vs score-first (the number) | decides the report shape and therefore the data each layer must surface |
 | D2 | One format or layered | SARIF-only (C13) vs SARIF + a human render vs human render only | decides whether the SARIF writer gets wired, replaced, or supplemented |
-| D3 | Remediation source | canned per operator vs access-path-derived (needs §5 model) | derived remediation requires building the access-path model, which is a whole work item |
+| D3 | Remediation source | canned per mutator vs access-path-derived (needs §5 model) | derived remediation requires building the access-path model, which is a whole work item |
 | D4 | `--explain` reopen | keep deferred vs build a minimal provenance now | decides whether §2 is a work item or a note |
 | D5 | Metrics: collect vs surface vs both | P6.6 collection, P4.3 surfacing, or a single merged item | decides whether P6.6 stays as written or absorbs the reporting work |
 
@@ -419,7 +419,7 @@ literal `$`, leading `~` for raw regex) excludes matching mutation targets at Br
 seam: a pattern matches the mutant's dotted class name or its `ClassName#methodName` address. Every
 excluded mutant leaves every derived record — findings, results, baseline, delta, SARIF, totals,
 the domain threshold and the CRITICAL stake gate — and records the first configured pattern that
-matched (the reason), the address, the operator and the status. The report gains
+matched (the reason), the address, the mutator and the status. The report gains
 `<section id="exclusions" data-excluded="N">`: a `By pattern` list with every configured pattern's
 match count in configured order — including zero-match patterns marked `matched nothing` — then the
 excluded mutants grouped by pattern. The explain trace gains one `{"kind":"exclusion", …}` record
@@ -480,7 +480,7 @@ family alias, or another set (composition resolves at first use, so ServiceLoade
 not matter; cycles and unknown members fail loudly naming the set and the member). The grammar is
 the P8.2 TOML subset: a `[sets]` table or dotted `sets.` keys, quoted comma-separated values,
 strict validation naming the offending line. The annotation sweep (P7.2) validates against the
-expanded universe — a set name, group alias or `ALL` stands for the operators it resolves to — so
+expanded universe — a set name, group alias or `ALL` stands for the mutators it resolves to — so
 `@Survivable(mutators = {...})` naming a set member passes under set selection.
 
 **Shipped in P8.5 (2026-12-15): env-specific run profiles.** A profile is one named run for an

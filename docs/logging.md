@@ -41,7 +41,7 @@ run the user is trying to understand.
 | `@Domain` grouping | `bradley.pit.domain.DomainHandler` | the element and its domain union |
 
 Generation-time skip reasons (why a mutant was *not* produced) stay on the WARNING channel —
-`AbstractFrameMutator.warnSkipped()` and the per-operator warnings — they are not flow detail.
+`AbstractFrameMutator.warnSkipped()` and the per-mutator warnings — they are not flow detail.
 
 ---
 

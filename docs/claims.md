@@ -15,12 +15,12 @@ Last audited: 2026-12-16.
 
 | ID | Claim | Evidence | Check |
 |---|---|---|---|
-| C-01 | Eleven operator families, 35 operators shipped and regression-locked by the corpus | `docs/operators.md` (generated) | `:checkOperatorTable` + script |
+| C-01 | Eleven mutator families, 35 mutators shipped and regression-locked by the corpus | `docs/mutators.md` (generated) | `:checkOperatorTable` + script |
 | C-02 | Identity, history, and incremental reuse — dependency-closure keys, coverage fingerprints, cross-JDK stability, statistical self-verification — are done | contracts `P3.x`–`P6.5`; `:checkReuse`, `:checkCrossJdk` | gate |
 | C-03 | 847 unit tests | `src/test/java` | script |
 | C-04 | 27 packages under `bradley.pit` | `src/main/java/bradley/pit` | script |
 | C-05 | SPDX header on every source file under `src/` (corpus fixtures carry none — they are test inputs, not distributed source) | every `src/**/*.java` | script |
-| C-06 | A suite of PIT plugins (operators, scoping, storage, reporting); no engine written or forked | git history; `DESIGN.md` §1, §10 | manual |
+| C-06 | A suite of PIT plugins (mutators, scoping, storage, reporting); no engine written or forked | git history; `DESIGN.md` §1, §10 | manual |
 | C-07 | Clean-room derivation: public sources only, no vendor binaries or source inspected | `DESIGN.md` §1; git history | manual |
 | C-08 | One flat single-module build | `settings.gradle` | manual |
 | C-09 | Phase 6 complete | `PLAN.md` §5 | manual |
