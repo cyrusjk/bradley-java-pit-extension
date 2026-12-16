@@ -288,7 +288,7 @@ recompiled against the existing `cp.test` classpath, and `scripts/d4j_evaluate.p
 Bradley mutator set over the same packages:
 
 ```bash
-export BRADLEY_RUNTIME_DIR=/home/operator/git/mutation-tooling/build/pitest-runtime \
+export BRADLEY_RUNTIME_DIR=~/git/mutation-tooling/build/pitest-runtime \
        DEFECTS4J_HOME=/tmp/defects4j D4J_JAVA_HOME=~/.local/jdk11 \
        BRADLEY_JAVA_HOME=~/.jdks/jdk-25.0.5.1+2
 python3 scripts/d4j_evaluate.py --project Math \
@@ -468,7 +468,7 @@ the method plus a 28%-of-corpus sample, not a full-sweep generalisation.
 ```bash
 export DEFECTS4J_HOME=/tmp/defects4j D4J_JAVA_HOME=~/.local/jdk11 \
        BRADLEY_JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 \
-       BRADLEY_RUNTIME_DIR=/home/operator/git/mutation-tooling/build/pitest-runtime
+       BRADLEY_RUNTIME_DIR=~/git/mutation-tooling/build/pitest-runtime
 # 1. buggy checkout (unpatched): PIT aborts on the failing trigger tests
 cd /tmp/defects4j && for b in $(seq 1 30); do
   JAVA_HOME=$D4J_JAVA_HOME PATH=$D4J_JAVA_HOME/bin:framework/bin:$PATH PERL5LIB=/tmp/perl5/lib/perl5 \
