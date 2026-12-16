@@ -419,8 +419,8 @@
       "ref": "main",
       "sha": "548f386c2c6c1e4d467b8551edbb6182881004ae",
       "jdk": "Temurin 17.0.21.1+2 (Gradle 7.6.2, Java 17 toolchain)",
-      "build_cmd": "cd $BRADLEY_VET_HOME/src/conductor && JAVA_HOME=~/.local/jdk17 ./gradlew :conductor-core:testClasses :conductor-common:testClasses -Dorg.gradle.java.home=~/.local/jdk17 && JAVA_HOME=~/.local/jdk17 ./gradlew :conductor-core:printTestCp -I $BRADLEY_VET_HOME/conductor/printcp.gradle -Dorg.gradle.java.home=~/.local/jdk17 -q > $BRADLEY_VET_HOME/conductor/cp-raw.txt && mkdir -p $BRADLEY_VET_HOME/conductor/classes $BRADLEY_VET_HOME/conductor/test-classes && cp -r core/build/classes/java/main/. $BRADLEY_VET_HOME/conductor/classes/ && cp -r core/build/resources/main/. $BRADLEY_VET_HOME/conductor/classes/ && cp -r common/build/classes/java/main/. $BRADLEY_VET_HOME/conductor/classes/ && unzip -oq annotations/build/libs/conductor-annotations-0.1.0-SNAPSHOT.jar -d $BRADLEY_VET_HOME/conductor/classes && unzip -p common/build/libs/conductor-common-0.1.0-SNAPSHOT.jar META-INF/conductor-common.properties > $BRADLEY_VET_HOME/conductor/classes/META-INF/conductor-common.properties && cp -r core/build/classes/java/test/. $BRADLEY_VET_HOME/conductor/test-classes/ && cp -r core/build/classes/groovy/test/. $BRADLEY_VET_HOME/conductor/test-classes/ && cp -r core/build/resources/test/. $BRADLEY_VET_HOME/conductor/test-classes/ && cp -r common/build/classes/java/test/. $BRADLEY_VET_HOME/conductor/test-classes/ && tr ':' '\\n' < $BRADLEY_VET_HOME/conductor/cp-raw.txt | grep -E '\\.jar$' | grep -v 'conductor-common-' | grep -v 'conductor-annotations-' | sort -u > $BRADLEY_VET_HOME/conductor/cp.txt",
-      "test_cmd": "cd $BRADLEY_VET_HOME/src/conductor && JAVA_HOME=~/.local/jdk17 ./gradlew :conductor-core:cleanTest :conductor-core:test :conductor-common:cleanTest :conductor-common:test -Dorg.gradle.java.home=~/.local/jdk17",
+      "build_cmd": "cd $BRADLEY_VET_HOME/src/conductor && JAVA_HOME=~/.local/jdk17 ./gradlew :conductor-core:testClasses :conductor-common:testClasses -Dorg.gradle.java.home=$HOME/.local/jdk17 && JAVA_HOME=~/.local/jdk17 ./gradlew :conductor-core:printTestCp -I $BRADLEY_VET_HOME/conductor/printcp.gradle -Dorg.gradle.java.home=$HOME/.local/jdk17 -q > $BRADLEY_VET_HOME/conductor/cp-raw.txt && mkdir -p $BRADLEY_VET_HOME/conductor/classes $BRADLEY_VET_HOME/conductor/test-classes && cp -r core/build/classes/java/main/. $BRADLEY_VET_HOME/conductor/classes/ && cp -r core/build/resources/main/. $BRADLEY_VET_HOME/conductor/classes/ && cp -r common/build/classes/java/main/. $BRADLEY_VET_HOME/conductor/classes/ && unzip -oq annotations/build/libs/conductor-annotations-0.1.0-SNAPSHOT.jar -d $BRADLEY_VET_HOME/conductor/classes && unzip -p common/build/libs/conductor-common-0.1.0-SNAPSHOT.jar META-INF/conductor-common.properties > $BRADLEY_VET_HOME/conductor/classes/META-INF/conductor-common.properties && cp -r core/build/classes/java/test/. $BRADLEY_VET_HOME/conductor/test-classes/ && cp -r core/build/classes/groovy/test/. $BRADLEY_VET_HOME/conductor/test-classes/ && cp -r core/build/resources/test/. $BRADLEY_VET_HOME/conductor/test-classes/ && cp -r common/build/classes/java/test/. $BRADLEY_VET_HOME/conductor/test-classes/ && tr ':' '\\n' < $BRADLEY_VET_HOME/conductor/cp-raw.txt | grep -E '\\.jar$' | grep -v 'conductor-common-' | grep -v 'conductor-annotations-' | sort -u > $BRADLEY_VET_HOME/conductor/cp.txt",
+      "test_cmd": "cd $BRADLEY_VET_HOME/src/conductor && JAVA_HOME=~/.local/jdk17 ./gradlew :conductor-core:cleanTest :conductor-core:test :conductor-common:cleanTest :conductor-common:test -Dorg.gradle.java.home=$HOME/.local/jdk17",
       "source_dirs": [
         "src/conductor/core/src/main/java",
         "src/conductor/common/src/main/java"
@@ -745,6 +745,82 @@
         "org.ow2.asm:asm-util:7.2",
         "org.ow2.asm:asm:9.8",
         "org.yaml:snakeyaml:2.0"
+      ]
+    },
+    {
+      "project": "junit-framework",
+      "scope": "jupiter-engine",
+      "repo": "https://github.com/junit-team/junit-framework.git",
+      "ref": "r6.1.3",
+      "sha": "f59f60d2cebdf2224235d81f781b1f310cbc8138",
+      "jdk": "Temurin 25.0.5.1+2 (Gradle 9.5.1 wrapper, Java 25 toolchain; main release 17, test release 25)",
+      "build_cmd": "cd $BRADLEY_VET_HOME/src/junit-framework && JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew :junit-jupiter-engine:testClasses :jupiter-tests:testClasses -Dorg.gradle.java.home=$HOME/.jdks/jdk-25.0.5.1+2 && JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew :jupiter-tests:printTestCp -I $BRADLEY_VET_HOME/junit-framework/printcp.gradle -Dorg.gradle.java.home=$HOME/.jdks/jdk-25.0.5.1+2 -q > $BRADLEY_VET_HOME/junit-framework/cp-raw.txt && mkdir -p $BRADLEY_VET_HOME/junit-framework/classes $BRADLEY_VET_HOME/junit-framework/test-classes && cp -r junit-jupiter-engine/build/classes/java/main/. junit-jupiter-engine/build/resources/main/. $BRADLEY_VET_HOME/junit-framework/classes/ && cp -r jupiter-tests/build/classes/java/test/. jupiter-tests/build/classes/kotlin/test/. jupiter-tests/build/classes/groovy/test/. jupiter-tests/build/resources/test/. $BRADLEY_VET_HOME/junit-framework/test-classes/ && tr ':' '\\n' < $BRADLEY_VET_HOME/junit-framework/cp-raw.txt | grep -v \"$BRADLEY_VET_HOME/src/junit-framework/jupiter-tests/\" | grep -v 'junit-jupiter-engine/build/libs/junit-jupiter-engine-6.1.3.jar$' | sort -u > $BRADLEY_VET_HOME/junit-framework/cp.txt",
+      "test_cmd": "cd $BRADLEY_VET_HOME/src/junit-framework && JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew :jupiter-tests:cleanTest :jupiter-tests:test --no-build-cache -Dorg.gradle.java.home=$HOME/.jdks/jdk-25.0.5.1+2 --tests 'org.junit.jupiter.engine.*'",
+      "source_dirs": [
+        "src/junit-framework/junit-jupiter-engine/src/main/java"
+      ],
+      "classes": "junit-framework/classes",
+      "tests": "junit-framework/test-classes",
+      "classpath_file": "junit-framework/cp.txt",
+      "targets": [
+        "~org\\.junit\\.jupiter\\.engine(?:\\.[a-z][a-z0-9]*)*\\.[A-Z][A-Za-z0-9_]*(?:\\$[A-Za-z0-9_]+)*"
+      ],
+      "target_tests": [
+        "~org\\.junit\\.jupiter\\.engine(?:\\.[a-z][a-z0-9]*)*\\.[A-Z][A-Za-z0-9_]*(?:Test|Tests)(?:\\$[A-Za-z0-9_]+)*"
+      ],
+      "exclusions": [
+        {
+          "class": "org.junit.jupiter.engine.discovery.JupiterUniqueIdBuilder",
+          "reason": "testFixtures class in a scoped package (test-support helper from src/testFixtures/java); out of the hand-written main-source mutation scope"
+        }
+      ],
+      "ksloc": 13.062,
+      "coordinates": [
+        "com.github.marschall:memoryfilesystem:2.8.2",
+        "com.google.errorprone:error_prone_annotations:2.36.0",
+        "com.google.guava:failureaccess:1.0.3",
+        "com.google.guava:guava:33.4.8-jre",
+        "com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava",
+        "com.google.j2objc:j2objc-annotations:3.0.0",
+        "com.google.jimfs:jimfs:1.3.1",
+        "com.gradle:develocity-testing-annotations:2.0.1",
+        "junit:junit:4.13.2",
+        "net.bytebuddy:byte-buddy-agent:1.18.8",
+        "net.bytebuddy:byte-buddy:1.18.8",
+        "org.apache.groovy:groovy:5.0.6",
+        "org.apache.logging.log4j:log4j-api:2.26.0",
+        "org.apache.logging.log4j:log4j-core:2.26.0",
+        "org.apache.logging.log4j:log4j-jul:2.26.0",
+        "org.assertj:assertj-core:3.27.7",
+        "org.hamcrest:hamcrest-core:1.3",
+        "org.jetbrains.kotlin:kotlin-reflect:2.3.21",
+        "org.jetbrains.kotlin:kotlin-stdlib:2.3.21",
+        "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0",
+        "org.jetbrains:annotations:23.0.0",
+        "org.jspecify:jspecify:1.0.0",
+        "org.junit.jupiter:junit-jupiter-api:6.1.3",
+        "org.junit.jupiter:junit-jupiter-api:6.1.3:test-fixtures",
+        "org.junit.jupiter:junit-jupiter-engine:6.1.3:test-fixtures",
+        "org.junit.jupiter:junit-jupiter-migrationsupport:6.1.3",
+        "org.junit.jupiter:junit-jupiter-params:6.1.3",
+        "org.junit.jupiter:junit-jupiter:6.1.3",
+        "org.junit.platform:junit-platform-commons:6.1.3",
+        "org.junit.platform:junit-platform-commons:6.1.3:test-fixtures",
+        "org.junit.platform:junit-platform-engine:6.1.3",
+        "org.junit.platform:junit-platform-launcher:6.1.3",
+        "org.junit.platform:junit-platform-launcher:6.1.3:test-fixtures",
+        "org.junit.platform:junit-platform-reporting:6.1.3",
+        "org.junit.platform:junit-platform-reporting:6.1.3:test-fixtures",
+        "org.junit.platform:junit-platform-suite-api:6.1.3",
+        "org.junit.platform:junit-platform-suite-engine:6.1.3",
+        "org.junit.platform:junit-platform-testkit:6.1.3",
+        "org.mockito:mockito-core:5.23.0",
+        "org.mockito:mockito-junit-jupiter:5.23.0",
+        "org.objenesis:objenesis:3.3",
+        "org.opentest4j.reporting:open-test-reporting-events:0.2.5",
+        "org.opentest4j.reporting:open-test-reporting-schema:0.2.5",
+        "org.opentest4j.reporting:open-test-reporting-tooling-spi:0.2.5",
+        "org.opentest4j:opentest4j:1.3.0"
       ]
     }
   ]

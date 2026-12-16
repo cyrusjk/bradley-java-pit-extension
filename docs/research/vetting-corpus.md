@@ -30,6 +30,7 @@ in each registry entry (`coordinates`).
 | `conductor` | `core-engine` | `main` (`548f386c2c6c1e4d467b8551edbb6182881004ae`) | Temurin 17.0.21.1+2 | 29.443 | 179 (176) | 498 (7 skipped) | none |
 | `spring-framework` | `core-util-env-io-convert` | `v7.1.0` (`f2e4863de60e6a20e827a0aa3c524ffb3ae96ad4`) | Temurin 25.0.5.1+2 | 50.814 | 272 (273) | 2951 (0 skipped) | none |
 | `guava` | `base-escape` | `v33.8.0` (`309d377f8178f54af3e2cf893c3c4d2014e537c5`) | Temurin 27.0.1.1+4 | 15.235 | 63 (63) | 656 (0 skipped) | 2 `PackageSanityTest` (project surefire default) |
+| `junit-framework` | `jupiter-engine` | `r6.1.3` (`f59f60d2cebdf2224235d81f781b1f310cbc8138`) | Temurin 25.0.5.1+2 | 13.062 | 121 (112) | 1209 (3 skipped) | none |
 
 For the three corpus-B entries the registry `exclusions` lists code-generated classes that PIT would
 otherwise mutate (not test classes); see each project section below. For `guava` it lists two test
@@ -465,6 +466,63 @@ from the two green verification runs.
   (`%regex[.*PackageSanityTest.class]`; reflection-based sanity checks); mirrored in the `-Dtest`
   filter and the `target_tests` regex.
 
+## `junit-framework` — `jupiter-engine`
+
+- Repo: `https://github.com/junit-team/junit-framework.git`
+- Pin: `r6.1.3` (latest 6.x release tag) → `f59f60d2cebdf2224235d81f781b1f310cbc8138`
+- Role: reserve subject added by the predicate-family evidence-gap trigger (§6, see "Coverage
+  matrix" below). Source: JUnit team (Eclipse Foundation-governed project).
+- JDK: Temurin 25.0.5.1+2 (`~/.jdks/jdk-25.0.5.1+2`); Gradle 9.5.1 wrapper, Java 25 toolchain
+  (`junitbuild.java-toolchain-conventions` defaults to Java 25; main sources compile with
+  `--release 17`, test sources with `--release 25`).
+- Build (two modules: `junit-jupiter-engine` main classes and the separate `jupiter-tests` test
+  module; the test runtime classpath is printed by the same init-script pattern used for
+  `conductor`/`spring-framework`, registering `:jupiter-tests:printTestCp`):
+  ```sh
+  cd $BRADLEY_VET_HOME/src/junit-framework
+  JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew :junit-jupiter-engine:testClasses \
+    :jupiter-tests:testClasses -Dorg.gradle.java.home=$HOME/.jdks/jdk-25.0.5.1+2
+  JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew :jupiter-tests:printTestCp \
+    -I $BRADLEY_VET_HOME/junit-framework/printcp.gradle \
+    -Dorg.gradle.java.home=$HOME/.jdks/jdk-25.0.5.1+2 -q > $BRADLEY_VET_HOME/junit-framework/cp-raw.txt
+  ```
+  `classes` receives `junit-jupiter-engine/build/classes/java/main` and `resources/main`;
+  `test-classes` receives `jupiter-tests/build/classes/{java,kotlin,groovy}/test` and
+  `resources/test`. `cp.txt` is `cp-raw.txt` minus every `.../src/junit-framework/jupiter-tests/`
+  entry (the merged test dirs are the single copy) and minus
+  `junit-jupiter-engine/build/libs/junit-jupiter-engine-6.1.3.jar` (the scoped main jar); the
+  `junit-jupiter-engine-6.1.3-test-fixtures.jar` stays on the classpath because `jupiter-tests`
+  depends on `testFixtures(projects.junitJupiterEngine)`. Full recipe in the registry `build_cmd`.
+- Test:
+  ```sh
+  cd $BRADLEY_VET_HOME/src/junit-framework
+  JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew :jupiter-tests:cleanTest :jupiter-tests:test \
+    --no-build-cache -Dorg.gradle.java.home=$HOME/.jdks/jdk-25.0.5.1+2 \
+    --tests 'org.junit.jupiter.engine.*'
+  ```
+  Both runs green (~42 s and ~38 s): **103 test classes (`Predictive Test Selection: 103 of 103
+  test classes selected`), 1,209 tests, 0 failures/errors, 3 skipped**; the 135 surefire XML files
+  include nested-class copies/truncated names, so counts are summed from the XML `<testsuite>`
+  attributes, not the file count. `--no-build-cache` is required for a genuine second run, as for
+  `spring-framework`.
+- Scope (one module): `junit-jupiter-engine` — packages `org.junit.jupiter.engine` plus
+  `descriptor` (39 files), `extension` (28), `execution` (18), `discovery` (14), `config` (8),
+  `discovery.predicates` (6), `support` (4) and the 3 root-package classes. 121 main sources
+  (including `module-info.java`/`package-info.java`), 13.062 kSLOC, 112 top-level target classes
+  (171 class files, 50 nested). Whole-project main sources: 896 Java files, 103.126 kSLOC (well
+  above the 50 kSLOC project gate). Rationale: the reserve pick with the highest predicate
+  candidate-site reserve — 11 executable `java.util.function.Predicate` `.and`/`.or`/`.negate`
+  call sites in 5 files (`OpenTest4JAndJUnit4AwareThrowableCollector`, `ExtensionUtils`,
+  `TestClassPredicates`, `ClassSelectorResolver`, `DefaultJupiterConfiguration`), compared with 3
+  in `assertj-core` main sources (measured on `assertj-build-3.27.7`). The module also contributes
+  17 stream-importing files / 27 stream-stage calls and 1 vararg declaration; it has no
+  env/charset/locale/clock sites.
+- Excluded test classes: none. `exclusions` carries one non-test exclusion:
+  `org.junit.jupiter.engine.discovery.JupiterUniqueIdBuilder` — a `testFixtures` helper class
+  (`src/testFixtures/java/.../discovery/JupiterUniqueIdBuilder.java`) shipped inside the
+  `junit-jupiter-engine-6.1.3-test-fixtures.jar` on the test classpath, in a scoped package but
+  not a hand-written main source; it is excluded so the mutation scope stays main-source only.
+
 ## Construct census (scoped main sources, pre-mutation)
 
 Raw source-text counts from a grep pass over the scoped main sources (numbers are
@@ -610,8 +668,11 @@ Census notes (corpus D):
 - Stream-family hits are real in `StringUtils` (`.skip(`), `SpringFactoriesLoader`
   (`.distinct()`), `PathMatchingResourcePatternResolver` (`.filter`/`.sorted`) and
   `PropertiesPropertySource` (`.filter`); the other `.skip(` hit is `InputStream.skip` in
-  `StreamUtils`, the two `Predicate.negate(` hits are in `NettyDataBuffer`, and the remaining
-  `.negate(` is `NumberUtils` numeric negation.
+  `StreamUtils`, the two `.negate(` hits in `NettyDataBuffer` are `IntPredicate.negate()`
+  (owner `java/util/function/IntPredicate`, not `java.util.function.Predicate`; corrected in the
+  freeze review, see the coverage matrix), and the remaining `.negate(` is `NumberUtils` numeric
+  negation; the 9 `java.util.function.Predicate` files use the type as a parameter/field and have
+  0 `.and`/`.or`/`.negate`/`Predicate.not` call sites.
 - `org.springframework.core.io.buffer` (`DataBufferUtils`, `LimitedDataBufferList`,
   `DefaultDataBuffer`, `PooledDataBuffer`) is reactively aware: 39 `Flux`/`Mono` occurrences
   but 0 `flatMapConcat`/`flatMapMerge` (the reactive `flatMap`/`concatMap` compositions are
@@ -664,6 +725,44 @@ Census notes (corpus E):
 - Vararg count (16) is comment-stripped declaration sites in 9 files; call sites are not
   reported.
 
+Wave-1 corpus F (reserve subject), same families and patterns, counted on the 121 scoped
+`org.junit.jupiter.engine` main sources with comments stripped:
+
+| Family | Pattern | junit-framework |
+|---|---|---|
+| env/charset/locale/clock | `Charset.defaultCharset(` | 0 |
+| | `System.getenv(` | 0 |
+| | `Locale.getDefault(` | 0 |
+| | `System.currentTimeMillis` | 0 |
+| | `System.nanoTime` | 0 |
+| stream | `.filter(` | 22 |
+| | `.distinct(` | 1 |
+| | `.limit(` | 0 |
+| | `.skip(` | 3 |
+| | `.sorted(` | 1 |
+| | files importing `java.util.stream` | 17 |
+| predicate | `java.util.function.Predicate` usage | 48 word hits in 13 files |
+| | `.and(` | 7 (executable, `java.util.function.Predicate` owner) |
+| | `.or(` | 3 (executable, `java.util.function.Predicate` owner) |
+| | `.negate(` | 1 (executable, `java.util.function.Predicate` owner) |
+| | `Predicate.not(` | 0 |
+| vararg | method declarations with `...` | 1 |
+| reactive | `flatMapConcat` / `flatMapMerge`; Flux/Mono/Mutiny names | 0 |
+
+Census notes (corpus F):
+
+- Raw grep for `.and(`/`.or(`/`.negate(` over the scoped sources returns 18 lines / 19 call
+  expressions; 8 are not `java.util.function.Predicate`: `Optional.or` in `JupiterTestDescriptor`
+  (3), `DiscoveryIssueReporter.Condition.and` in `LifecycleMethodUtils` (3) and
+  `IsTestableMethod` (2). The remaining 11 executable calls sit on `java.util.function.Predicate`
+  receivers in 5 files: `OpenTest4JAndJUnit4AwareThrowableCollector` `.or` 1, `ExtensionUtils`
+  `.and` 1, `TestClassPredicates` `.or` 2 + `.and` 3, `ClassSelectorResolver` `.and` 2 +
+  `.negate` 1, `DefaultJupiterConfiguration` `.and` 1.
+- The single vararg declaration is `MethodSelectorResolver` line 194
+  (`String... dynamicDescendantSegmentTypes`); the other `...` hit is Javadoc (comments stripped).
+- No env/charset/locale/clock sites; the 22 `.filter(`/3 `.skip(` hits are stream pipelines
+  (17 files import `java.util.stream`).
+
 ## Acquisition findings
 
 Shortcomings and feature opportunities observed during acquisition are recorded in
@@ -687,3 +786,106 @@ whole 611-file main tree has zero `Charset.defaultCharset(`/`Locale.getDefault(`
 sites; guava requiring a JDK 27 Maven toolchain plus a `~/.m2/toolchains.xml` entry; the
 installed `guava-33.8.0-jre.jar` reappearing on the `guava-tests` classpath; and guava's
 surefire `argLine` forcing `-Duser.language=hi -Duser.country=IN` on the test JVM).
+
+## Coverage matrix (wave-1 corpus + §6 reserve)
+
+Scopes × mutator families, compiled from the scoped census tables above. A cell is the number of
+candidate sites confirmed as the construct the family targets (grep pass, comments stripped;
+`everywhere` = the compiled-site families whose exact reach comes from the PIT run). Family
+membership follows `docs/mutators.md`; the env family is the plan's grouped
+`env/charset/locale/clock` family.
+
+| Project (scope) | env/charset/locale/clock | stream | predicate | vararg | chain / field / screening / swap | reactive / akka / mutiny |
+|---|---|---|---|---|---|---|
+| `commons-math3` (`numeric-core`) | 6 (locale) | 0 | 0 | 34 | everywhere | 0 (wave 2) |
+| `commons-configuration` (`core-config`) | 2 (getenv) | 8 (`.filter`) | 0 | 17 | everywhere | 0 (wave 2) |
+| `jts` (`core-geometry`) | 2 (millis) | 0 | 0 | 0 | everywhere | 0 (wave 2) |
+| `eclipse-collections` (`core-collections`) | 0 | 0 | 0 | 32 | everywhere | 0 (wave 2) |
+| `hibernate-validator` (`engine-core`) | 12 (locale) | 10 (`.filter`) | 0 | 40 | everywhere | 0 (wave 2) |
+| `jackson-databind` (`databind-core`) | 1 (locale) | 0 | 0 | 93 | everywhere | 0 (wave 2) |
+| `netty` (`buffer-util`) | 12 (charset 2 + nanoTime 10) | 0 | 0 | 41 | everywhere | 0 (wave 2) |
+| `conductor` (`core-engine`) | 62 (getenv 2 + millis 60) | 58 | 1 | 12 | everywhere | 0 (wave 2) |
+| `spring-framework` (`core-util-env-io-convert`) | 7 (charset 2 + getenv 2 + locale 1 + nanoTime 2) | 9 | 0 | 46 | everywhere | 0 (wave 2; 39 Flux/Mono refs) |
+| `guava` (`base-escape`) | 2 (nanoTime) | 0 | 0 | 16 | everywhere | 0 (wave 2) |
+| `junit-framework` (`jupiter-engine`, §6 reserve) | 0 | 27 | 11 | 1 | everywhere | 0 (wave 2) |
+
+Scopes with ≥ 1 candidate site, by family: **env 9, stream 5, predicate 2, vararg 10,
+chain/field/screening/swap 11, reactive 0 (wave 2)**.
+
+Matrix notes:
+
+- **predicate** cells count executable calls on `java.util.function.Predicate` receivers (bytecode
+  owner `java/util/function/Predicate`, the only sites the Bradley predicate mutators match). The
+  earlier census's `java.util.function.Predicate usage` row over-counts: `spring-framework`'s 9
+  files and `guava`'s 5 files only use the type as a parameter/field (0 `.and`/`.or`/`.negate`/
+  `Predicate.not` call sites; guava's 61 `Predicate` mentions are its own deprecated
+  `com.google.common.base.Predicate` subtype and its 3 `.and`/7 `.or`/3 `.negate` grep hits are
+  `CharMatcher`/`Optional` combinators), `eclipse-collections`' 30 `.and`/5 `.or` are its own
+  `org.eclipse.collections.api.block.predicate.Predicate` combinators, and spring-framework's 2
+  `.negate(` grep hits in `NettyDataBuffer` are `IntPredicate.negate()`. Conductor's 1 site is
+  `WorkflowExecutor.UNSUCCESSFUL_TERMINAL_TASK.and(...)`; junit-framework's 11 are listed in the
+  corpus-F notes.
+- **stream** cells count confirmed stream-stage calls. False positives excluded: `jts` 12
+  `.filter(` without any `java.util.stream` import, `eclipse-collections` 32
+  `RichIterable.distinct()`, `netty` 39 `ByteBuffer.limit()`, `spring-framework`
+  14 `ByteBuffer.limit()` (its 9 = `.filter` 6, `.distinct` 1, real `.skip` 1, `.sorted` 1),
+  `guava` 1 `ByteBuffer.limit`. `jackson-databind` imports `java.util.stream` in 10 scoped files
+  but has no stage calls.
+- **env** per-construct executable sites: `Charset.defaultCharset(` 2 scopes (`netty`,
+  `spring-framework`), `System.getenv(` 3 (`commons-configuration`, `conductor`,
+  `spring-framework`), `Locale.getDefault(` 4 (`commons-math3`, `hibernate-validator`,
+  `jackson-databind`, `spring-framework`), `System.currentTimeMillis`/`nanoTime` 5 (`jts`,
+  `conductor`, `netty`, `spring-framework`, `guava`). Family union 9 scopes.
+- **chain / field / screening / swap**: `everywhere` per the plan's census (compiled-site
+  families; exact reach comes from the runs). Sub-mutator `SWAP_ALL_MATCH` has confirmed
+  `Stream.allMatch` sites in 2 scopes (`commons-configuration` `CompositeConfiguration`,
+  `spring-framework` `ProfilesParser`); `SWAP_PARAMS` is present in all 11.
+- **reactive / akka / mutiny**: 0 candidate sites in the wave-1 corpus by design; assigned to
+  wave 2 (`reactor/reactor-core` for `SWAP_MAP`, `smallrye/smallrye-mutiny` for
+  `SWAP_MAP_MUTINY`, `apache/pekko` Java DSL for `SWAP_MAP_AKKA`, plus `eclipse-vertx/vert.x` as
+  the non-Apache reactive alternative, and `eclipse-jgit/jgit` as the other wave-2 extra). Not a
+  hole; wave 2 documents applicability at zero reach.
+
+### §2 requirement outcome
+
+| Family | Scopes with candidate sites | Requirement | Outcome |
+|---|---|---|---|
+| env/charset/locale/clock | 9 | ≥ 3 | met (`CHARSET_*` caveat below) |
+| stream | 5 | ≥ 3 | met |
+| predicate | 2 | ≥ 3 | **declared gap** — one §6 reserve subject added, hole persists |
+| vararg | 10 | ≥ 3 | met |
+| chain / field / screening / swap | 11 (`everywhere`) | ≥ 3 | met (`SWAP_ALL_MATCH` caveat below) |
+| reactive / akka / mutiny | 0 | wave 2 | recorded as wave 2, not a hole |
+
+§6 evidence-gap trigger applied — predicate family:
+
+- **Seen.** The wave-1 census listed `java.util.function.Predicate` in three scopes (`conductor`
+  2, `spring-framework` 9, `guava` 61), but checking the call sites against the mutators' bytecode
+  match (`RemovePredicateAndMutator`/`RemovePredicateOrMutator`/`RemovePredicateNegationMutator`
+  match owner `java/util/function/Predicate`, opcode `INVOKEINTERFACE` `and`/`or`/`negate` or
+  static `not`) leaves only `conductor` with an executable site (1 `.and`). `spring-framework`
+  uses the type as a parameter/field with 0 combinator calls (its 2 `.negate(` hits are
+  `IntPredicate`), `guava` uses its own subtype with `CharMatcher`/`Optional` combinators, and
+  `eclipse-collections` uses its own `Predicate` interface. Predicate was therefore a 1-scope
+  family, below the ≥ 3-scope requirement.
+- **Trigger.** One §6 evidence-gap reserve subject, chosen by the highest predicate candidate-site
+  reserve: `junit-team/junit-framework` (`r6.1.3`), scope `jupiter-engine` (11 executable
+  `java.util.function.Predicate` calls; `assertj/assertj` at `assertj-build-3.27.7` measured 3 in
+  `assertj-core`). Acquired with the VET 2a recipe (section above, corpus F census).
+- **Re-check.** Predicate candidate-site scopes after the reserve: `conductor` (1) +
+  `junit-framework` (11) = **2 scopes**, still < 3. One added subject cannot lift a 1-scope
+  family to 3.
+- **Declared gap.** No second subject added (card limit: one reserve subject per trigger). Next
+  reserve in line for predicate: `assertj/assertj` (measured 3 `java.util.function.Predicate`
+  call sites in `assertj-core` main sources). Predicate mutators (`REMOVE_PREDICATE_AND/OR/
+  NEGATION`, `SWAP_PREDICATE_AND/OR`) carry a declared coverage gap until further scopes are
+  added; expectation for the runs is E1-only evidence and no verdict above INSUFFICIENT.
+
+Narrow sub-constructs (recorded, not triggered):
+
+- `CHARSET_ASCII` / `CHARSET_ISO_8859_1` have candidate sites in only 2 scopes (`netty`,
+  `spring-framework`). The grouped env family passes the family requirement (9 scopes), so no
+  trigger is applied here; if a per-mutator evidence-gap trigger is raised at scoring, the listed
+  reserve is `apache/commons-codec` or `apache/commons-text`.
+- `SWAP_ALL_MATCH` has confirmed candidate sites in 2 scopes (`commons-configuration`,
+  `spring-framework`); the `swap` family passes through `SWAP_PARAMS` (`everywhere`).
