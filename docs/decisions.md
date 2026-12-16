@@ -903,3 +903,49 @@ reuse before the prioritiser could use it, so the expected benefit is unproven a
 **Revisit when.** PIT exposes per-mutant result feedback to `TestPrioritiser` (or re-prioritises
 inside the minion); otherwise "order tests by last killer" stays an upstream candidate and the
 measured ceiling stays an oracle bound, not a plugin target.
+
+## 2026-12-16 — C5 Amendment 1: cross-class lambda/stream targets resolve from the constant pool
+
+**Decision.** Close the deferred cross-class lambda/stream collapse: `LambdaTargetIndex` scans the
+project class bytes once and reads the `invokedynamic` implementation handles at `Stream` stage
+call sites, building both call-site → lambda target and target → call-site directions.
+`DeltaSignature` folds the resolved target into the semantic signature: stream-stage removals
+become `sem:stream-<stage>-removed:<target>@L<line>` (target is the method reference
+`<owner>.<method>`, a synthetic lambda canonicalised to `<owner>.lambda#L<bodyLine>`, or `stream`
+for a stage with no lambda), and a `replaced boolean return with true for <owner>::<method>`
+mutant consumed by a stage takes that stage's signature at the call-site line. A synthetic lambda
+is anchored on its source line rather than the compiler ordinal, so a JDK's lambda numbering cannot
+re-key it; the platform default `key(method, mutant, index)` delegates to the two-arg key for
+identities that do not use the index. No new `MutantStatus`, no `MutantKey` shape change, no
+`Taxonomy` change — only the `d` string moves for stream-stage and boolean-return-true
+descriptions. `BytecodeKeyer` builds the index lazily from `ClassPathIndex` and passes it through.
+
+**Measured effect.** Dogfood corpus: 2005 → 2114 mutants (+109 from `LambdaTargetIndex`, its
+visitors and the amended `DeltaSignature`), KILLED 1929 → 2037, SURVIVED 29 → 33, NO_COVERAGE
+44 → 41, TIMED_OUT 3 unchanged; all new logic mutants are killed by `DeltaSignatureTest` (15
+tests with real compiled stream fixtures) except four compiler-generated `this$0` capture writes
+and two `BytecodeKeyer` cache-assignment removals, recorded in `docs/dogfood-backlog.md`.
+INEFFECTIVE findings derived from duplicate `(methodContentHash, deltaSignature)` keys among
+survivors on the dogfood baseline: 18 → 24 (the six new are the three new SWAP/STRICT survivor
+pairs, 2 findings each; no existing pair regressed). Two consecutive runs produced the same 2114
+keys and statuses (only PIT's `t` killing-test label varies for multiply-killed mutants);
+`checkAccessPath` stays green at 14 findings / 0 INEFFECTIVE (its fixture has no stream lambda).
+`docs/dogfood-baseline.jsonl` regenerated; tests 835 → 843 (`docs/claims.md`).
+
+**The alternative that lost.** A description-only semantic form for stream stages (target
+`stream@L<line>`) without reading the constant pool — rejected: it collapses the two operators on
+one site but cannot see which predicate the stage consumes, so the DESIGN §C5 `filter removed` /
+`lambda returns true` pair and cross-class method references stay distinct. Also rejected: carrying
+the resolved target as a new `MutantKey` field or rewriting the operator descriptions to include the
+handle — a key-shape migration and a message-format coupling, where folding the target into `d`
+keeps the schema and the operators unchanged; and anchoring the lambda mutant on its own body line
+— a multi-line lambda would then not share the stage's call-line anchor.
+
+**Cost / known limits.** The scan reads every project class twice (method-fact pass then call-site
+pass); a lambda or method reference consumed by two stream stages collapses on the
+lexicographically first site (class, method, line, stage) as the deterministic tie-break. Only the
+stream-stage removal descriptions and PIT's boolean-return-true wording are recognised; other
+lambda effects stay on the positional fallback (deferred in `C5.md` Non-goals).
+
+**Revisit when.** Another lambda effect (arithmetic/string return) needs to collapse with a stream
+stage, or a multi-stage target needs per-stage disambiguation beyond the first-site tie-break.

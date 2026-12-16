@@ -117,6 +117,19 @@ signature falls back to the previous positional indexes with a recorded reason:
 `baseline.jsonl`, `findings.jsonl`, SARIF and the explain trace carries the new string; no
 `MutantStatus` value or finding is added or removed.
 
+**Amended in C5 Amendment 1 (2026-12-16): cross-class lambda/stream targets.** Stream-stage
+removals and PIT's boolean-return-true mutants are now semantic too: `LambdaTargetIndex` resolves
+the predicate/method-reference handle from the call site's constant pool, giving
+`sem:stream-<stage>-removed:<target>@L<line>` (tagged with the method reference or a synthetic
+lambda's canonical owner + body line, never the compiler ordinal), and a boolean-true mutant
+consumed by a stage shares that stage's signature at the call-site line. The same stream stage
+under two operators, or a stage removal and a lambda-returns-true mutant in its predicate, now
+collapse to one delta; surviving pairs in one method classify INEFFECTIVE. No key, status or report
+surface change — only the `d` string moves for those descriptions. Dogfood baseline: INEFFECTIVE
+duplicate-signature findings 18 → 24 among survivors (three new SWAP/STRICT survivor pairs), 2114
+mutants / 2037 killed (96.4%) with all new logic mutants killed except the six recorded in
+`docs/dogfood-backlog.md`.
+
 **Shipped in P8.1/P8.3 (2026-12-14): the survivable report section and history bars** (contracts
 `P8.1.md`, `P8.3.md`). This is the "Phase 8" rendering P7.2 deferred: `bradley-report.html` carries
 `<section id="survivable">` — every acknowledged mutant (any verdict, timed out included) grouped per

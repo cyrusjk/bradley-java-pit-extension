@@ -4,6 +4,7 @@
  */
 package bradley.pit.bytecode;
 
+import bradley.pit.identity.LambdaTargetIndex;
 import bradley.pit.identity.MethodSource;
 import bradley.pit.identity.MutantIdentity;
 import bradley.pit.identity.MutantKey;
@@ -30,6 +31,7 @@ public final class BytecodeKeyer implements Function<MutationDetails, MutantKey>
     // One closure hash per method per keyer: a method's closure is fixed for a run, so every
     // mutant in the same method shares it (the closure walk is the dominant listener cost).
     private final Map<String, String> closures = new ConcurrentHashMap<>();
+    private volatile LambdaTargetIndex lambdaTargets;
 
     public BytecodeKeyer(ClassPathIndex index, MutantIdentity identity) {
         this.index = index;
@@ -53,6 +55,22 @@ public final class BytecodeKeyer implements Function<MutationDetails, MutantKey>
                         methodName,
                         methodDesc));
         MethodSource method = MethodSource.of(className, methodName, methodDesc, closure);
-        return identity.key(method, mutant);
+        return identity.key(method, mutant, lambdaTargets());
+    }
+
+    /** The constant-pool lambda/stream target index, scanned once from the project classes. */
+    private LambdaTargetIndex lambdaTargets() {
+        LambdaTargetIndex current = lambdaTargets;
+        if (null == current) {
+            synchronized (this) {
+                current = lambdaTargets;
+                if (null == current) {
+                    current = LambdaTargetIndex.scan(
+                            index.getProjectClasses(), index.getProjectClassNames());
+                    lambdaTargets = current;
+                }
+            }
+        }
+        return current;
     }
 }
