@@ -23,6 +23,12 @@ in each registry entry (`coordinates`).
 | `commons-math3` | `numeric-core` | `MATH_3_6_1` (`16abfe5de688cc52fb0396e0609cb33044b15653`) | Temurin 11.0.33.1+1 | 38.405 | 215 (208) | 1291 (7 skipped) | none |
 | `commons-configuration` | `core-config` | `rel/commons-configuration-2.15.1` (`51f8140ab63e2904c6a5c46fecf841fd5e34c492`) | Temurin 25.0.5.1+2 | 35.279 | 129 (129) | 1930 (1 skipped) | none |
 | `jts` | `core-geometry` | `1.20.0` (`6e95fe82feb986a7aa657f4ffa406d8c290af509`) | Temurin 25.0.5.1+2 | 57.852 | 313 (289) | 1013 | 2 stress tests |
+| `eclipse-collections` | `core-collections` | `13.0.0` (`cff067d4fb8b306f394a140d043ec6ee1666093d`) | Temurin 25.0.5.1+2 | 38.257 | 247 (233) | 11918 (0 skipped) | none |
+| `hibernate-validator` | `engine-core` | `9.2.0.Final` (`504d8bbfa81a97aa1245ca556160849b0f99132b`) | Temurin 25.0.5.1+2 | 37.445 | 297 (272) | 1433 (27 skipped) | none |
+| `jackson-databind` | `databind-core` | `jackson-databind-3.3.1` (`b9f9caa8a70a604667a27472725bf513471400f6`) | Temurin 25.0.5.1+2 | 56.515 | 154 (149) | 650 (0 skipped) | none |
+
+For the three corpus-B entries the registry `exclusions` lists code-generated classes that PIT would
+otherwise mutate (not test classes); see each project section below.
 
 `kSLOC` is physical lines of the scoped main Java sources (`wc -l`); "main sources" is the
 number of `.java` files whose packages fall in scope, "target classes" the top-level compiled
@@ -124,6 +130,117 @@ from the two green verification runs.
   package patterns are enumerated and the two stress classes were still run in the green
   verification runs.)
 
+## `eclipse-collections` — `core-collections`
+
+- Repo: `https://github.com/eclipse-collections/eclipse-collections.git`
+- Pin: `13.0.0` (latest stable release tag) → `cff067d4fb8b306f394a140d043ec6ee1666093d`
+- JDK: Temurin 25.0.5.1+2 (`~/.jdks/jdk-25.0.5.1+2`)
+- Build (multi-module reactor: the code-generator plugin must be installed first, then the
+  library modules are installed so `unit-tests` resolves its dependencies from Maven Central/local
+  repo instead of reactor `target/classes`):
+  ```sh
+  cd $BRADLEY_VET_HOME/src/eclipse-collections
+  JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 ~/.local/apache-maven-3.9.9/bin/mvn -q -DskipTests \
+    -Dcheckstyle.skip=true -pl eclipse-collections-code-generator,eclipse-collections-code-generator-maven-plugin -am install
+  JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 ~/.local/apache-maven-3.9.9/bin/mvn -q -DskipTests \
+    -Dcheckstyle.skip=true -pl eclipse-collections-api,eclipse-collections,eclipse-collections-testutils install
+  cd unit-tests
+  JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 ~/.local/apache-maven-3.9.9/bin/mvn -q -DskipTests \
+    -Dcheckstyle.skip=true test-compile dependency:build-classpath -Dmdep.includeScope=test \
+    -Dmdep.outputFile=$BRADLEY_VET_HOME/eclipse-collections/cp.txt
+  ```
+- Test: module `unit-tests` with the 18 package patterns in the registry `test_cmd`
+  (`impl.block` + `comparator/factory/function/function.checked/predicate/procedure/procedure.checked`;
+  `impl.lazy` + `iterator/parallel.bag/parallel.list/parallel.set/parallel.set.sorted`;
+  `impl.list` + `fixed/immutable/mutable`), run with
+  `JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 ~/.local/apache-maven-3.9.9/bin/mvn -Dcheckstyle.skip=true -pl unit-tests`.
+  The root surefire config sets `printSummary=false`, so the green log carries only `BUILD SUCCESS`;
+  per-run counts come from `unit-tests/target/surefire-reports/TEST-*.xml`: **180 classes,
+  11,918 tests, 0 failures/errors/skips** on both runs.
+- Scope (3 package roots): `org.eclipse.collections.impl.block`, `...lazy`, `...list` including
+  subpackages, **excluding every `primitive` subpackage** and the 3 code-generated classes
+  below. Rationale: the collections/streams/predicates/varargs subject — `block` holds
+  predicates, functions, procedures and comparators; `lazy` the lazy-iterable/parallel-lazy
+  pipelines; `list` the list implementations (fixed/immutable/mutable, non-primitive). 247
+  hand-written main sources, 38.257 kSLOC, 233 top-level target classes (552 class files).
+- Generated-class separation: the code generator writes **1,478 generated main classes
+  (585,468 lines) to `target/generated-sources/java`**, of which 326 files / 58,401 lines sit
+  under the three scoped package roots (`block` 122 files / 7,230 lines, `lazy` 134 / 19,849,
+  `list` 70 / 31,321). `source_dirs` point at `src/main/java` only, so kSLOC and the census
+  count hand-written sources only. The PIT `targets` regex uses a negative lookahead to drop
+  every `primitive` package segment, and `exclusions` names the 3 generated non-primitive
+  classes (`impl.block.procedure.SumOf{Byte,Char,Short}Procedure`). 60 hand-written `.java`
+  files live in `primitive` packages project-wide (36 under `block`/`lazy`/`list`); they are out
+  of scope along with the generated primitive classes, and the 18-pattern test filter excludes
+  the primitive-package tests (28 classes) for the same reason.
+- Excluded test classes: none (generated classes above are mutation targets, not tests).
+
+## `hibernate-validator` — `engine-core`
+
+- Repo: `https://github.com/hibernate/hibernate-validator.git`
+- Pin: `9.2.0.Final` (latest stable release tag) → `504d8bbfa81a97aa1245ca556160849b0f99132b`
+- JDK: Temurin 25.0.5.1+2 (`~/.jdks/jdk-25.0.5.1+2`); project enforcer requires Maven ≥ 3.10.1,
+  so the wrapper `./mvnw` is used (the local Maven 3.9.9 is rejected). `-DdisableDistributionBuild=true`
+  disables the default `dist` profile, whose javadoc-packagelist unpack needs the
+  `build-config` zip installed first; installing `parents/*`, `build/*`, `bom` and `test-utils`
+  resolves the reactor parents/artifacts for a standalone `-pl engine` build.
+- Build:
+  ```sh
+  cd $BRADLEY_VET_HOME/src/hibernate-validator
+  JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 ./mvnw -q -DskipTests -DdisableDistributionBuild=true \
+    -pl parents/internal,parents/public,build/build-config,build/enforcer,bom,test-utils -am install
+  JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 ./mvnw -q -DskipTests -DdisableDistributionBuild=true \
+    -pl engine test-compile dependency:build-classpath -Dmdep.includeScope=test \
+    -Dmdep.outputFile=$BRADLEY_VET_HOME/hibernate-validator/cp.txt
+  ```
+- Test: module `engine` with the six package patterns in the registry `test_cmd`
+  (`org.hibernate.validator.test.internal.{engine,metadata,util}.*Test` and `.**.*Test`), run
+  with `JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 ./mvnw -DdisableDistributionBuild=true -pl engine`.
+  Both runs green: **161 test classes, 1,433 tests, 0 failures/errors, 27 skipped**.
+- Scope (4 packages incl. subpackages): `org.hibernate.validator.internal.engine`,
+  `...internal.metadata`, `...internal.util`, `org.hibernate.validator.messageinterpolation`.
+  297 hand-written main sources, 37.445 kSLOC, 272 top-level target classes (378 class files).
+  Rationale: annotations/reflection metadata (`metadata`), core validation engine (`engine`),
+  helpers incl. locale/time/stream/varargs support (`util`), locale message interpolation
+  (`messageinterpolation`); the scoped census has 12 `Locale.getDefault(` sites, 19
+  stream-importing files, 40 vararg declarations.
+- Generated-class separation: the JBoss Logging annotation processor emits
+  `internal.util.logging.Log_$logger` and `Messages_$bundle` into
+  `target/generated-sources/annotations`; both lie in the scoped `util` package and are listed
+  in `exclusions` so the mutation scope stays hand-written.
+- Excluded test classes: none.
+
+## `jackson-databind` — `databind-core`
+
+- Repo: `https://github.com/FasterXML/jackson-databind.git`
+- Pin: `jackson-databind-3.3.1` → `b9f9caa8a70a604667a27472725bf513471400f6`. Release line: **3.x**
+  (`tools.jackson.databind`, Java 17 baseline) — 3.3.1 is the newest stable release tag on the
+  current stable line (2.x is the older line; the 3.x tags are the latest stable releases).
+- JDK: Temurin 25.0.5.1+2 (`~/.jdks/jdk-25.0.5.1+2`)
+- Build:
+  ```sh
+  cd $BRADLEY_VET_HOME/src/jackson-databind
+  JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 ~/.local/apache-maven-3.9.9/bin/mvn -q -DskipTests \
+    test-compile dependency:build-classpath -Dmdep.includeScope=test \
+    -Dmdep.outputFile=$BRADLEY_VET_HOME/jackson-databind/cp.txt
+  ```
+- Test: the six package patterns in the registry `test_cmd` (`tools.jackson.databind.*Test` for
+  the root package only, plus `introspect`, `cfg`, `util` and `.**.*Test`). Both runs green:
+  **66 test classes, 650 tests, 0 failures/errors/skips**.
+- Scope (1 direct package + 3 package roots): direct `tools.jackson.databind` (mapper/reader/
+  writer entry points), `tools.jackson.databind.introspect` (reflection/property handling),
+  `tools.jackson.databind.cfg` (contextual/base settings incl. `Locale.getDefault()` in
+  `MapperBuilder`), `tools.jackson.databind.util` (including `util.internal`). 154 hand-written
+  main sources, 56.515 kSLOC, 149 top-level target classes (280 class files). Rationale:
+  reflection/property and config-heavy databind core; 56.5 kSLOC is comparable to the `jts`
+  scope (57.9 kSLOC) and stays in the 3k–15k mutant band at the D4J-anchor density. The
+  databind 3.3.1 main sources contain no `Charset.defaultCharset(` site in any package (census
+  zero).
+- Generated-class separation: `tools.jackson.databind.cfg.PackageVersion` is generated by the
+  build into `target/generated-sources`; it is listed in `exclusions` and not counted in
+  `source_dirs`.
+- Excluded test classes: none.
+
 ## Construct census (scoped main sources, pre-mutation)
 
 Raw source-text counts from a grep pass over the scoped main sources (numbers are
@@ -146,6 +263,45 @@ reach comes from the mutation runs.
 | vararg | method declarations with `...` | 34 | 17 | 0 |
 | reactive | `flatMapConcat` / `flatMapMerge`; Flux/Mono/Mutiny chains | 0 | 0 | 0 |
 
+Wave-1 corpus B, same families and patterns, counted on the scoped `source_dirs` hand-written
+sources with comments stripped (generated classes excluded; `stream-importing files` is the
+number of files, not import lines):
+
+| Family | Pattern | eclipse-collections | hibernate-validator | jackson-databind |
+|---|---|---|---|---|
+| env/charset/locale/clock | `Charset.defaultCharset(` | 0 | 0 | 0 |
+| | `System.getenv(` | 0 | 0 | 0 |
+| | `Locale.getDefault(` | 0 | 12 | 1 |
+| | `System.currentTimeMillis` | 0 | 0 | 0 |
+| | `System.nanoTime` | 0 | 0 | 0 |
+| stream | `.filter(` | 0 | 10 | 0 |
+| | `.distinct(` | 32 | 0 | 0 |
+| | `.limit(` | 0 | 0 | 0 |
+| | `.skip(` | 0 | 0 | 0 |
+| | `.sorted(` | 0 | 0 | 0 |
+| | files importing `java.util.stream` | 5 | 19 | 10 |
+| predicate | `java.util.function.Predicate` usage | 0 | 0 | 0 |
+| | `.and(` | 30 | 0 | 0 |
+| | `.or(` | 5 | 0 | 0 |
+| | `.negate(` | 0 | 0 | 0 |
+| | `Predicate.not(` | 0 | 0 | 0 |
+| vararg | method declarations with `...` | 32 | 40 | 93 |
+| reactive | `flatMapConcat` / `flatMapMerge`; Flux/Mono/Mutiny chains | 0 | 0 | 0 |
+
+Census notes (corpus B):
+
+- Counts are comment-stripped and restricted to the registry `source_dirs` packages (hand-written
+  sources only), so generated classes do not contribute.
+- `eclipse-collections` `.distinct(` 32 hits are Eclipse Collections' own
+  `RichIterable.distinct()` calls, not `java.util.stream` pipelines; `.and(` / `.or(` are the
+  `Predicates`/`Predicates2` combinators plus one string-builder literal, not
+  `java.util.function.Predicate`.
+- `hibernate-validator` 12 `Locale.getDefault(` sites and `jackson-databind` 1 site
+  (`MapperBuilder`) are executable call sites; Javadoc `{@link Locale#getDefault()}` mentions
+  are removed by comment stripping. `jackson-databind` has no `Charset.defaultCharset(` site in
+  its whole main source tree at 3.3.1.
+- Vararg counts are comment-stripped declaration sites; call sites are not reported.
+
 Census notes:
 
 - `System.getenv(` in config: 2 executable call sites (`EnvironmentConfiguration` constructor,
@@ -166,4 +322,6 @@ Shortcomings and feature opportunities observed during acquisition are recorded 
 `vetting-findings.md` (jacoco/JDK build friction on commons-math3; the `SystemConfiguration`
 env-site mislabel in the plan note; harness `--excluded-classes` vs PIT
 `--excludedTestClasses`; PIT `*` glob semantics vs surefire test filtering; shallow-clone
-committer history; grep census false positives).
+committer history; grep census false positives; hibernate-validator Maven-enforcer/wrapper and
+`disableDistributionBuild` build friction; annotation-processor-generated and code-generated
+main classes sitting inside scoped packages for all three corpus-B projects).
