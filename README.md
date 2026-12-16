@@ -8,6 +8,12 @@ written or forked — the engine is PIT, and the product is what plugs into it. 
 live in [`docs/DESIGN.md`](docs/DESIGN.md), sequencing and gates in [`docs/PLAN.md`](docs/PLAN.md),
 and how one work item is executed in [`docs/PIPELINE.md`](docs/PIPELINE.md).
 
+**User documentation** — what Bradley is for, how to add it to a project and run it, and how to
+read its report: [`docs/user/`](docs/user/README.md) —
+[Getting started](docs/user/getting-started.md) ·
+[Usage](docs/user/usage.md) ·
+[Interpreting the report](docs/user/interpreting-the-report.md).
+
 ## Capability — what works, what is partial, what is planned
 
 | Capability | State | Evidence / notes |
@@ -56,9 +62,11 @@ classpath, then select Bradley operators with `mutators=` and the features with
 bash scripts/check_dogfood.sh
 ```
 
-Feature parameters and the TOML configuration file are documented in
-[`docs/reporting.md`](docs/reporting.md) §4.1; annotations in
-[`docs/annotations.md`](docs/annotations.md).
+Feature parameters, the TOML configuration file, annotations and exclusions are documented for
+users in [`docs/user/usage.md`](docs/user/usage.md) (design record:
+[`docs/reporting.md`](docs/reporting.md) §4.1); annotations in
+[`docs/annotations.md`](docs/annotations.md); reading the report in
+[`docs/user/interpreting-the-report.md`](docs/user/interpreting-the-report.md).
 
 ## Evaluation
 
