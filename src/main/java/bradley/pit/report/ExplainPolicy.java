@@ -164,8 +164,9 @@ public final class ExplainPolicy {
     /**
      * The trace document: the policy record, then one provenance record per finding, in findings
      * order. Each mutant record carries the key triple, location, status, description, killing
-     * test (from {@code results}, {@code null} when none) and the rules that decided its
-     * handling, each with its origin.
+     * test (from {@code results}, {@code null} when none), the R2 remediation ({@code action} and
+     * {@code reason} over the full finding set) and the rules that decided its handling, each
+     * with its origin.
      */
     public String trace(List<MutationFinding> findings, Map<MutantKey, MutantResult> results) {
         return trace(findings, results, List.of(), DEFAULT_ORIGIN, "");
@@ -244,6 +245,11 @@ public final class ExplainPolicy {
                 .append(",\"killingTest\":")
                 .append(null == killingTest ? JSON_NULL : Json.quote(killingTest));
         appendAccessPath(sb, finding, duplicateDeltaSignatures);
+        Remediation remediation = Taxonomy.remediation(finding, duplicateDeltaSignatures);
+        sb.append(",\"remediation\":{\"action\":")
+                .append(Json.quote(remediation.getAction()))
+                .append(",\"reason\":").append(Json.quote(remediation.getReason()))
+                .append('}');
         sb.append(",\"decidedBy\":[")
                 .append("{\"rule\":\"stake\",\"originKind\":\"")
                 .append(stakeAnnotated ? ANNOTATION_ORIGIN : DEFAULT_ORIGIN)

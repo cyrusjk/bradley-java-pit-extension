@@ -5,7 +5,8 @@ and the effective policy with origins is emitted.
 
 Default run: the console carries the policy block with default origins; no trace is configured.
 Parameter run: the trace lands at explainPath with parameter origins; one mutant record per
-finding; the @Survivable and @Domain records name their annotation.
+finding; the @Survivable and @Domain records name their annotation; every mutant record carries
+the R2 remediation:{action,reason}, equal to the matching findings.jsonl line's remediation.
 Config run: console=false suppresses the block; the config-named trace is still written, with
 config origins.
 Disable run: a pre-existing trace file is left byte-identical, and the console says disabled.
@@ -17,6 +18,7 @@ end to end — each channel is proven here, the chain in the unit tests.
 
   check_explain.py <fixture>
 """
+import json
 import os
 import pathlib
 import subprocess
@@ -124,6 +126,23 @@ def main(argv):
             return fail("parameter run: no record names the @Domain annotation")
         if not any('"killingTest":null' in l for l in mutant_records):
             return fail("parameter run: no survivor record carries a null killing test")
+        findings_by_key = {}
+        for line in findings_lines:
+            f = json.loads(line)
+            findings_by_key[(f["h"], f["op"], f["d"])] = f
+        for line in mutant_records:
+            r = json.loads(line)
+            key = (r["h"], r["op"], r["d"])
+            f = findings_by_key.get(key)
+            if f is None:
+                return fail(f"parameter run: trace record {key} has no matching finding")
+            if set(r.get("remediation") or {}) != {"action", "reason"}:
+                return fail(f"parameter run: trace record {key} has no remediation object")
+            if r["remediation"] != f.get("remediation"):
+                return fail(f"parameter run: trace remediation {r['remediation']!r} disagrees "
+                            f"with findings for {key}: {f.get('remediation')!r}")
+            if not r["remediation"]["action"] or not r["remediation"]["reason"]:
+                return fail(f"parameter run: empty remediation on trace record {key}")
 
         # ---- config run: console=false suppresses the block; the trace is still written. ----
         cfg_trace = work / "traces" / "config-run.jsonl"
@@ -167,7 +186,8 @@ def main(argv):
 
     print("check_explain: the default run prints the policy block with default origins; the "
           "parameter and config runs emit the trace with parameter/config origins, one mutant "
-          "record per finding, and the disable key leaves a previous trace untouched")
+          "record per finding carrying the remediation matching findings.jsonl, and the disable "
+          "key leaves a previous trace untouched")
     return 0
 
 

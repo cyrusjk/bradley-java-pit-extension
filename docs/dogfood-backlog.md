@@ -44,6 +44,20 @@ deliberately left un-killed, with the reason.
 > conservatively — it is the known nondeterministic sort tie-break flake owned by the
 > dogfood-determinism card); `docs/claims.md` test count unchanged (826).
 
+**Current state** (last run): 1973 mutants, **1903 killed (96.5%)**, 26 SURVIVED, 41 NO_COVERAGE,
+3 TIMED_OUT.
+
+> **Change (2026-12-16):** R2 follow-on — the `--explain` trace now carries the derived
+> `remediation:{action,reason}` on every mutant record (`ExplainPolicy.mutantRecord` calls
+> `Taxonomy.remediation`). +5 mutants (1968 → 1973), all KILLED by the new trace unit test and
+> extended `check_explain.py`; kill rate 96.4% → 96.5%. The 35 untriaged keys from the fresh run
+> are re-keyed copies of survivors already recorded below — same `(op, d, status)` multiset, new
+> closure hashes from the edited `ExplainPolicy.mutantRecord` transitively reaching
+> `ExplainPolicy.trace` and its callers (`CollectorListenerFactory.writeTrace`,
+> `CollectorListenerFactory`); status distribution unchanged (1903/26/41/3), zero
+> KILLED→non-KILLED regressions. Baseline regenerated (1973 mutants, 1903 killed, 26 survived);
+> `docs/claims.md` tests 826 → 827.
+
 > **Change (2026-12-16):** R2 (per-status remediation) added `Remediation`,
 > `Taxonomy.remediation`, the `findings.jsonl` remediation field, the SARIF result properties and
 > the Coverage tab's action span. +20 mutants (1948 → 1968), all KILLED by the new unit tests
