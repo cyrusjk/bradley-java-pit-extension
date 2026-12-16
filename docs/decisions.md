@@ -1062,3 +1062,29 @@ not already on `main`. The stale baseline file is replaced by the merged-tree re
 merged R5/P8.6/R2 code and re-introduce duplicate constants, with no functional gain.
 
 **Revisit when.** Never; the worktree branch (`t_d55b9c49-...`) is already merged as `906c498`.
+
+## 2026-12-16 — C9 accelerated runner trigger re-checked: not met, no code
+
+**Decision.** C9's revisit trigger is a quiet-machine profile showing JUnit 5 container setup
+above half of total wall on a real project (`docs/DESIGN.md` C9; `docs/decisions.md` 2026-12-16
+Phase 7 gate). Against the current `docs/execution-economy.md` numbers the trigger is not met, so
+the `TestPluginFactory` container-reusing runner is **not built**. The clean-machine re-measure
+(10:33 UTC, load 7.54 at start, 110.97 s wall) puts the whole test-execution + JUnit 5 container
+init slice at 200.6 s CPU = 44.6% of per-mutant CPU ≈ 25.1 s wall-equivalent ≈ 23% of wall; the
+earlier verbose run (`--verbose` minion timers, 127.75 s wall) gives the same slice at ~20%
+(19.6%). The profile does not separate container setup from test bodies, so container setup is at
+most that ~20–23% and is bounded well below half of total wall (50%). The SPI verification stands:
+`TestPluginFactory` is a reachable seam (`docs/upstream-opportunities.md`, seam verified), and
+C9 stays deferred at its measured bound.
+
+**The alternative that lost.** Building the runner anyway because the seam exists and the slice is
+a real ~20% — rejected: C9's own trigger is container setup > half of wall; at ≤23% the highest
+maintenance-risk item on the roadmap (PIT test-plugin ABI break, two-version CI) buys at most a
+minority slice, and PIT's per-mutant hot-swap (55.5% of per-mutant CPU, 24.4% wall) plus minion
+startup (~71 s residual) are outside what the plugin can touch.
+
+**Cost.** Docs only — no code, no contract; `docs/upstream-opportunities.md` row status updated to
+"seam verified, C9 not triggered".
+
+**Revisit when.** A quiet-machine profile on a real project separates container setup from test
+bodies and shows container setup above half of total wall.
