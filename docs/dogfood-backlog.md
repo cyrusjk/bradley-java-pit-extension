@@ -5,8 +5,24 @@ leaf logic and demands that every surviving mutant be *killed by a new test* or 
 a reason*. This file is the second half of that obligation: the survivors that were examined and
 deliberately left un-killed, with the reason.
 
-**Current state** (last run): 1969 mutants, **1900 killed (96.5%)**, 25 SURVIVED, 41 NO_COVERAGE,
+**Current state** (last run): 2005 mutants, **1929 killed (96.2%)**, 29 SURVIVED, 44 NO_COVERAGE,
 3 TIMED_OUT.
+
+> **Change (2026-12-16, tranche merge):** the merged tree (dogfood determinism + report-render trim
+> + R2 explain + C5 semantic signatures) regenerates the baseline: 1978 → 2005 mutants (+27: the
+> report-render cache code, the `ExplainPolicy` remediation field and the merged `DeltaSignature`
+> class and re-keyed callers), 1904 → 1929 killed, 27 → 29 survived, NO_COVERAGE 44 and TIMED_OUT 3
+> unchanged. Every one of the 41 untriaged keys against the C5 baseline is a re-keyed copy of a
+> recorded non-KILLED site, zero KILLED→non-KILLED regressions: the P7.4 scope package
+> NO_COVERAGE/`SCREENING_*` keys (`MutateInterceptor`/`MutatePolicy`/`MutateReader`/
+> `MutateInterceptorFactory`), including the 12 `MutateInterceptor.<init>` field-default-written
+> keys now carrying C5 semantic signatures (`sem:field-default-written:<field>@L<line>`); the
+> synthetic captures (`ClosureHash$Walker$1.this$0@L410`, `ClosureHash$AnnotationCollector.key`
+> loop-index write `@L849`); `Baseline.render` delta tie-break (d=24); the `ExplainPolicy.trace`
+> equivalent swap (d=10); the cache-miss equivalents (`ClosureHash$Walker.classInfo` d=46,
+> `supertypes` d=103, `ClassPathIndex.jarHash` d=110); and the `CollectorListenerFactory`
+> handler-list/`ConfigHash.of` swaps (d=118, d=346). Baseline regenerated; `docs/claims.md` tests
+> updated to 835 (the merged `DeltaSignatureTest`).
 
 > **Change (2026-12-16, determinism fix):** the dogfood baseline is deterministic across runs. Two
 > shared-code root causes and one test-side salt dependency were fixed:
@@ -27,7 +43,7 @@ deliberately left un-killed, with the reason.
 > regenerated; the 35 untriaged keys reported against the old baseline were re-keyed copies of
 > recorded non-KILLED sites (same status distribution, zero KILLED→non-KILLED regressions).
 
-**Current state** (last run): 1990 mutants, **1918 killed (96.4%)**, 28 SURVIVED, 41 NO_COVERAGE,
+**State after that change:** 1990 mutants, **1918 killed (96.4%)**, 28 SURVIVED, 41 NO_COVERAGE,
 3 TIMED_OUT.
 
 > **Change (2026-12-16):** Execution-economy report-render work cached the closure walk per method
@@ -44,7 +60,7 @@ deliberately left un-killed, with the reason.
 > conservatively — it is the known nondeterministic sort tie-break flake owned by the
 > dogfood-determinism card); `docs/claims.md` test count unchanged (826).
 
-**Current state** (last run): 1973 mutants, **1903 killed (96.5%)**, 26 SURVIVED, 41 NO_COVERAGE,
+**State after that change:** 1973 mutants, **1903 killed (96.5%)**, 26 SURVIVED, 41 NO_COVERAGE,
 3 TIMED_OUT.
 
 > **Change (2026-12-16):** R2 follow-on — the `--explain` trace now carries the derived
