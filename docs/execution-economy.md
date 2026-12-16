@@ -236,3 +236,70 @@ cache code; `docs/dogfood-baseline.jsonl` was regenerated (1990 mutants, 1918 ki
 28 SURVIVED, 41 NO_COVERAGE, 3 TIMED_OUT; the known `RatchetGate.check` d=76 flake is recorded
 non-KILLED conservatively) and the two new cache-miss-equivalent `Map.put` swaps were recorded in
 `docs/dogfood-backlog.md`. All existing byte-pin/contract gates are green.
+
+---
+
+## Recommendation #3 — history-driven test prioritiser: quiet-machine re-measure and gate (2026-12-16)
+
+**Result.** No code. The quiet-machine re-measure still shows a real test-execution share (~20% of
+wall-equivalent) after the report-render trim, but PIT's `TestPrioritiser` cannot order tests by
+the last killer from a Bradley plugin: `assignTests(MutationDetails)` runs once per mutant at
+mutation-generation time, before any minion executes, and receives no results
+(`docs/decisions.md` 2026-12-16, killing-test memoisation). The only plugin-reachable ordering is
+static/prior-run (a persisted baseline), and that data exists only for mutants Bradley's reuse
+already skips.
+
+### Quiet-machine re-measure
+
+Same dogfood PIT command as `scripts/check_dogfood.sh` plus `--verbose` and
+`--outputFormats bradley,XML` (Run A's flags), on the tree with the trim and SPI finding merged
+(`f090d2b` + `ba38af5`), JDK 25.0.5.1+2, 12-vCPU host, 8 threads, 10:02:36–10:04:43 UTC. No other
+PIT or Gradle JVM was running at launch (checked via `ps`); load average at start
+14.11/23.28/27.20 (1-min residual from a sibling `checkDogfood` that had just exited), at end
+33.20/26.97/28.03 (sibling card t_eb02929b started another dogfood run at ~10:04:25, overlapping
+the last ~18 s).
+
+| phase | measured |
+|---|---|
+| pre-scan + scan classpath + coverage + build mutation tests | <1 + <1 + 2 + <1 s |
+| run mutation analysis | 123 s (2m3s) |
+| PIT total ("Completed in") | 126 s |
+| wall (`/usr/bin/time`) | 127.75 s |
+| user/sys CPU | 1025.1 / 54.6 s |
+| mutants generated / killed | 2,005 / 1,936 (97%) |
+
+Inside run mutation analysis (`--verbose` minion timers, same method as Run A):
+
+| slice | CPU | share of per-mutant CPU | wall-equivalent @8 threads | share of 127.75 s wall |
+|---|---|---|---|---|
+| `processed mutation` (1,959 lines, mean 230 ms) | 450.3 s | 100% | 56.3 s | 44.1% |
+| — `replaced class with mutant` hot-swap (1,964 lines, mean 127 ms) | 249.7 s | 55.5% | 31.2 s | 24.4% |
+| — test execution + JUnit 5 container init (remainder, mean ~102 ms/mutant) | 200.6 s | 44.6% | 25.1 s | 19.6% |
+
+Residual ~71 s of wall is minion JVM startup/teardown across the units, test-classpath transfer
+and critical-path imbalance, not test bodies. The trim took the listener tail out (175.6 s under
+load 46–55 → 127.75 s here), so the test-execution slice is now a larger fraction of the shorter
+wall: ~20% wall-equivalent (44.6% of per-mutant CPU), about what Run A's 24 s / 168 s gave after
+trimming the report cost. The oracle "killer always first" ceiling (−58.9% of test executions)
+over that slice is 14.8 s ≈ 11.6% of wall — and it is an oracle, not a plugin-reachable ordering.
+
+### SPI check (re-verified in the 1.30.2 sources)
+
+`TestPrioritiserFactory.makeTestPrioritiser(Properties, CodeSource, CoverageDatabase)` →
+`TestPrioritiser.assignTests(MutationDetails) → List<TestInfo>` is called from
+`MutationSource.createMutations` while `MutationTestBuilder` builds all units, before
+`MutationAnalysisExecutor.run` starts a minion (`MutationCoverage.runAnalysis` finishes
+`buildMutationTests` first). The minion consumes the fixed `MutationDetails.testsInOrder` list
+(`MutationTestWorker.processMutation`). There is no call between mutants and no result input, so
+"remember the last killer and try it first" cannot be expressed from a plugin. The cross-run
+variant (a static prioritiser reading the previous baseline's `t` killing-test field) is
+expressible, but Bradley's `ReuseHistory` already reuses every mutant whose key and class
+fingerprint are unchanged — exactly the mutants for which a prior killer exists; the mutants that
+actually execute have new keys (or are verify samples), so the history supplies no per-mutant
+killer for them. Ordering by aggregate test kill-rate history is possible in principle but has no
+measured benefit and was not built.
+
+**Conclusion.** Gate condition 2 (test execution still a real share) is met; the implementation
+path is blocked by PIT's SPI for the ordering this card asks for (last killer), so the card
+completes gate-not-meetable with no code. Revisit only if PIT adds per-mutant result feedback to
+`TestPrioritiser` or re-prioritisation inside the minion.

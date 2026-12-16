@@ -798,6 +798,8 @@ same-operator repeated write to one field on one line is the same mutation.
 operator needs cross-operator equivalence; extend the recognised effects in `DeltaSignature`, not
 the key shape or the status enum.
 
+---
+
 ## 2026-12-16 — Killing-test memoisation blocked: PIT's `TestPrioritiser` SPI runs before execution and receives no results
 
 **Decision.** Killing-test memoisation (rec #2 of the Phase 7 measurement) is **not built**.
@@ -872,3 +874,32 @@ tested; duplicating them would create two sources of truth for the same HTML.
 
 **Revisit when.** A P8.1/P8.3 obligation changes and the render must move with it; or P7.1's own
 Phase 8 deferral (the stake callout layout) is picked up.
+
+## 2026-12-16 — History-driven test prioritiser: gate met on share, blocked by the same SPI (no code)
+
+**Decision.** Recommendation #3 is **not built**. Re-measured on a quiet machine after the
+report-render trim (`t_04b1d339`) and the memoisation finding (`t_b454523d`): the dogfood PIT run
+(wall 127.75 s, mutation analysis 123 s, 2,005 mutants) still puts 44.6% of per-mutant CPU
+(200.6 s CPU ≈ 25.1 s wall-equivalent, ~19.6% of wall) in test execution + JUnit container setup,
+so the remaining share is real. But the ordering the card asks for ("order tests so likely killers
+run first" / last killer) is not expressible from a Bradley plugin: re-checked PIT 1.30.2 sources
+show `TestPrioritiser.assignTests(MutationDetails)` is called from `MutationSource.createMutations`
+while all units are built, before any minion runs, with no results, and the minion consumes the
+fixed `testsInOrder`. The only plugin-reachable alternative is prior-run/static ordering from the
+persisted baseline; its `t` killing-test field exists only for mutants Bradley's `ReuseHistory`
+already skips (unchanged key and class fingerprint), and mutants that do execute have new keys
+with no prior killer. Ordering by aggregate historical test kill rates is possible in theory but
+unmeasured. No hack around the SPI was attempted.
+
+**The alternative that lost.** Building a static `TestPrioritiser` seeded from the previous
+baseline (or from aggregate kill-rate history) to chase the −58.9% oracle ceiling — rejected:
+the oracle number is measured with the same-run killer, and the prior-run data is consumed by
+reuse before the prioritiser could use it, so the expected benefit is unproven and overlaps reuse.
+
+**Cost.** No production code; the quiet re-measure and SPI evidence are in
+`docs/execution-economy.md` (Recommendation #3) and the row is updated in
+`docs/upstream-opportunities.md`.
+
+**Revisit when.** PIT exposes per-mutant result feedback to `TestPrioritiser` (or re-prioritises
+inside the minion); otherwise "order tests by last killer" stays an upstream candidate and the
+measured ceiling stays an oracle bound, not a plugin target.
