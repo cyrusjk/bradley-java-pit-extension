@@ -1,7 +1,4 @@
-# bradley
-
-**Working name, provisional.** Naming candidates and any decision on the final name live outside this
-repo; nothing here should be read as a commitment to the name.
+# Bradley Java PIT extension
 
 A suite of PIT plugins: operators, framework awareness, scoping, storage, reporting. No engine is
 written or forked — the engine is PIT, and the product is what plugs into it. Design and rationale
@@ -40,7 +37,7 @@ Requires a JDK 17+ to run Gradle 9 (tested on Temurin 25) and a JDK 11+ for the 
 (the plugin's own bytecode targets Java 11).
 
 ```bash
-git clone <repository-url> bradley && cd bradley
+git clone https://github.com/cyrusjk/bradley-java-pit-extension.git bradley && cd bradley
 ./gradlew build verify          # compile, unit tests, static analysis, guards
 ./gradlew test --rerun-tasks    # force execution rather than a cached result
 ./gradlew preparePitestRuntime  # PIT runtime + the bradley jar, in build/pitest-runtime

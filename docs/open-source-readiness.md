@@ -190,9 +190,10 @@ external naming decision.
 
 Open items, all maintainer-owned (state as of `main` `670a8cd`, 2026-12-16):
 
-1. **Name, coordinates, domain** — open. Final name, Maven Central group/artifact ids (currently
-   `group = 'bradley'`, `archivesName = 'bradley'`, version `0.1.0-SNAPSHOT`), and repository URL
-   in `README.md` (`git clone <repository-url>` placeholder).
+1. **Name, coordinates, domain** — **resolved 2026-12-17**: name Bradley (repo "Bradley Java PIT
+   extension"), GAV `io.github.cyrusjk:bradley:0.1.0-SNAPSHOT` (`group = 'io.github.cyrusjk'`,
+   `archivesName = 'bradley'`), repository URL `https://github.com/cyrusjk/bradley-java-pit-extension`.
+   No domain; the GitHub account namespace is the Maven Central group.
 2. **Git author identity and local-path hygiene** — open. §6 findings 1 and 2: publish the author
    email as-is or rewrite author metadata before the first push; the tracked local paths are
    sanitised in the working tree, the historical copies need the rewrite decision.
