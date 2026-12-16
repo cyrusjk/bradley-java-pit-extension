@@ -1,10 +1,10 @@
-# Operator table
+# Mutator table
 
 Generated from the registered {@code MethodMutatorFactory} entries; do not edit by
-hand — run {@code ./gradlew generateOperatorTable}. `Operator` is the key for
+hand — run {@code ./gradlew generateOperatorTable}. `Mutator` is the key for
 {@code mutators=}.
 
-| Operator | Family | Description |
+| Mutator | Family | Description |
 |---|---|---|
 | `bradley.ADD_LAST_VARARG` | vararg | added a copy of the last varargs argument (one more trailing element) |
 | `bradley.CHARSET_ASCII` | env | replaced the default charset with US-ASCII |

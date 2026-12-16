@@ -1,6 +1,6 @@
 # Bradley Java PIT extension
 
-A suite of PIT plugins: operators, framework awareness, scoping, storage, reporting. No engine is
+A suite of PIT plugins: mutators, framework awareness, scoping, storage, reporting. No engine is
 written or forked — the engine is PIT, and the product is what plugs into it. Design and rationale
 live in [`docs/agent/DESIGN.md`](docs/agent/DESIGN.md), sequencing and gates in [`docs/agent/PLAN.md`](docs/agent/PLAN.md),
 and how one work item is executed in [`docs/agent/PIPELINE.md`](docs/agent/PIPELINE.md).
@@ -9,9 +9,9 @@ and how one work item is executed in [`docs/agent/PIPELINE.md`](docs/agent/PIPEL
 
 | Capability | State | Evidence / notes |
 |---|---|---|
-| 35 mutation operators in 11 families (`stream`, `chain`, `swap`, `screening`, `env`, `predicate`, `vararg`, `reactive`, `field`, `akka`, `mutiny`) | **Shipped** | [`docs/operators.md`](docs/operators.md) (generated); each family regression-locked by a corpus fixture and committed mutant list |
+| 35 mutators in 11 families (`stream`, `chain`, `swap`, `screening`, `env`, `predicate`, `vararg`, `reactive`, `field`, `akka`, `mutiny`) | **Shipped** | [`docs/mutators.md`](docs/mutators.md) (generated); each family regression-locked by a corpus fixture and committed mutant list |
 | Mutant identity: semantic anchors, ordinal-within-line, reformatting-stable | **Shipped** | `bradley.pit.identity`; `:checkCorpus`, `:checkReuse` |
-| History — delta log, transition computation, structural analyses (orphan tests, equivalence clusters, operator-role matrix) | **Shipped** | `bradley.pit.history` / `baseline` |
+| History — delta log, transition computation, structural analyses (orphan tests, equivalence clusters, mutator-role matrix) | **Shipped** | `bradley.pit.history` / `baseline` |
 | Incremental reuse on the C3 identity — dependency-closure keys, test fingerprints, coverage fingerprints, statistical self-verification (`verifyRate`) | **Shipped** | PIT `History`/`HistoryFactory` SPI; `:checkReuse`, `:checkCrossJdk` |
 | Annotation-scoped policy — `@Mutate` (experimental, P7.4), `@Stake`, `@Survivable`, `@Domain` | **Shipped** (`@Mutate` experimental) | [`docs/annotations.md`](docs/annotations.md), [`docs/history/contracts/P7.4.md`](docs/history/contracts/P7.4.md) |
 | Configuration — TOML `bradley.toml` (closed key set) and `--explain` (effective policy with origins) | **Shipped** | [`docs/reporting.md`](docs/reporting.md) §4.1; `:checkConfig`, `:checkExplain` |
@@ -27,9 +27,9 @@ and how one work item is executed in [`docs/agent/PIPELINE.md`](docs/agent/PIPEL
 | Accelerated runner / test prioritisation | **Not planned** — built only if measurement shows test execution dominating | [`docs/agent/PLAN.md`](docs/agent/PLAN.md) §5 (Phase 7) |
 | Mutation engine | **Not a goal** — the engine is PIT | [`docs/agent/DESIGN.md`](docs/agent/DESIGN.md) §1 |
 
-The unit-test count, operator count and package count are declared in
-[`docs/claims.md`](docs/claims.md) and enforced by `:checkClaims`. Eleven operator families, 35
-operators; the operator list is generated, not hand-written: see `docs/operators.md`.
+The unit-test count, mutator count and package count are declared in
+[`docs/claims.md`](docs/claims.md) and enforced by `:checkClaims`. Eleven mutator families, 35
+mutators; the mutator list is generated, not hand-written: see `docs/mutators.md`.
 
 ## Quick start
 
@@ -45,11 +45,11 @@ git clone https://github.com/cyrusjk/bradley-java-pit-extension.git bradley && c
 
 To mutate a project locally before any release is published, put the jars in
 `build/pitest-runtime` (PIT command line, JUnit 5 plugin, `bradley-*.jar`) on PIT's plugin
-classpath, then select Bradley operators with `mutators=` and the features with
+classpath, then select Bradley mutators with `mutators=` and the features with
 `--features +bradley(...)` / `+bradley-reuse(...)`:
 
 ```bash
-# Bradley's own dogfood: its operators over its own leaf packages
+# Bradley's own dogfood: its mutators over its own leaf packages
 bash scripts/check_dogfood.sh
 ```
 
@@ -79,9 +79,9 @@ NullAway, PMD, SpotBugs and forbidden-APIs.
 | `:checkCorpus` (`scripts/corpus.py`) | a committed mutant baseline no longer matches what PIT produces |
 | `:checkReuse` (`scripts/check_reuse.py`) | reuse skips no unchanged mutant, or a test edit does not re-run |
 | `:checkCrossJdk` (`scripts/check_crossjdk.py`) | a fixture is not byte-identical across two JDK majors under `--release 17` |
-| `:checkOperatorTable` | `docs/operators.md` has drifted from the registered operators |
+| `:checkOperatorTable` | `docs/mutators.md` has drifted from the registered mutators |
 | `:checkClaims` (`scripts/check_claims.py`) | a machine-checkable claim in `docs/claims.md` has drifted, or a `src/**/*.java` file has no SPDX header |
-| `:checkDogfood` (`scripts/check_dogfood.sh`) | Bradley's own operators gain a survivor not in the committed baseline (pinned-PIT runs only) |
+| `:checkDogfood` (`scripts/check_dogfood.sh`) | Bradley's own mutators gain a survivor not in the committed baseline (pinned-PIT runs only) |
 | `:checkStake` / `:checkSurvivable` / `:checkDomain` / `:checkMutate` / `:checkReport` / `:checkConfig` / `:checkSets` / `:checkExplain` / `:checkHistory` / `:checkMetrics` | the corresponding annotation, report, config, mutation-set or history behaviour changes end to end |
 | `:checkGates` (`scripts/selftest_gates.sh`) | a guard fails to fire on a planted violation (the guards are themselves tested) |
 | `:build` (errorprone `-Werror`, PMD, spotbugs) | static-analysis violations |

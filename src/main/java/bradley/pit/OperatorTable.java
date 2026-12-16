@@ -14,8 +14,8 @@ import java.util.List;
 import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
 
 /**
- * Build-time tool: renders {@code docs/operators.md} from the registered mutator factories, so the
- * operator table is generated from code and cannot drift. Run via the {@code generateOperatorTable}
+ * Build-time tool: renders {@code docs/mutators.md} from the registered mutator factories, so the
+ * mutator table is generated from code and cannot drift. Run via the {@code generateOperatorTable}
  * and {@code checkOperatorTable} Gradle tasks; not part of the plugin's mutation behaviour.
  */
 public final class OperatorTable {
@@ -29,11 +29,11 @@ public final class OperatorTable {
 
     private static String render() throws Exception {
         final StringBuilder sb = new StringBuilder();
-        sb.append("# Operator table\n\n");
+        sb.append("# Mutator table\n\n");
         sb.append("Generated from the registered {@code MethodMutatorFactory} entries; do not edit by\n");
-        sb.append("hand — run {@code ./gradlew generateOperatorTable}. `Operator` is the key for\n");
+        sb.append("hand — run {@code ./gradlew generateOperatorTable}. `Mutator` is the key for\n");
         sb.append("{@code mutators=}.\n\n");
-        sb.append("| Operator | Family | Description |\n");
+        sb.append("| Mutator | Family | Description |\n");
         sb.append("|---|---|---|\n");
         for (final MethodMutatorFactory f : load()) {
             sb.append("| `").append(f.getName()).append("` | ").append(familyOf(f)).append(" | ")

@@ -87,7 +87,7 @@ role: predicate selection. Removing the call removes the stage.
 Implementation: a **role catalogue** held as data, with operator families generated from
 roles rather than written per API. (The catalogue is not yet materialised as data; today each
 operator is a hand-written factory, and the shipped set is listed in
-[`operators.md`](operators.md), generated from the factories so it cannot drift.)
+[`mutators.md`](mutators.md), generated from the factories so it cannot drift.)
 
 ```java
 enum Role { SELECT, TRANSFORM, ORDER, DISTINCT, LIMIT, SKIP, ASSEMBLE,

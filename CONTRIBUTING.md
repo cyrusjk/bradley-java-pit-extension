@@ -46,7 +46,7 @@ Compat matrix legs can be run locally:
 | `:checkContracts` | a contract is malformed (missing section, untagged trap, row with no discriminator) |
 | `:checkGates` | any guard fails to fire on a planted violation |
 | `:checkCorpus` | a committed mutant baseline no longer matches what PIT produces |
-| `:checkDogfood` | Bradley's own operators gain a survivor not in `docs/dogfood-baseline.jsonl` |
+| `:checkDogfood` | Bradley's own mutators gain a survivor not in `docs/dogfood-baseline.jsonl` |
 | `:checkClaims` | a machine-checkable claim in `docs/claims.md` drifted, or a `src/**/*.java` file lacks its SPDX header |
 
 Two rules about gates: **never weaken or skip a gate to get green** — fix the code or the
@@ -69,7 +69,7 @@ Every work item is executed by [`docs/agent/PIPELINE.md`](docs/agent/PIPELINE.md
    fail on an assertion (`check_red_first.sh`) before any body exists.
 5. **Implement** (S5–S6): make the tests pass; `check_revert.sh` (stubbing the implementation
    must break each new test) and `check_mutation.sh` (each new test kills at least one mutant of
-   PIT's own operators) are the backstops against vacuous tests.
+   PIT's own mutators) are the backstops against vacuous tests.
 6. **Review** (S7): self-review in a fresh session plus an adversarial pass that is asked to
    break the change, not approve it. Findings go in `docs/history/reviews/<ID>.md`.
 7. **Record** (S8): evidence block — the proving command and its real output, what was not
@@ -82,7 +82,7 @@ a PIT type; plugin code must not reference `org.objectweb.asm` (PIT relocates AS
 
 ### Docs are derived or audited
 
-`docs/operators.md` is generated (`./gradlew generateOperatorTable`); never edit it by hand.
+`docs/mutators.md` is generated (`./gradlew generateOperatorTable`); never edit it by hand.
 `docs/claims.md` is the public-claims register: every countable claim in the docs is declared
 there with its evidence and checked by `:checkClaims`. If a number changes, update the register
 and the docs that cite it in the same change.
