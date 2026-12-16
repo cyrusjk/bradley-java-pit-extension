@@ -1046,3 +1046,19 @@ not separate the revisions.
 **Revisit when.** The evaluation needs a mutation-report-only detector of buggy code (a bug-location
 or suspiciousness metric, not a kill-rate report), or the probe is extended beyond the first 10 Math
 bugs — the sample is 10/106 and JUnit 4-era only, so the conclusion is scoped to it.
+
+## 2026-12-16 — Drop the stale uncommitted `t_d55b9c49` worktree edits as superseded
+
+**Decision.** Drop the uncommitted edits left in `.worktrees/t_d55b9c49/` by card `t_d55b9c49`
+(string-constant extraction in `ApplicabilityMatrix`, `TypeRoleClassifier`, `ExplainPolicy` and
+`ReportWriter`; exhaustive-switch `AssertionError` in place of `default:`; a regenerated
+`docs/dogfood-baseline.jsonl`) and remove the worktree. Before the drop, main already carried the
+same cleanup from later merged work under different constant names (`REASON_NO_ENTRY`,
+`REASON_MUTATE`, `ANNOTATED_AT`, `JSON_NULL`, `QUOTED_GT`), plus the R5 tabs, P8.6 access-path
+matrix and R2 remediation that the worktree snapshot predates; the diff has no remaining behaviour
+not already on `main`. The stale baseline file is replaced by the merged-tree regeneration.
+
+**The alternative that lost.** Re-applying the snapshot as a patch — rejected: it would revert
+merged R5/P8.6/R2 code and re-introduce duplicate constants, with no functional gain.
+
+**Revisit when.** Never; the worktree branch (`t_d55b9c49-...`) is already merged as `906c498`.

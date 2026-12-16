@@ -138,7 +138,7 @@ Evidence, on Math-105 (single test class in the package):
 
 - Upstream PIT: make `isJUnitThreeSuiteMethodNotForOwnClass` compare against the suite's contained
   test classes (or accept `TestSuite` descriptions whose children belong to the class), not the
-  suite's display name.
+  suite's display name. Draft issue, minimal repro and patch: `docs/upstream-junit3-suitemethod.md`.
 - Until then, the D4J sweep cannot score these 11 bugs without rewriting the JUnit 3 `suite()`
   methods or running a JUnit 3-compatible harness outside PIT. **Re-scored 2026-12-16** with the
   `suite.setName` lines stripped in a scratch copy of the test sources (outside the repo): the 11

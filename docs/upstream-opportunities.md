@@ -61,28 +61,36 @@ base `History` SPI for anyone *not* running Bradley — that is the upstream con
 | **Gap closed** | reuse survives JDK upgrades. |
 | **Status** | shipped (P6.4). Upstream candidate. |
 
+### 5. JUnit 3 renamed-`TestSuite` discovery
+
+| | |
+|---|---|
+| **Base PIT** | `JUnitCustomRunnerTestUnitFinder.isJUnitThreeSuiteMethodNotForOwnClass` compares the runner description's class name to the test class name; a JUnit 3 `suite()` that calls `suite.setName("...")` makes them differ, so the class is dropped (`Found 0 tests`). |
+| **Bradley** | no change — relies on stock PIT discovery; the gap surfaced through the Defects4J Math evaluation (`docs/d4j-junit3-gap.md`). |
+| **Gap closed** | correctness — JUnit 3 `TestCase` classes whose `suite()` renames the suite are discovered (accept the suite when its children belong to the examined class); aggregator suites of other classes stay rejected. |
+| **Status** | upstream candidate. Issue text, minimal repro and one-method patch in `upstream-junit3-suitemethod.md`. |
+
 ## Additive value — Bradley's layer, not base-PIT gaps
 
 These are things Bradley does *better than* PIT's base reporting, but they do not replace or change
 base PIT behaviour; they are Bradley's own output. They supplement PIT's class-level reporting rather
-than replacing it, so they are not upstream candidates in the same sense as the four above.
+than replacing it, so they are not upstream candidates in the same sense as the five above.
 
-### 5. Per-method / per-test / per-mutator aggregation
+### 6. Per-method / per-test / per-mutator aggregation
 
 Base PIT reports mutation score at run/class level. The per-mutant events enable method-level scores
 (hot-spot identification), test effectiveness (mutants-killed-per-test), and mutator effectiveness
 (which operators survive most). None of these exist in PIT's base reports.
 
-### 6. Significance levels (`@Stake`)
+### 7. Significance levels (`@Stake`)
 
 Base PIT has no notion of a test's significance. `@Stake`'s IGNORABLE→CRITICAL levels drive
 build-failure and report nuance that base PIT's HTML ("basic, unfiltered, no nuance") lacks.
 
 ## Unexploited extension points
 
-PIT's extension surface beyond the four above, and Bradley's status on each. The rows marked "needs
-SPI verification" have not been checked against PIT's actual seam — they are directions, not
-established opportunities.
+PIT's extension surface beyond the four above, and Bradley's status on each; all three rows have
+been checked against PIT 1.30.2's actual seam (evidence below each).
 
 | Point | Bradley status | Notes |
 |---|---|---|
