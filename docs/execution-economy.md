@@ -1,0 +1,150 @@
+# Execution economy — where Bradley's wall-clock goes (Phase 7 gate)
+
+Phase 7 gate question (PLAN Phase 7, DESIGN C9):
+
+> Does test-execution overhead dominate Bradley's run time (vs mutation generation / bytecode /
+> analysis / rebuild), and is the accelerated runner justified or is the default "not worth the
+> maintenance" confirmed?
+
+**Verdict.** Yes — mutation analysis (per-mutant bytecode redefinition, JUnit5 container setup and
+test execution) dominates at 96–98% of PIT wall-clock; mutation generation is <1% and coverage
+analysis is ~1–2%. **No — the accelerated runner (C9) is not warranted at this profile**: it targets
+only the JUnit5/test-execution slice (~14% of measured wall), while PIT's own per-mutant class
+redefinition (56% of per-mutant CPU) and Bradley's report generation (: ~29% of wall) sit outside
+it. The default expectation ("not worth the maintenance") is confirmed. The cheaper levers are a
+report-render profile and killing-test memoisation (measured: 8.6–9.3% fewer test executions,
+~1–2% wall).
+
+## Method
+
+Controlled target: the dogfood run defined by `scripts/check_dogfood.sh` — Bradley's own leaf
+packages (8 packages), 49 test classes, 18 mutators, `--threads 8`, JDK 25.0.5.1+2, branch
+`mutation-tooling/phase7-execution-economy-measurement`. The PIT command is byte-for-byte the one in
+`scripts/check_dogfood.sh` except for `--outputFormats` / `--verbose` variations below. No production
+code was changed.
+
+Three PIT runs, all against the same compiled classes (`--sourceDirs src/main/java`):
+
+| run | flags | purpose |
+|---|---|---|
+| A | `--verbose`, `--outputFormats bradley,XML` | per-mutant minion timers + PIT stage timings |
+| B | default logging, `--outputFormats bradley,XML` | plain wall-clock / CPU with the shipped listener |
+| C | default logging, `--outputFormats XML` (no bradley listener) | isolate Bradley listener runEnd cost |
+
+PIT prints its own phase timings (`- Timings`) in every run, and with `--verbose` the minion logs
+`replaced class with mutant in N ms` (PIT `HotSwap.insertClass`, measured around the class
+redefinition) and `processed mutation in N ms` (PIT `MutationTestWorker.run`, the whole per-mutant
+step including hot-swap and tests). Summing those lines over the run gives per-mutant CPU; dividing
+by `--threads 8` gives the wall-equivalent.
+
+**Measurement conditions.** All three runs overlapped a sibling Gradle
+`build verify`/`checkDogfood` process on the same 12-vCPU host (load average ~37). Absolute wall
+times are therefore inflated and variable (runs A and B have the same configuration but 168 s vs
+201 s). The structural shares come from PIT's internal timings and minion timers, which are affected
+proportionally; a quiet-machine re-run should be used before turning these into absolute budgets.
+
+### D4J reference data
+
+From `docs/results-math.json` (Defects4J `Math`, 106/106 bugs): 56,727 mutants, summed per-bug
+`elapsed_s` = 11,666.4 s = **194.4 min** (~292 mutants/min). The timer includes per-bug
+`d4j checkout`/`compile` on the first pass (not separated in the data) and the PIT run. 38,504 of
+the mutants (67.9%) are covered and execute tests; 18,223 (32.1%) are `NO_COVERAGE`, 400 timed out,
+113 non-viable. PIT's fixed per-run phases measured below (coverage ~2 s + generation <1 s) across
+106 bugs are <2% of the sweep; the remainder is mutation analysis plus the unmeasured rebuild.
+
+## Measured breakdown
+
+### PIT stage timings
+
+| phase | Run A (verbose) | Run B (plain) | Run C (XML only) |
+|---|---|---|---|
+| pre-scan + scan classpath | <2 s | <2 s | <2 s |
+| coverage and dependency analysis | 2 s | 2 s | 2 s |
+| build mutation tests (generate) | <1 s | <1 s | <1 s |
+| run mutation analysis | 164 s | 197 s | 149 s |
+| PIT total | 167 s | 200 s | 152 s |
+| wall (`/usr/bin/time`) | 167.93 s | 201.50 s | 153.07 s |
+| user/sys CPU | — | 1079.6 / 55.2 s | 1039.7 / 54.6 s |
+
+Mutation counts: 1,963 generated (committed baseline has 1,948 rows), 41 `NO_COVERAGE`, 3
+`TIMED_OUT` (field-write), 49 test classes examined, 5,596 tests executed (2.85 per mutation);
+slowest test 131–134 ms, none over the 2 s timeout. Generation is a rounding error in every run.
+
+### Inside "run mutation analysis" (Run A)
+
+- The run used 73 `MutationTestUnit`s (`Running 73 units`, one minion JVM per mutated-class unit),
+  71 classes mutated.
+- Minion timers: 1,918 `processed mutation` lines sum to **427.5 s CPU** (mean 223 ms/mutant).
+  Of that, 1,922 `replaced class with mutant` lines sum to **239.7 s CPU** (mean 125 ms/mutant,
+  **56%** of per-mutant CPU) — PIT's `HotSwap.insertClass` class redefinition.
+  The remainder, **187.8 s CPU** (mean 98 ms/mutant, **44%**), is JUnit 5 container creation plus
+  test execution.
+- At 8 threads that is 53.4 s wall-equivalent total (30.0 s hot-swap + 23.5 s test execution).
+  The minion activity spans ~109 s of log timestamps; residual (~60 s) is minion JVM
+  startup/teardown (73 JVMs), test-classpath transfer and critical-path imbalance — the largest
+  single class unit was `TrendsTab` at 188 mutants / 49.2 s CPU (`ReportWriter` 209 / 49.1 s).
+- After the last minion log line (07:21:24) there is a **49 s gap** with no minion activity until
+  PIT prints `Completed in 167 seconds` (07:22:13). Run B vs C confirms this is the Bradley
+  listener's `runEnd`: 201.5 s vs 153.1 s = **48.4 s** for writing baseline/SARIF/findings/HTML.
+
+### Wall-clock decomposition (Run A)
+
+| phase | time | share of wall |
+|---|---|---|
+| scan + pre-scan | ~2 s | ~1% |
+| coverage and dependency analysis | 2 s | ~1% |
+| build mutation tests (mutation generation) | <1 s | <1% |
+| run mutation analysis — minion phase (hot-swap 30 s + tests 24 s + minion startup/scheduling ~60 s) | ~115 s | ~68% |
+| Bradley listener `runEnd` (baseline, SARIF, findings, 3.5 MB HTML report) | ~49 s | ~29% |
+
+The report cost is at least as large as the whole test-execution slice, and PIT's own per-mutant
+class redefinition is larger still. Only the 44% test-execution part of per-mutant CPU is what a
+replacement test plugin could touch.
+
+## Answers to the gate question
+
+**(a) Is test-execution overhead dominating?**
+Yes. "Run mutation analysis" is 164/167 s (98%) of PIT wall in Run A and 149–197 s of 152–201 s in
+Runs B/C; generation is <1 s (<1%) and coverage/dependency analysis 2 s (~1%). Within the minion
+phase the cost is per-mutant redefinition + JUnit 5 container init + test bodies, not bytecode
+generation. The D4J sweep (292 mutants/min over 56,727 mutants) tells the same story: its fixed
+analysis/generation phases are negligible; test execution plus rebuild dominate.
+
+**(b) Is the accelerated runner (C9) warranted?**
+No, not now. Measured headroom: the JUnit 5/test-execution slice is 187.8 s CPU ≈ 23.5 s
+wall-equivalent (~14% of Run A wall), and an accelerated runner cannot remove test bodies, PIT's
+hot-swap redefinition (239.7 s CPU ≈ 30 s), or minion process/scheduling overhead. Even eliminating
+all JUnit 5 container overhead would save roughly 10–15% of wall at high maintenance cost (PIT's
+test-plugin contract has a hard ABI break and requires pinning/CI across two PIT versions).
+The default "not worth the maintenance" is confirmed for the current profile.
+
+**(c) What is the cheaper lever, and its expected benefit?**
+Measured on Run A's actual test order (`testsInOrder` + killing test per mutant, 5,765 test
+executions):
+
+- **Killing-test memoisation** (remember the last killer per scope, try it first):
+  - per `(class, method)`: 5,765 → 5,272 executions, **−8.6%**;
+  - per `(class, method, operator)`: **−9.3%**;
+  - per class only: no gain (−0.7% worse — the last killer may not cover the next mutant).
+  This is nearly free to implement (PIT `TestPrioritiser` / candidate ordering), but since test
+  execution is ~14% of wall its expected wall benefit is only ~1–2%.
+- **Prioritisation**: 66.5% of killed mutants are already killed by the first test PIT tries (mean
+  killer position 1.8). The oracle ceiling ("killer always first") cuts test executions from 5,765
+  to 2,368 (**−58.9%**). A history-learned prioritiser is the only lever with real headroom in this
+  phase, bounded by the same ~14% wall slice (~8% total wall at the theoretical ceiling).
+- **Report generation**: the largest measured avoidable block is Bradley's own `runEnd` report
+  writing at ~48–49 s (~29% of wall). Profiling `ReportWriter`/`runEnd` is cheaper than any engine
+  work and has more upside on this run than memoisation.
+
+## Recommendation
+
+Do not build the C9 accelerated runner. The measurement confirms the default: test execution
+dominates over generation/analysis, but the part a replacement runner can attack is a minority of
+total cost, and its maintenance risk is the highest on the roadmap. Instead:
+
+1. Profile and trim the Bradley listener `runEnd` (~49 s / 29% here) — the cheapest measured win.
+2. Add killing-test memoisation (per `(class, method)` or `(class, method, operator)`), expecting
+   ~9% fewer test executions (~1–2% wall) for little code.
+3. If more speed is needed, a history-driven test prioritiser has a 59% test-execution ceiling to
+   aim at; revisit C9 only after 1–3 and only if a quiet-machine profile shows JUnit 5 container
+   setup is over half of total wall on a real project.
