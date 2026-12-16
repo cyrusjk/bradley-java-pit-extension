@@ -232,6 +232,9 @@ test sources, because PIT 1.30.2's JUnit 3 discovery drops such classes
 rows carry the re-scored numbers and a `test_source_patch` field; the pre-re-score aggregate is
 kept in the JSON as `aggregate_unpatched_baseline`.
 
+A 10-bug **buggy-revision** sample (Math-1 to Math-10) checks differential detectability; it does
+not change the fixed-revision aggregate (see [Buggy vs fixed revisions](#buggy-vs-fixed-revisions-10-bug-sample-2026-12-16)).
+
 ### Aggregate
 
 | Mutants | Killed | Kill% | Survived | NoCov | TimeOut | NonViable | Viability |
@@ -343,6 +346,109 @@ Bradley produces mutants in the methods containing real bugs. The mutants are no
 mutation as the bug (Bradley mutates existing calls/fields; the bugs are missing breaks,
 arithmetic reordering, missing special cases, missing null checks), but the test suite detects
 them at a high rate.
+
+### Buggy vs fixed revisions (10-bug sample, 2026-12-16)
+
+The 106-bug sweep scores the **fixed** revisions only. To check whether Bradley's report identifies
+the buggy code differentially, Math-1 to Math-10 (10 of 106 bugs, 6,794 mutants) were also scored at
+their **buggy** revision (`defects4j checkout -p Math -v <bug>b`). Data:
+`docs/results-math.json` → `buggy_revision_probe`.
+
+**The unpatched buggy suite cannot be scored.** The Defects4J triggering tests fail by construction
+at the buggy revision, and PIT 1.30.2 refuses to mutate a non-green suite:
+
+```
+$ defects4j checkout -p Math -v 1b -w /tmp/d4j-buggy/Math-1 && defects4j compile -w /tmp/d4j-buggy/Math-1
+$ python3 scripts/d4j_evaluate.py --project Math --bugs 1 --work-dir /tmp/d4j-buggy \
+      --reports-dir /tmp/d4j-buggy/reports --out /tmp/d4j-buggy/results.json --threads 4
+...
+PIT >> SEVERE : Tests failing without mutation:
+Description [testClass=org.apache.commons.math3.fraction.BigFractionTest, name=testDigitLimitConstructor(...)]
+Description [testClass=org.apache.commons.math3.fraction.FractionTest, name=testDigitLimitConstructor(...)]
+org.pitest.help.PitHelpError: 2 tests did not pass without mutation when calculating line coverage.
+Mutation testing requires a green suite.
+SKIPPED: pit failed
+```
+
+PIT's `--skipFailingTests true` does not help: it drops whole test classes that contain a failing
+method (Math-1: 6 test classes sent → 3, all later dropped), leaving 329/329 NO_COVERAGE. To get a
+buggy-revision report the trigger methods (`d4j.tests.trigger`: 1–2 per bug, 28 on Math-6) have to
+be neutralised. They were, in a scratch copy of each checkout (outside the repo): `@org.junit.Ignore`
+on the JUnit 4 method (an early `return` for JUnit 3), the same patch in **both** revisions,
+recompiled, then `scripts/eval_external.py` over the same packages and test classes as the fixed
+sweep. Math-6's two additional failing methods are inherited from
+`AbstractLeastSquaresOptimizerAbstractTest.testGetIterations` and were neutralised there. The PIT
+XMLs were diffed mutant by mutant (class, method, mutator, description, occurrence; line numbers
+shift between revisions).
+
+| Bug | Fixed, full suite: killed/mutants (surv, nocov) | Fixed, trigger tests ignored: killed (surv, nocov) | Buggy, trigger tests ignored: killed (surv, nocov) | Status flips, buggy → fixed |
+|---|---|---|---|---|
+| Math-1 | 274/329 (26, 29) | 268 (32, 29) | 268 (32, 29) | none |
+| Math-2 | 419/579 (112, 40) | 419 (112, 40) | 419 (112, 40) | none |
+| Math-3 | 549/830 (156, 115) | 550 (156, 115) | 549 (156, 115) | TIMED_OUT→KILLED ×1 (flaky timeout, `Incrementor.incrementCount`) |
+| Math-4 | 781/1020 (83, 152) | 781 (83, 152) | 781 (83, 152) | none |
+| Math-5 | 201/239 (15, 22) | 201 (15, 22) | 201 (15, 22) | none |
+| Math-6 | 891/1194 (186, 98) | 808 (251, 121) | 807 (251, 122) | SURVIVED→KILLED ×3, KILLED→SURVIVED ×3, NO_COVERAGE→KILLED ×1 |
+| Math-7 | 771/1160 (255, 75) | 758 (259, 75) | 757 (262, 75) | SURVIVED→KILLED ×4, KILLED→SURVIVED ×1, KILLED→TIMED_OUT ×1 |
+| Math-8 | 345/495 (102, 31) | 345 (102, 32) | 345 (102, 32) | none |
+| Math-9 | 644/752 (59, 48) | 638 (57, 56) | 638 (57, 55) | none (1 buggy-only and 2 fixed-only mutants at `Line.revert`) |
+| Math-10 | 186/196 (8, 2) | 186 (8, 2) | 186 (8, 2) | none |
+| **Total** | **5,061/6,794 (1,002, 612)** | **4,954 (1,075, 644)** | **4,951 (1,078, 644)** | 14 flips |
+
+TIMED_OUT (82 / 85 / 85) and non-viable (37 / 36 / 36) rows are omitted from the cells; the JSON
+block carries all statuses. Math-3's fixed-full 549 vs fixed-ignored 550 is timeout noise, not a
+trigger kill.
+
+**Result — the mutation report does not separate buggy from fixed; the triggering tests do.**
+With the trigger methods neutralised in both revisions, the buggy and fixed reports are practically
+identical: 4,951 vs 4,954 killed of 6,794, and 7 of 10 bugs are status-identical (Math-1, 2, 4, 5,
+8, 10; Math-3 differs only by one flaky timeout). The remaining flips are 1–6 local changes per bug
+at the fixed methods: Math-6 in `CMAESOptimizer.doOptimize`/`updateCovariance`/`initializeCMA` and
+`BaseOptimizer.getIterations`; Math-7 in `AbstractIntegrator.acceptStep` (the bug's class) plus
+`AdaptiveStepsizeIntegrator.setStepSizeControl`, `RungeKuttaIntegrator.integrate` and
+`EmbeddedRungeKuttaIntegrator.integrate`. Math-9's fix adds 2 and removes 1 mutant at `Line.revert`
+with no status flip. The differential signal lives in the trigger tests' own outcome: on the fixed
+revision they kill 107 of the 6,794 sample mutants (fixed full 5,061 − fixed-with-trigger-ignored
+4,954; per bug 0–83, Math-6 83, Math-7 13, Math-1 6, Math-9 6); on the buggy revision they fail.
+Bradley's mutators are not bug detectors — the test suite is — and a mutant report cannot stand in
+for the failing test when deciding whether a revision is buggy.
+
+**Sample limit.** 10 of 106 bugs (Math-1 to Math-10 — JUnit 4-era Math 3.x only, 6,794 of 56,727
+mutants); the JUnit 3-era bugs (75–106) and the other 96 Math bugs were not probed. This is the
+method plus a real sample, not a full-sweep generalisation.
+
+**Reproducing.**
+
+```bash
+export DEFECTS4J_HOME=/tmp/defects4j D4J_JAVA_HOME=~/.local/jdk11 \
+       BRADLEY_JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 \
+       BRADLEY_RUNTIME_DIR=/home/operator/git/mutation-tooling/build/pitest-runtime
+# 1. buggy checkout (unpatched): PIT aborts on the failing trigger tests
+cd /tmp/defects4j && for b in 1 2 3 4 5 6 7 8 9 10; do
+  JAVA_HOME=$D4J_JAVA_HOME PATH=$D4J_JAVA_HOME/bin:framework/bin:$PATH PERL5LIB=/tmp/perl5/lib/perl5 \
+    defects4j checkout -p Math -v ${b}b -w /tmp/d4j-buggy/Math-$b
+  JAVA_HOME=$D4J_JAVA_HOME PATH=$D4J_JAVA_HOME/bin:framework/bin:$PATH PERL5LIB=/tmp/perl5/lib/perl5 \
+    defects4j compile -w /tmp/d4j-buggy/Math-$b
+done
+# 2. neutralise d4j.tests.trigger methods in src/test/java of BOTH the buggy checkout
+#    (/tmp/d4j-buggy/Math-$b) and a copy of the fixed checkout (/tmp/d4j-full-sweep/Math-$b →
+#    /tmp/d4j-fixed/Math-$b): insert `@org.junit.Ignore` above each `void testX(` (JUnit 3:
+#    `if (true) return;` after the opening brace), then `defects4j compile -w <checkout>`.
+#    Math-6 also needs AbstractLeastSquaresOptimizerAbstractTest.testGetIterations.
+# 3. score each checkout over the same packages/tests as the fixed sweep, and keep mutations.xml:
+python3 scripts/eval_external.py --name Math-1-buggy-patched \
+    --classes /tmp/d4j-buggy/Math-1/target/classes \
+    --tests /tmp/d4j-buggy/Math-1/target/test-classes \
+    --target 'org.apache.commons.math3.fraction.*' \
+    --target-tests "$(cd /tmp/d4j-buggy/Math-1/target/test-classes && find org/apache/commons/math3/fraction -name '*Test.class' ! -name '*$*' | sed 's/\.class$//; s#/#.#g' | paste -sd,)" \
+    --source-dirs /tmp/d4j-buggy/Math-1/src/main/java \
+    --classpath "$(JAVA_HOME=$D4J_JAVA_HOME PATH=$D4J_JAVA_HOME/bin:framework/bin:$PATH PERL5LIB=/tmp/perl5/lib/perl5 defects4j export -p cp.test -w /tmp/d4j-buggy/Math-1 | tail -1)" \
+    --report /tmp/d4j-pairs/reports/Math-1-buggy-patched --threads 4
+# 4. diff the two mutations.xml files on (mutatedClass, mutatedMethod, mutator, description, occurrence)
+```
+
+Only `docs/results-math.json` and this document changed for this probe; the repo test sources and
+the sweep script are untouched.
 
 ### Stock-PIT comparison (Math-2, distribution package)
 

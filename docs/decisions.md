@@ -972,3 +972,36 @@ both are changes to evaluated artefacts, whereas the scratch patch isolates the 
 
 **Revisit when.** Upstream PIT fixes `isJUnitThreeSuiteMethodNotForOwnClass`; re-run the sweep on
 unpatched sources and confirm these numbers before dropping the scratch-patch caveat.
+
+## 2026-12-16 — D4J buggy revisions probed on a 10-bug sample: the differential signal is the failing test, not the mutation report
+
+**Decision.** Probe the buggy revisions (Math-1 to Math-10, 6,794 of 56,727 mutants) instead of
+claiming the fixed-only sweep says nothing about buggy code. The unpatched buggy revision has no
+mutation report: its Defects4J triggering tests fail, and PIT 1.30.2 refuses a non-green suite
+(`PitHelpError: tests did not pass without mutation ... requires a green suite`); `--skipFailingTests`
+drops whole test classes that contain a failing method (Math-1: 6 classes → 3, all then dropped,
+329/329 NO_COVERAGE). The probe therefore neutralises `d4j.tests.trigger` methods in a scratch copy
+of **both** revisions (outside the repo; `@org.junit.Ignore`, plus the inherited
+`AbstractLeastSquaresOptimizerAbstractTest.testGetIterations` for Math-6), recompiles, rescoring with
+`eval_external.py` over the same packages/tests, and diffs the PIT XMLs mutant by mutant. Result:
+with the trigger methods neutralised the buggy and fixed reports are practically identical —
+4,951 vs 4,954 killed of 6,794, 7/10 bugs status-identical (Math-3 differs by one flaky timeout),
+and the remaining flips are 1–6 local changes per bug at the fixed methods (Math-6 `CMAESOptimizer`,
+Math-7 `AbstractIntegrator.acceptStep` plus integrators). The differential detectability the
+evaluation was missing lives in the trigger tests: on the fixed revision they kill 107 of the 6,794
+sample mutants (fixed full 5,061 − trigger-ignored 4,954; 0–83 per bug), and on the buggy revision
+they fail. Recorded in `docs/results-math.json` (`buggy_revision_probe`) and
+`docs/G4-evaluation.md` § Buggy vs fixed revisions; the fixed-revision aggregate (56,727 mutants,
+37,474 killed, 66.1%) is unchanged.
+
+**The alternative that lost.** (a) Treating the buggy revision as unmeasurable and leaving the
+completeness question open — rejected: the scratch trigger-neutralisation isolates one variable and
+gives a real comparison. (b) Scoring only with `--skipFailingTests true` — rejected: PIT drops every
+test class containing a failing method, so the coverage collapse (0/718 lines on Math-1) measures the
+flag, not the code. (c) Claiming a differential from the fixed reports alone — rejected: without a
+buggy-revision report there is nothing to compare against, and the comparison shows the report does
+not separate the revisions.
+
+**Revisit when.** The evaluation needs a mutation-report-only detector of buggy code (a bug-location
+or suspiciousness metric, not a kill-rate report), or the probe is extended beyond the first 10 Math
+bugs — the sample is 10/106 and JUnit 4-era only, so the conclusion is scoped to it.
