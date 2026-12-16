@@ -6,6 +6,8 @@ package bradley.pit.history;
 
 import bradley.annotations.StakeLevel;
 import bradley.pit.identity.MutantKey;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -22,7 +24,9 @@ public final class RunSnapshot {
 
     RunSnapshot(RunHeader header, Map<MutantKey, MutantResult> results) {
         this.header = header;
-        this.results = Map.copyOf(results);
+        // Preserve the caller's order: Map.copyOf salts iteration per JVM, leaking non-determinism
+        // into any caller that iterates the snapshot without re-sorting (e.g. HistoryAnalyses).
+        this.results = Collections.unmodifiableMap(new LinkedHashMap<>(results));
     }
 
     public RunHeader getHeader() {

@@ -463,6 +463,21 @@ class ClosureHashTest {
     }
 
     @Test
+    void arrayDescriptorOwnerContributesNothingAndIsDeterministic() {
+        // spec: P6.2#I7 — an array owner (e.g. the [L...; clone() left by an enum switch's
+        // values().clone()) is a JVM synthetic type and must not hit the unresolvable-dependency
+        // nonce, which would give the method a fresh hash on every run.
+        byte[] m = staticCallClass("com.example.M", "run", "[Lcom.example.Taxonomy;", "clone");
+
+        String first = compute(classes(mapOf("com.example.M", m)),
+                emptyJars(), names("com.example.M"), "com.example.M", "run", "()I");
+        String second = compute(classes(mapOf("com.example.M", m)),
+                emptyJars(), names("com.example.M"), "com.example.M", "run", "()I");
+
+        assertEquals(first, second, "an array descriptor owner must hash deterministically");
+    }
+
+    @Test
     void inheritedJdkMethodContributesNothingAndNeverThrows() {
         // spec: P6.2#I7 — a method inherited from a JDK supertype (Object.toString) is not declared
         // on the project owner; resolving it must walk to the JDK and contribute nothing, never throw

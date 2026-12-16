@@ -5,8 +5,27 @@ leaf logic and demands that every surviving mutant be *killed by a new test* or 
 a reason*. This file is the second half of that obligation: the survivors that were examined and
 deliberately left un-killed, with the reason.
 
-**Current state** (last run): 1968 mutants, **1898 killed (96.4%)**, 26 SURVIVED, 41 NO_COVERAGE,
+**Current state** (last run): 1969 mutants, **1900 killed (96.5%)**, 25 SURVIVED, 41 NO_COVERAGE,
 3 TIMED_OUT.
+
+> **Change (2026-12-16, determinism fix):** the dogfood baseline is deterministic across runs. Two
+> shared-code root causes and one test-side salt dependency were fixed:
+> - `Baseline`, `HistoryStore` snapshots and `RunSnapshot` copied maps with `Map.copyOf`, whose
+>   iteration order is salted per JVM; callers that did not re-sort (e.g. the stable-survivor
+>   list) therefore inherited a random order. They now preserve insertion/log order in an
+>   unmodifiable `LinkedHashMap`.
+> - `ClosureHash.isJdk` did not treat array descriptors (`[L...;`, left by an enum switch's
+>   `values().clone()`) as JVM types, so they fell through to the unresolvable-dependency random
+>   nonce and gave every referencing method a fresh hash each run (99 keys churned per run).
+> - `RatchetGateTest.regressionsAreSortedByHashTieBreak` now supplies a reverse-ordered
+>   `LinkedHashMap`, so removing the content-hash tie-break fails deterministically instead of
+>   depending on salt luck (the `RatchetGate.check` `REMOVE_CHAINED_CALL d=76` flip).
+> The same ordering fix makes the `HistoryAnalyses.stableSurvivors` delta tie-break kill
+> deterministically (both sort-chain mutants are now KILLED, not recorded survivors). One new
+> `ClosureHashTest` pins the array-descriptor case; tests 826 → 827. Three consecutive identical
+> runs produced the same 1969 keys/statuses and gate verdict (1900 killed, 25 survived). Baseline
+> regenerated; the 35 untriaged keys reported against the old baseline were re-keyed copies of
+> recorded non-KILLED sites (same status distribution, zero KILLED→non-KILLED regressions).
 
 > **Change (2026-12-16):** R2 (per-status remediation) added `Remediation`,
 > `Taxonomy.remediation`, the `findings.jsonl` remediation field, the SARIF result properties and
@@ -331,13 +350,11 @@ deliberately left un-killed, with the reason.
 
 | Site | Operator | Reason |
 |---|---|---|
-| `RatchetGate.check:35` | `REMOVE_CHAINED_CALL` | the content-hash tie-break guarantees a *total* order over the regression list; removing it leaves ties to `HashMap` iteration order, which is non-deterministic — the mutant's only effect is a flaky order, which a test cannot assert against without itself becoming flaky |
-| `HistoryAnalyses.stableSurvivors:41,42` | `REMOVE_CHAINED_CALL` | same for the operator/delta tie-breaks in the survivor list sort |
-| `DefaultMutantIdentity.addresses:38,39` | `REMOVE_CHAINED_CALL` | same for the `thenComparing`/`thenComparingInt` links in the ordinal assignment sort |
-| `Baseline.render` delta tie-break (`thenComparing(deltaSignature)`) | `REMOVE_CHAINED_CALL` | removing the delta link leaves two same-hash *same-operator* mutants in `Map.copyOf`'s salted iteration order, which is non-deterministic across JVM runs — an order assertion over it is flaky. The operator tie-break is asserted (deterministic: `op-a < op-b`); the delta tie-break is not |
+| `DefaultMutantIdentity.addresses:38,39` | `REMOVE_CHAINED_CALL` | the `thenComparing`/`thenComparingInt` links in the ordinal assignment sort; the primary line/operator order is asserted, the tie-break is recorded here |
+| `Baseline.render` delta tie-break (`thenComparing(deltaSignature)`) | `REMOVE_CHAINED_CALL` | removing the delta link leaves two same-hash *same-operator* mutants in the caller's iteration order; the operator tie-break and the hash tie-break are asserted, this last one is not. (The `RatchetGate.check` and `HistoryAnalyses.stableSurvivors` tie-breaks that used to sit here are now killed deterministically — see the 2026-12-16 determinism fix above.) |
 
-The primary key (`operatorId`, `methodContentHash`) *is* covered; only the tie-breaks that pin a
-deterministic order among otherwise-equal keys are unexercised, and their removal yields a
+The primary key (`operatorId`, `methodContentHash`) *is* covered; only the tie-break that pins a
+deterministic order among otherwise-equal keys is unexercised, and its removal yields a
 non-deterministic — not a wrong — result.
 
 ### Canonical-format detail, unspecified by contract
