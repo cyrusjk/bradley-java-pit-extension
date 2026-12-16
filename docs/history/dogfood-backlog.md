@@ -1,6 +1,6 @@
 # Dogfood survivor backlog
 
-The dogfood gate (PLAN.md §5, `scripts/check_dogfood.sh`) runs Bradley's mutators over its own
+The dogfood gate (docs/agent/PLAN.md §5, `scripts/check_dogfood.sh`) runs Bradley's mutators over its own
 leaf logic and demands that every surviving mutant be *killed by a new test* or *recorded here with
 a reason*. This file is the second half of that obligation: the survivors that were examined and
 deliberately left un-killed, with the reason.

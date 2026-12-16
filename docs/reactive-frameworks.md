@@ -1,7 +1,7 @@
 # Reactive framework coverage — grounded surface
 
 Verified 2026-12-05 by `javap` against the real jars from Maven Central. This is the reference
-data for the per-framework reactive operators (DESIGN.md C1 "data edit" + the reactive-specific
+data for the per-framework reactive operators (docs/agent/DESIGN.md C1 "data edit" + the reactive-specific
 fault models); it exists so the operator tables are written from bytecode, not from memory.
 
 The headline: the three-way flattening split (`concatMap`/`flatMap`/`switchMap`) is **not**

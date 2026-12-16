@@ -2,8 +2,8 @@
 
 A suite of PIT plugins: operators, framework awareness, scoping, storage, reporting. No engine is
 written or forked — the engine is PIT, and the product is what plugs into it. Design and rationale
-live in [`docs/DESIGN.md`](docs/DESIGN.md), sequencing and gates in [`docs/PLAN.md`](docs/PLAN.md),
-and how one work item is executed in [`docs/PIPELINE.md`](docs/PIPELINE.md).
+live in [`docs/agent/DESIGN.md`](docs/agent/DESIGN.md), sequencing and gates in [`docs/agent/PLAN.md`](docs/agent/PLAN.md),
+and how one work item is executed in [`docs/agent/PIPELINE.md`](docs/agent/PIPELINE.md).
 
 ## Capability — what works, what is partial, what is planned
 
@@ -21,11 +21,11 @@ and how one work item is executed in [`docs/PIPELINE.md`](docs/PIPELINE.md).
 | Java baseline | **Shipped** — bytecode targets Java 11 (`--release 11`), built and tested on Temurin 25 with a JDK 11 matrix leg | CI matrix |
 | Equivalent-mutant precision | **Partial** — ~15% on jsoup, ≥54% on math-heavy code before the commutative skip list; the configurable `META-INF/bradley/commutative.txt` list shipped, user-defined commutative methods remain the gap | [`docs/G4-evaluation.md`](docs/G4-evaluation.md) |
 | JUnit 3 test suites | **Partial** — the JUnit 5 runtime plugin does not execute JUnit 3 tests; 11 Defects4J Math bugs therefore show zero or low coverage | [`docs/G4-evaluation.md`](docs/G4-evaluation.md) |
-| Kotlin and source attribution (SMAP rewriting, synthetic classification, name reconstruction) | **Planned, not started** — Phase 8, gated on the project being used on Kotlin code | [`docs/PLAN.md`](docs/PLAN.md) §5 |
+| Kotlin and source attribution (SMAP rewriting, synthetic classification, name reconstruction) | **Planned, not started** — Phase 8, gated on the project being used on Kotlin code | [`docs/agent/PLAN.md`](docs/agent/PLAN.md) §5 |
 | Named mutation sets — user sets files (`-Dbradley.mutatorSets`), selected through PIT's `--mutators` | **Shipped** (P8.4) | [`docs/reporting.md`](docs/reporting.md) §4.1; `:checkSets` |
 | Per-environment profiles — profiles file (`-Dbradley.profiles`), selected through PIT's `--mutators` | **Shipped** (P8.5) | [`docs/reporting.md`](docs/reporting.md) §4.1; `:checkProfiles` |
-| Accelerated runner / test prioritisation | **Not planned** — built only if measurement shows test execution dominating | [`docs/PLAN.md`](docs/PLAN.md) §5 (Phase 7) |
-| Mutation engine | **Not a goal** — the engine is PIT | [`docs/DESIGN.md`](docs/DESIGN.md) §1 |
+| Accelerated runner / test prioritisation | **Not planned** — built only if measurement shows test execution dominating | [`docs/agent/PLAN.md`](docs/agent/PLAN.md) §5 (Phase 7) |
+| Mutation engine | **Not a goal** — the engine is PIT | [`docs/agent/DESIGN.md`](docs/agent/DESIGN.md) §1 |
 
 The unit-test count, operator count and package count are declared in
 [`docs/claims.md`](docs/claims.md) and enforced by `:checkClaims`. Eleven operator families, 35

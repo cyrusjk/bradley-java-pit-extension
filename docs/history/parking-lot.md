@@ -2,7 +2,7 @@
 
 Ideas that were considered and set aside — not on the roadmap, not rejected. Each entry records
 what the idea would do, why it could be useful, why it was shelved, and what would bring it back.
-The bar for un-shelving is a demonstrated need, never a prediction (see `PLAN.md` §1, YAGNI).
+The bar for un-shelving is a demonstrated need, never a prediction (see `docs/agent/PLAN.md` §1, YAGNI).
 
 Relationship to the other registers: `decisions.md` holds decisions *made* (some with a deferred
 part and a revisit trigger); a contract's `deferred:` tag holds a scoping decision with a home work
@@ -134,6 +134,6 @@ point.
 | ~~Exclusions — glob (P3.5)~~ | unparked 2026-12-15 — build (FULL), glob only, `decisions.md` |
 | Remediation text per status (R2) | `reporting.md` §1, §5 |
 | SARIF full-status preservation / status-as-`taxa` (R1) | `reporting.md` §1, §5 |
-| Aggregate run metrics — score/coverage/duration/commit (P6.6) | `reporting.md` §3; `PLAN.md` |
+| Aggregate run metrics — score/coverage/duration/commit (P6.6) | `reporting.md` §3; `docs/agent/PLAN.md` |
 | Human-facing report render (R5, "better than PIT's HTML") | `reporting.md` §3, §5 |
 | Test-level annotation-driven policy (`@Mutate`, `@Domain`, `@Survivable`, `@Stake`) | in design, not shelved — see the reporting thread |

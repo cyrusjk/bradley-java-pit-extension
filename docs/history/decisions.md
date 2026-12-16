@@ -1,7 +1,7 @@
 # Decisions
 
 One-paragraph records for decisions that were not obvious, appended at the moment of the decision,
-with the alternative that lost. No ADR ceremony. See `PLAN.md` §8.
+with the alternative that lost. No ADR ceremony. See `docs/agent/PLAN.md` §8.
 
 ---
 
@@ -391,7 +391,7 @@ the exclusion.
 - **P3.4 annotations — already shipped; no new build.** `@Stake`/`@Survivable` (and `@Domain`) run
   through the annotation resolution pipeline (discovery + per-annotation handlers + disposition),
   and the precedence rule `config > annotation > default` is recorded (2026-12-10). The only
-  conflict was documentary: `DESIGN.md` §7.1 still said `annotation > config > default`, now
+  conflict was documentary: `docs/agent/DESIGN.md` §7.1 still said `annotation > config > default`, now
   corrected. No config key today expresses the same per-element policy as a shipped annotation, so
   there is no live precedence clash; the rule becomes observable only if P3.3 (or a later item)
   adds a config key governing the same element policy as an annotation.
@@ -588,7 +588,7 @@ feature-syntax support), or operator-level exclusion is demanded (would need a d
   remains); the HTML report is not optional.
 
 - **D3 — Remediation source: access-path-derived.** Remediation text is derived from the access-path
-  role × status → action mapping (DESIGN.md §5), not canned per operator. This is the honest answer:
+  role × status → action mapping (docs/agent/DESIGN.md §5), not canned per operator. This is the honest answer:
   a survivor's meaning depends on how the mutated state is accessed (direct bytecode, reflective,
   framework-generated), not just on which operator produced it. The cost: the §5 access-path model
   (typeRole inference, the applicability matrix, relocation machinery) must be built first — a whole
@@ -843,7 +843,7 @@ reuse), or rewiring `testsInOrder` in a PIT fork — both rejected: no measured 
 forbidden by the no-fork constraint.
 
 **Cost.** No production code; documentation only (this record, `docs/execution-economy.md`
-answer (c), `docs/upstream-opportunities.md`, `docs/DESIGN.md` C9). Phase 7's −8.6% / −9.3%
+answer (c), `docs/upstream-opportunities.md`, `docs/agent/DESIGN.md` C9). Phase 7's −8.6% / −9.3%
 measurement stands as what within-run memoisation would save if PIT had the hook.
 
 **Revisit when.** PIT adds per-mutant result feedback to `TestPrioritiser` (or re-prioritisation
@@ -1066,7 +1066,7 @@ merged R5/P8.6/R2 code and re-introduce duplicate constants, with no functional 
 ## 2026-12-16 — C9 accelerated runner trigger re-checked: not met, no code
 
 **Decision.** C9's revisit trigger is a quiet-machine profile showing JUnit 5 container setup
-above half of total wall on a real project (`docs/DESIGN.md` C9; `docs/history/decisions.md` 2026-12-16
+above half of total wall on a real project (`docs/agent/DESIGN.md` C9; `docs/history/decisions.md` 2026-12-16
 Phase 7 gate). Against the current `docs/execution-economy.md` numbers the trigger is not met, so
 the `TestPluginFactory` container-reusing runner is **not built**. The clean-machine re-measure
 (10:33 UTC, load 7.54 at start, 110.97 s wall) puts the whole test-execution + JUnit 5 container

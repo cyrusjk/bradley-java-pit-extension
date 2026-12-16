@@ -1,10 +1,10 @@
 # Work pipeline: contract → tests → implementation
 
 How a feature goes from "identified" to "merged", with the independence of §2.9 and the evidence
-rules of §2.2 made mechanical. `PLAN.md` owns *when*; this document owns *how a single work item is
+rules of §2.2 made mechanical. `docs/agent/PLAN.md` owns *when*; this document owns *how a single work item is
 executed*.
 
-Read `DESIGN.md` for the concepts. Nothing here re-derives them.
+Read `docs/agent/DESIGN.md` for the concepts. Nothing here re-derives them.
 
 ---
 
@@ -41,7 +41,7 @@ the constant lattice, the transition table).
 # <ID> — <feature name>
 
 ## Specification
-DESIGN.md §<section>, quoted. One paragraph of intent, in the user's terms.
+docs/agent/DESIGN.md §<section>, quoted. One paragraph of intent, in the user's terms.
 
 ## Surface
 Interfaces and method signatures. Skeleton compiles; bodies throw UnsupportedOperationException.
@@ -164,7 +164,7 @@ eventually tune a test until it passes.
 
 | # | Stage | Artifact | Passed when | On failure |
 |---|---|---|---|---|
-| S0 | **Select** | work item from `PLAN.md`, type assigned | the type is argued in one sentence | back to planning |
+| S0 | **Select** | work item from `docs/agent/PLAN.md`, type assigned | the type is argued in one sentence | back to planning |
 | S1 | **Contract** | `docs/history/contracts/<ID>.md` + skeleton | skeleton compiles; `javap` pasted; every invariant falsifiable | rewrite |
 | S2 | **Approve** | reviewed contract | human signs the batch at the phase checkpoint | back to S1 |
 | S3 | **Tests** | failing tests + brief | tests compile, all fail, every one cites a clause | back to S2 (contract defect) |
@@ -204,7 +204,7 @@ Three failure kinds, three destinations. The orchestrator classifies and routes;
 
 | Failure | Looks like | Destination |
 |---|---|---|
-| **Spec defect** | tests and implementation disagree about required behaviour | `DESIGN.md`, human, at the next checkpoint. Work on the item stops |
+| **Spec defect** | tests and implementation disagree about required behaviour | `docs/agent/DESIGN.md`, human, at the next checkpoint. Work on the item stops |
 | **Contract defect** | the contract is silent or self-contradictory on a case the tests hit | back to S1, batch re-approval |
 | **Implementation defect** | gate red, contract clear | back to S5 with the same brief |
 
@@ -215,7 +215,7 @@ oracle-fitting with extra steps; if the brief needs to change, that is a contrac
 
 ## 7. Feature inventory
 
-Every work item in `PLAN.md`, classified. `FULL` items need a contract; the rest do not.
+Every work item in `docs/agent/PLAN.md`, classified. `FULL` items need a contract; the rest do not.
 
 | ID | Feature | Type | Why |
 |---|---|---|---|

@@ -72,7 +72,7 @@ the form `NS#O<n>` (obligation) or `NS#I<n>` (invariant), where `NS` is the cont
 (`P1.5`, `P2.1`) — the namespace. `scripts/check_spec.py` resolves each reference against
 `docs/history/contracts/NS.md` and fails if the id does not exist (forward-only; the reverse — every row is
 tested — is deliberately not enforced). Prose after the reference — a summary, a section name,
-`PLAN.md §2.2` — is for the reader and is not checked.
+`docs/agent/PLAN.md §2.2` — is for the reader and is not checked.
 
 **How the table is used at S3.** Every `passing-but-wrong`, `misreported` and `noise` row yields at
 least one test that fails against an empty implementation. A row that yields no test is a finding at
@@ -119,7 +119,7 @@ mechanism forbids it. "It would be a lot of work" does not belong in this sectio
 
 ## Acceptance
 
-The commands, and what each must print. Any gate from `docs/PIPELINE.md` §2 that this item activates
+The commands, and what each must print. Any gate from `docs/agent/PIPELINE.md` §2 that this item activates
 goes here, named.
 
 ## Open questions
