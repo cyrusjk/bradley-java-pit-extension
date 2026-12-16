@@ -15,6 +15,11 @@ it. The default expectation ("not worth the maintenance") is confirmed. The chea
 report-render profile and killing-test memoisation (measured: 8.6–9.3% fewer test executions,
 ~1–2% wall).
 
+> **Correction (2026-12-16, recommendation #1):** profiling under recommendation #1 shows the
+> ~48–49 s attributed to `runEnd` is not report writing — `runEnd` takes ~1.1 s; the post-minion
+> listener tail is `handleMutationResult` → `BytecodeKeyer` → `ClosureHash.compute` re-reading and
+> re-parsing class bytes per mutant. See "Recommendation #1 — profile and trim" at the end.
+
 ## Method
 
 Controlled target: the dogfood run defined by `scripts/check_dogfood.sh` — Bradley's own leaf
@@ -148,3 +153,81 @@ total cost, and its maintenance risk is the highest on the roadmap. Instead:
 3. If more speed is needed, a history-driven test prioritiser has a 59% test-execution ceiling to
    aim at; revisit C9 only after 1–3 and only if a quiet-machine profile shows JUnit 5 container
    setup is over half of total wall on a real project.
+
+---
+
+## Recommendation #1 — profile and trim the listener (2026-12-16)
+
+**Result.** The listener cost is not `runEnd` report writing (~1.1 s); it is the post-minion tail
+of `handleMutationResult`: `BytecodeKeyer` built a fresh `ClosureHash` walk per mutant, and each
+walk re-read class bytes from the classpath jars/directories and re-parsed every class for every
+subtype/declaring-class query. The profile also exposed one O(n²) in `runEnd`'s `buildTabData`
+(`collector.getAddresses()` copied the whole address map inside the per-finding loop).
+
+### Profile (JFR `settings=profile`, main process)
+
+Same dogfood PIT command as `scripts/check_dogfood.sh` (8 threads, JDK 25.0.5.1+2, 12-vCPU host)
+plus `-XX:StartFlightRecording=...,settings=profile,dumponexit=true`; main-thread execution
+samples grouped by listener phase (the JFR sample clock is fixed across the two runs — shares and
+relative counts are the stable signal; absolute wall times are load-sensitive, see conditions
+below):
+
+| phase (main-thread samples) | before | after | change |
+|---|---|---|---|
+| `handleMutationResult` total | 2328 | 166 | ~14× fewer |
+| — `BytecodeKeyer` → `ClosureHash.compute` | 2275 | 127 | ~18× fewer |
+| — collector (annotations/access-path/etc.) | 52 | 36 | similar |
+| `runEnd` total | 82 | 68 (incl. `--explain` trace write) | similar |
+| — `buildTabData` (before: O(n²) addresses copy) | 48 | 21 | ~2.3× fewer |
+| — `ReportWriter`/HTML render | 25 | 24 | similar |
+| — baseline / SARIF / findings.jsonl | 8 | 15 | similar |
+| all main-thread samples | 2699 | 679 | ~4× fewer |
+
+`runEnd` itself (artifact mtimes, before run): `mutations.xml` 38.577 s → baseline 38.634 s →
+SARIF 38.658 s → findings 38.674 s → `bradley-report.html` 39.717 s, i.e. **~1.1 s** for all four
+outputs (artifact sizes: 3.84 MB HTML, 0.79 MB findings, 0.63 MB baseline, 45 KB SARIF). The
+Phase 7 "49 s gap after last minion line" was the main process still working through
+`handleMutationResult` result processing, not `runEnd`.
+
+### Trim
+
+1. `BytecodeKeyer` memoises the closure hash per `(class, method, desc)` for the run: a method's
+   closure is fixed while the classpath is fixed, so every mutant in the same method shares it
+   (the per-mutant walk was the whole cost; `ClosureHash.compute`'s per-walk contract for
+   unresolvable dependencies is unchanged, the keyer simply keeps one result per method per run).
+2. `ClassPathBytes.fromClasspath` memoises class-name → bytes (including misses) for the run, so a
+   repeated lookup no longer re-opens jar entries/reads files; `ClassPathIndex.jarHash` caches the
+   jar SHA-256 per jar path instead of per referenced class.
+3. `ClosureHash.Walker` caches per-class parsed metadata (superclass, interfaces, declared method
+   signatures), the transitive supertype set and the project-name predicate for the walk instead
+   of re-parsing with ASM on every query.
+4. `CollectorListenerFactory.buildTabData` hoists `collector.getAddresses()` out of the per-finding
+   loop; `CoverageTab` uses a `Set` for code-line membership.
+
+### Before / after (same JFR command)
+
+| metric | before (08:40, load ~10–30) | after (09:15, load 46–55) |
+|---|---|---|
+| PIT total ("Completed in") | 313 s | 172 s |
+| PIT run mutation analysis | 309 s (5m9s) | 163 s (2m43s) |
+| process wall (`/usr/bin/time`) | 313.1 s | 175.6 s |
+| main-thread listener samples | 2699 | 679 |
+| `handleMutationResult` samples | 2328 | 166 |
+| `ClosureHash.compute` samples | 2275 | 127 |
+| mutants generated | 1983 | 2005 (+22 from new code) |
+
+The after run was measured under **higher** concurrent load (load average 46–55 vs ~10–30 at the
+before start; both overlapped sibling Gradle builds on the same 12-vCPU host), so the wall drop
+(313 → 176 s, −44%) is conservative; the sample counts (same JFR period and command) show the
+listener keying cost dropped ~14× and the ClosureHash slice ~18×. Absolute wall numbers remain
+load-sensitive and should be re-taken on a quiet machine before becoming a budget.
+
+### Output compatibility
+
+`findings.jsonl`, SARIF, baseline and report schemas/content are unchanged. Because the dogfood
+target itself includes `bradley.pit.bytecode.*` and `bradley.pit.run.*`, editing `ClosureHash`/
+`BytecodeKeyer` re-keys the self-referential closure hashes and adds +22 mutants from the new
+cache code; `docs/dogfood-baseline.jsonl` was regenerated (1990 mutants, 1918 killed / 96.4%,
+28 SURVIVED, 41 NO_COVERAGE, 3 TIMED_OUT; the known `RatchetGate.check` d=76 flake is recorded
+non-KILLED conservatively) and the two new cache-miss-equivalent `Map.put` swaps were recorded in
+`docs/dogfood-backlog.md`. All existing byte-pin/contract gates are green.

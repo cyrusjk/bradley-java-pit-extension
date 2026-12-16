@@ -5,8 +5,22 @@ leaf logic and demands that every surviving mutant be *killed by a new test* or 
 a reason*. This file is the second half of that obligation: the survivors that were examined and
 deliberately left un-killed, with the reason.
 
-**Current state** (last run): 1968 mutants, **1898 killed (96.4%)**, 26 SURVIVED, 41 NO_COVERAGE,
+**Current state** (last run): 1990 mutants, **1918 killed (96.4%)**, 28 SURVIVED, 41 NO_COVERAGE,
 3 TIMED_OUT.
+
+> **Change (2026-12-16):** Execution-economy report-render work cached the closure walk per method
+> (`BytecodeKeyer`), the classpath byte lookups (`ClassPathBytes`), jar hashes (`ClassPathIndex`)
+> and parsed class metadata (`ClosureHash`). +22 mutants (1968 → 1990) from the new caching code;
+> all killed by the existing `ClosureHashTest`/`BytecodeKeyerTest`/`ClassPathIndexTest` except two
+> cache-miss-equivalent `Map.put` swaps (`ClosureHash.Walker.classInfo` d=46 and `supertypes`
+> d=103), recorded under equivalent mutants below. The 37 untriaged keys from the fresh run are
+> re-keyed copies of known sites (same class-graph rehash as R2): `Baseline.render` delta tie-break
+> (d=24), `ExplainPolicy.trace` equivalent swap (d=10), `ClassPathIndex.jarHash` cache swap
+> (d=110), the `CollectorListenerFactory` handler-list/`ConfigHash.of` swaps (d=118, d=346), the
+> P7.4 scope NO_COVERAGE keys and the re-keyed survivors below. Baseline regenerated (1990 mutants,
+> 1918 killed, 28 survived; `RatchetGate.check` `REMOVE_CHAINED_CALL` d=76 is kept non-KILLED
+> conservatively — it is the known nondeterministic sort tie-break flake owned by the
+> dogfood-determinism card); `docs/claims.md` test count unchanged (826).
 
 > **Change (2026-12-16):** R2 (per-status remediation) added `Remediation`,
 > `Taxonomy.remediation`, the `findings.jsonl` remediation field, the SARIF result properties and
@@ -325,6 +339,8 @@ deliberately left un-killed, with the reason.
 | `TransitionComputation.compute:49` | `SWAP_PARAMS` | same — `Objects.equals(prev.killingTest(), curr.killingTest())` is symmetric |
 | `HistoryStore.load:83` / `parse:98` | `SWAP_PARAMS` | `Map.put(key, value)` with `MutantKey`/`MutantResult` of *different* types; the swap is a bytecode type error, not an observable behaviour |
 | `ClassPathIndex.jarHash:142` | `SWAP_PARAMS` | `cache.put(className, hash)` — swapping the two `String` args key the cache by hash instead of name; the only effect is the cache never hits, so the hash is recomputed and returned identically. A performance no-op, not a correctness change |
+| `ClosureHash$Walker.classInfo:444` | `SWAP_PARAMS` | `classInfos.put(dottedClass, info)` — the cache is only read by String key, so the swap stores the entry under a `ClassInfo` key: the next lookup misses and recomputes, returning identical metadata. A performance no-op |
+| `ClosureHash$Walker.supertypes:466` | `SWAP_PARAMS` | `supertypeCache.put(dottedClass, out)` — same cache-miss equivalent: a swapped entry is never found by the String key, so the supertype set is recomputed and returned identically |
 | `ClosureHash$RefCollector.visitFieldInsn:703` | `SWAP_PARAMS` | for a *field* reference `addContributions` folds only the owner's `<clinit>` and returns — `ref.name`/`ref.desc` are never read (they enter the hash via the method's own instruction stream, not this reference), so swapping them is unobservable |
 
 ### Sort-order determinism — the failure mode is non-determinism, hard to pin in a test

@@ -531,8 +531,9 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
                     codeLines, coveredLines));
         }
         Map<String, List<MutationFinding>> findingsByClass = new TreeMap<>();
+        Map<MutantKey, MutantAddress> addresses = collector.getAddresses();
         for (MutationFinding finding : collector.getFindings()) {
-            MutantAddress address = collector.getAddresses().get(finding.getKey());
+            MutantAddress address = addresses.get(finding.getKey());
             if (null == address) {
                 continue;
             }

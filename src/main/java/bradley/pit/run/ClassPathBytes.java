@@ -9,6 +9,9 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 /**
@@ -32,15 +35,22 @@ public final class ClassPathBytes {
                 sources.add(new JarClassByteSource(path));
             }
         }
-        return className -> {
-            for (Function<String, byte[]> source : sources) {
-                try {
-                    return source.apply(className);
-                } catch (IllegalArgumentException missing) {
-                    // not under this entry; try the next classpath element
-                }
+        return new Function<String, byte[]>() {
+            private final Map<String, Optional<byte[]>> cache = new ConcurrentHashMap<>();
+
+            @Override
+            public byte[] apply(String className) {
+                return cache.computeIfAbsent(className, name -> {
+                    for (Function<String, byte[]> source : sources) {
+                        try {
+                            return Optional.of(source.apply(name));
+                        } catch (IllegalArgumentException missing) {
+                            // not under this entry; try the next classpath element
+                        }
+                    }
+                    return Optional.empty();
+                }).orElse(null);
             }
-            return null;
         };
     }
 }
