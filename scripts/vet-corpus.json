@@ -822,6 +822,104 @@
         "org.opentest4j.reporting:open-test-reporting-tooling-spi:0.2.5",
         "org.opentest4j:opentest4j:1.3.0"
       ]
+    },
+    {
+      "project": "reactor-core",
+      "scope": "util",
+      "repo": "https://github.com/reactor/reactor-core.git",
+      "ref": "v3.9.0",
+      "sha": "4efb7f76fc9620ad64950d2f8e17a593ff6c3552",
+      "jdk": "Temurin 25.0.5.1+2 (Gradle 9.9.0 wrapper; compile target 8; test JVM Temurin 8u514-b01 toolchain)",
+      "build_cmd": "cd $BRADLEY_VET_HOME/src/reactor-core && JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew :reactor-core:testClasses :reactor-test:jar -Dorg.gradle.java.home=$HOME/.jdks/jdk-25.0.5.1+2 -Dorg.gradle.java.installations.paths=$HOME/.local/jdk8 && JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew :reactor-core:printTestCp -I $BRADLEY_VET_HOME/reactor-core/printcp.gradle -Dorg.gradle.java.home=$HOME/.jdks/jdk-25.0.5.1+2 -Dorg.gradle.java.installations.paths=$HOME/.local/jdk8 -q | tail -1 > $BRADLEY_VET_HOME/reactor-core/cp-raw.txt && rm -rf $BRADLEY_VET_HOME/reactor-core/classes $BRADLEY_VET_HOME/reactor-core/test-classes && mkdir -p $BRADLEY_VET_HOME/reactor-core/classes $BRADLEY_VET_HOME/reactor-core/test-classes && cp -r reactor-core/build/classes/java/main/. reactor-core/build/resources/main/. $BRADLEY_VET_HOME/reactor-core/classes/ && cp -r reactor-core/build/classes/java/test/. reactor-core/build/resources/test/. $BRADLEY_VET_HOME/reactor-core/test-classes/ && tr ':' '\\n' < $BRADLEY_VET_HOME/reactor-core/cp-raw.txt | grep -v '/reactor-core/build/' | sort -u > $BRADLEY_VET_HOME/reactor-core/cp.txt",
+      "test_cmd": "cd $BRADLEY_VET_HOME/src/reactor-core && JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew :reactor-core:cleanTest :reactor-core:test --no-build-cache -Dorg.gradle.java.home=$HOME/.jdks/jdk-25.0.5.1+2 -Dorg.gradle.java.installations.paths=$HOME/.local/jdk8 --tests 'reactor.util.*'",
+      "source_dirs": [
+        "src/reactor-core/reactor-core/src/main/java"
+      ],
+      "classes": "reactor-core/classes",
+      "tests": "reactor-core/test-classes",
+      "classpath_file": "reactor-core/cp.txt",
+      "targets": [
+        "~reactor\\.util(?:\\.[a-z][a-z0-9]*)*\\.[A-Z][A-Za-z0-9_]*(?:\\$[A-Za-z0-9_]+)*"
+      ],
+      "target_tests": [
+        "~reactor\\.util(?:\\.[a-z][a-z0-9]*)*\\.[A-Z][A-Za-z0-9_]*(?:Test|Tests)"
+      ],
+      "exclusions": [],
+      "ksloc": 8.08,
+      "coordinates": [
+        "ch.qos.logback:logback-classic:1.2.13",
+        "ch.qos.logback:logback-core:1.2.13",
+        "com.pivovarit:throwing-function:1.6.1",
+        "com.tngtech.archunit:archunit:0.23.1",
+        "io.projectreactor:reactor-test:3.9.0",
+        "net.bytebuddy:byte-buddy:1.18.3",
+        "net.bytebuddy:byte-buddy-agent:1.12.19",
+        "org.assertj:assertj-core:3.27.7",
+        "org.awaitility:awaitility:4.3.0",
+        "org.hamcrest:hamcrest:2.1",
+        "org.jspecify:jspecify:1.0.1",
+        "org.junit.jupiter:junit-jupiter:5.14.4",
+        "org.junit.jupiter:junit-jupiter-api:5.14.4",
+        "org.junit.jupiter:junit-jupiter-engine:5.14.4",
+        "org.junit.jupiter:junit-jupiter-params:5.14.4",
+        "org.junit.platform:junit-platform-commons:1.14.4",
+        "org.junit.platform:junit-platform-engine:1.14.4",
+        "org.junit.platform:junit-platform-launcher:1.14.4",
+        "org.mockito:mockito-core:4.11.0",
+        "org.objenesis:objenesis:3.3",
+        "org.openjdk.jol:jol-core:0.17",
+        "org.opentest4j:opentest4j:1.3.0",
+        "org.reactivestreams:reactive-streams:1.0.4",
+        "org.slf4j:slf4j-api:1.7.32"
+      ]
+    },
+    {
+      "project": "mutiny",
+      "scope": "operators-core",
+      "repo": "https://github.com/smallrye/smallrye-mutiny.git",
+      "ref": "3.3.2",
+      "sha": "99de5eb93f11b49183e0f00e26f218465fb443c6",
+      "jdk": "Temurin 25.0.5.1+2",
+      "build_cmd": "cd $BRADLEY_VET_HOME/src/mutiny && JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 ~/.local/apache-maven-3.9.9/bin/mvn -q -DskipTests -pl implementation -am test-compile dependency:build-classpath -Dmdep.includeScope=test -Dmdep.outputFile=$BRADLEY_VET_HOME/mutiny/cp-raw.txt && rm -rf $BRADLEY_VET_HOME/mutiny/classes $BRADLEY_VET_HOME/mutiny/test-classes && cp -r implementation/target/classes $BRADLEY_VET_HOME/mutiny/classes && cp -r implementation/target/test-classes $BRADLEY_VET_HOME/mutiny/test-classes && tr ':' '\\n' < $BRADLEY_VET_HOME/mutiny/cp-raw.txt | sort -u > $BRADLEY_VET_HOME/mutiny/cp.txt",
+      "test_cmd": "cd $BRADLEY_VET_HOME/src/mutiny && JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 ~/.local/apache-maven-3.9.9/bin/mvn -pl implementation -Dtest='io.smallrye.mutiny.operators.*Test,io.smallrye.mutiny.operators.multi.*Test' -DfailIfNoTests=false -Dsurefire.failIfNoSpecifiedTests=false test",
+      "source_dirs": [
+        "src/mutiny/implementation/src/main/java"
+      ],
+      "classes": "mutiny/classes",
+      "tests": "mutiny/test-classes",
+      "classpath_file": "mutiny/cp.txt",
+      "targets": [
+        "~io\\.smallrye\\.mutiny\\.operators\\.[A-Z][A-Za-z0-9_]*(?:\\$[A-Za-z0-9_]+)*",
+        "~io\\.smallrye\\.mutiny\\.operators\\.multi\\.[A-Z][A-Za-z0-9_]*(?:\\$[A-Za-z0-9_]+)*"
+      ],
+      "target_tests": [
+        "~io\\.smallrye\\.mutiny\\.operators\\.[A-Z][A-Za-z0-9_]*Test",
+        "~io\\.smallrye\\.mutiny\\.operators\\.multi\\.[A-Z][A-Za-z0-9_]*Test"
+      ],
+      "exclusions": [],
+      "ksloc": 9.323,
+      "coordinates": [
+        "io.reactivex.rxjava3:rxjava:3.1.12",
+        "io.smallrye.common:smallrye-common-annotation:2.21.1",
+        "io.smallrye.reactive:mutiny-test-utils:3.3.2",
+        "io.smallrye.reactive:mutiny-zero-flow-adapters:1.3.1",
+        "net.bytebuddy:byte-buddy:1.18.17",
+        "net.bytebuddy:byte-buddy-agent:1.18.17",
+        "org.apiguardian:apiguardian-api:1.1.2",
+        "org.assertj:assertj-core:3.27.7",
+        "org.awaitility:awaitility:4.3.0",
+        "org.hamcrest:hamcrest:2.1",
+        "org.jctools:jctools-core:4.0.7",
+        "org.jspecify:jspecify:1.0.1",
+        "org.junit.jupiter:junit-jupiter-api:6.1.3",
+        "org.junit.jupiter:junit-jupiter-engine:6.1.3",
+        "org.junit.jupiter:junit-jupiter-params:6.1.3",
+        "org.junit.platform:junit-platform-commons:6.1.3",
+        "org.junit.platform:junit-platform-engine:6.1.3",
+        "org.mockito:mockito-core:5.25.0",
+        "org.opentest4j:opentest4j:1.3.0",
+        "org.reactivestreams:reactive-streams:1.0.4"
+      ]
     }
   ]
 }

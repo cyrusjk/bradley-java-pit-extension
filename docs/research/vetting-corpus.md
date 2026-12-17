@@ -31,6 +31,8 @@ in each registry entry (`coordinates`).
 | `spring-framework` | `core-util-env-io-convert` | `v7.1.0` (`f2e4863de60e6a20e827a0aa3c524ffb3ae96ad4`) | Temurin 25.0.5.1+2 | 50.814 | 272 (273) | 2951 (0 skipped) | none |
 | `guava` | `base-escape` | `v33.8.0` (`309d377f8178f54af3e2cf893c3c4d2014e537c5`) | Temurin 27.0.1.1+4 | 15.235 | 63 (63) | 656 (0 skipped) | 2 `PackageSanityTest` (project surefire default) |
 | `junit-framework` | `jupiter-engine` | `r6.1.3` (`f59f60d2cebdf2224235d81f781b1f310cbc8138`) | Temurin 25.0.5.1+2 | 13.062 | 121 (112) | 1209 (3 skipped) | none |
+| `reactor-core` | `util` | `v3.9.0` (`4efb7f76fc9620ad64950d2f8e17a593ff6c3552`) | Temurin 25.0.5.1+2 (Gradle 9.9.0; test JVM Temurin 8u514-b01) | 8.080 | 40 (46) | 576 (0 skipped) | none |
+| `mutiny` | `operators-core` | `3.3.2` (`99de5eb93f11b49183e0f00e26f218465fb443c6`) | Temurin 25.0.5.1+2 | 9.323 | 69 (69) | 9093 (0 skipped) | none |
 
 For the three corpus-B entries the registry `exclusions` lists code-generated classes that PIT would
 otherwise mutate (not test classes); see each project section below. For `guava` it lists two test
@@ -523,6 +525,125 @@ from the two green verification runs.
   `junit-jupiter-engine-6.1.3-test-fixtures.jar` on the test classpath, in a scoped package but
   not a hand-written main source; it is excluded so the mutation scope stays main-source only.
 
+## Wave 2 — `reactor-core` — `util` and `mutiny` — `operators-core`
+
+Both wave-2 subjects build and pass their scoped suite twice; both are registered in
+`scripts/vet-corpus.json`. Reactor's scoped main sources contain 3 executable `SWAP_MAP`
+candidate sites (all `Flux.concatMap`); Mutiny's whole `implementation` module contains 0
+`SWAP_MAP_MUTINY` candidate sites (`Multi.flatMap`/`Multi.concatMap` are only declared in
+`Multi.java`, never called by main code), recorded as the applicability data point per the card.
+
+## `reactor-core` — `util`
+
+- Repo: `https://github.com/reactor/reactor-core.git`
+- Pin: `v3.9.0` → `4efb7f76fc9620ad64950d2f8e17a593ff6c3552`
+- JDK: Temurin 25.0.5.1+2 running Gradle 9.9.0 (wrapper); the build compiles with Java 25
+  targeting 8 and runs tests on a Temurin 8u514-b01 toolchain installed at `~/.local/jdk8`
+  (`-Dorg.gradle.java.installations.paths=$HOME/.local/jdk8`). The module's
+  `java { toolchain { languageVersion = 8 } }` requires the JDK 8 toolchain; without it the
+  foojay resolver downloads one.
+- Build:
+  ```sh
+  cd $BRADLEY_VET_HOME/src/reactor-core
+  JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew :reactor-core:testClasses :reactor-test:jar \
+    -Dorg.gradle.java.home=$HOME/.jdks/jdk-25.0.5.1+2 \
+    -Dorg.gradle.java.installations.paths=$HOME/.local/jdk8
+  JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew :reactor-core:printTestCp \
+    -I $BRADLEY_VET_HOME/reactor-core/printcp.gradle \
+    -Dorg.gradle.java.home=$HOME/.jdks/jdk-25.0.5.1+2 \
+    -Dorg.gradle.java.installations.paths=$HOME/.local/jdk8 -q | tail -1 \
+    > $BRADLEY_VET_HOME/reactor-core/cp-raw.txt
+  ```
+  `classes` receives `reactor-core/build/classes/java/main` and `resources/main`; `test-classes`
+  receives the `test` source set's classes and resources. `cp.txt` is the classpath line minus
+  the `reactor-core/build/` entries (the merged dirs are the single copy); the locally built
+  `reactor-test/build/libs/reactor-test-3.9.0.jar` stays on it. Full recipe in the registry
+  `build_cmd`.
+- Test:
+  ```sh
+  cd $BRADLEY_VET_HOME/src/reactor-core
+  JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ./gradlew :reactor-core:cleanTest :reactor-core:test \
+    --no-build-cache -Dorg.gradle.java.home=$HOME/.jdks/jdk-25.0.5.1+2 \
+    -Dorg.gradle.java.installations.paths=$HOME/.local/jdk8 --tests 'reactor.util.*'
+  ```
+  Both runs green (~32 s and ~25 s): **30 test classes, 576 tests, 0 failures/errors/skips**.
+  `--no-build-cache` ensures the second run executes rather than restores from cache.
+- Scope (one package tree, direct and subpackages): `reactor.util` — root (`Logger`, `Loggers`,
+  `Queues`-adjacent utilities), `annotation`, `concurrent`, `context`, `function`, `repeat`,
+  `retry`. 40 main sources, 8.080 kSLOC, 46 top-level compiled target classes (65 class files,
+  19 nested; `SpscArrayQueue*.java` declares six top-level package-private classes in one file).
+  Rationale: the `reactor-core` module is 129 kSLOC and `reactor.core.publisher` alone is 364
+  sources / 112 kSLOC, far above the mutant band; `reactor.util` is a self-contained package tree
+  that carries the only `Flux.flatMap`/`concatMap` composition sites outside `publisher`
+  (`RetrySpec`, `RetryBackoffSpec`, `RepeatSpec`) plus the logging/context/queue/tuple surfaces
+  for the other families. PIT `targets` is a `~` regex anchored on the `reactor.util` tree so it
+  cannot leak into `reactor.core.publisher` (PIT's `*` crosses package dots).
+- Census (comments stripped):
+  - env/charset/locale/clock: 0 sites (`Charset.defaultCharset(` 0, `System.getenv(` 0,
+    `Locale.getDefault(` 0, `System.currentTimeMillis` 0, `System.nanoTime` 0).
+  - stream: 0 (no scoped file imports `java.util.stream`).
+  - predicate: 0 executable sites; 22 `Predicate` type mentions in `RepeatSpec`, `RetrySpec`,
+    `RetryBackoffSpec`, `ReactorContextAccessor` signatures, 0 `.and(`/`.or(`/`.negate(`/
+    `Predicate.not(` calls.
+  - vararg: 26 declarations (`Logger` 5, `Loggers` 19, `Tuples.tupleStringRepresentation` 1,
+    `Context4.checkKeys` 1).
+  - reactive: 4 combinator call sites — `RetrySpec:360` `flux.contextWrite(cv).concatMap(...)`
+    (Flux), `RetryBackoffSpec:592` `t.contextWrite(cv).concatMap(...)` (Flux), `RepeatSpec:297`
+    `signals.index().map(...).takeWhile(...).concatMap(...)` (Flux) are executable `SWAP_MAP`
+    candidates (owner `reactor/core/publisher/Flux`, descriptor `(Function)Flux` = 3 mutants × 2
+    alternatives); `RetrySpec:414` `preRetryMono.then(...).flatMap(...)` is a `Mono` receiver, not
+    matched by `SWAP_MAP`; 0 `.switchMap(`; 0 `flatMapConcat`/`flatMapMerge`.
+- Excluded test classes: none.
+
+## `mutiny` — `operators-core`
+
+- Repo: `https://github.com/smallrye/smallrye-mutiny.git`
+- Pin: `3.3.2` → `99de5eb93f11b49183e0f00e26f218465fb443c6`
+- JDK: Temurin 25.0.5.1+2 (`~/.jdks/jdk-25.0.5.1+2`); pom compiles with `--release 17`.
+- Build:
+  ```sh
+  cd $BRADLEY_VET_HOME/src/mutiny
+  JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 ~/.local/apache-maven-3.9.9/bin/mvn -q -DskipTests \
+    -pl implementation -am test-compile dependency:build-classpath -Dmdep.includeScope=test \
+    -Dmdep.outputFile=$BRADLEY_VET_HOME/mutiny/cp-raw.txt
+  ```
+  `classes` receives `implementation/target/classes`, `test-classes`
+  `implementation/target/test-classes`, `cp.txt` the sorted classpath entries (includes
+  `test-utils/target/classes` for the local `mutiny-test-utils` test module). Full recipe in the
+  registry `build_cmd`.
+- Test:
+  ```sh
+  cd $BRADLEY_VET_HOME/src/mutiny
+  JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 ~/.local/apache-maven-3.9.9/bin/mvn -pl implementation \
+    -Dtest='io.smallrye.mutiny.operators.*Test,io.smallrye.mutiny.operators.multi.*Test' \
+    -DfailIfNoTests=false -Dsurefire.failIfNoSpecifiedTests=false test
+  ```
+  Both runs green (~2 m 17 s each): **110 test classes (103 + 7), 9,093 tests, 0
+  failures/errors/skips**. Surefire writes 126 XML files because nested/abstract test classes get
+  their own reports; test class count is the 110 source test classes in the two packages. Note
+  surefire `-Dtest` globs do not cross package dots here, so the `operators.multi` pattern is
+  explicit (PIT `target_tests` regexes are likewise per-package).
+- Scope (two direct packages): `io.smallrye.mutiny.operators` (4 sources: `AbstractMulti`,
+  `AbstractUni`, `MultiOperator`, `UniOperator`) and `io.smallrye.mutiny.operators.multi` (65
+  sources, including `MultiFlatMapOp`, `MultiConcatMapOp`, `MultiFlatMapOnFailure`,
+  `FlatMapManager`, `MultiCombine*`, `MultiRetry*`, `MultiConcatOp`). 69 main sources, 9.323
+  kSLOC, 69 top-level target classes (144 class files, 75 nested). Rationale: the operator
+  implementation packages are the reactive core of `implementation`; they are small enough for the
+  1k–8k mutant band, and their tests sit in the matching packages (`operators` holds the Multi/Uni
+  operator behaviour tests, `operators.multi` the internal subscriber/operator tests). `groups`
+  (83 sources / 12.6 kSLOC) and the rest of the module were left out to stay in band.
+- Census (comments stripped):
+  - env/charset/locale/clock: 0 sites.
+  - stream: 0.
+  - predicate: 0 executable sites; 49 `Predicate` type mentions in operator signatures/fields,
+    0 `.and(`/`.or(`/`.negate(`/`Predicate.not(` calls.
+  - vararg: 1 declaration (`MultiConcatOp` constructor).
+  - reactive: 0 `Multi.flatMap`/`concatMap` call sites. The whole `implementation` module has only
+    9 `.flatMap(` calls, all `Uni.flatMap(Function.identity())` in `groups.UniAndGroup*` (outside
+    this scope), and `Multi.flatMap`/`Multi.concatMap` are only declared in `Multi.java:384`/`:487`.
+    Applicability data point: `SWAP_MAP_MUTINY` has 0 candidate sites in the Mutiny main library.
+- Excluded test classes: none.
+
 ## Construct census (scoped main sources, pre-mutation)
 
 Raw source-text counts from a grep pass over the scoped main sources (numbers are
@@ -785,7 +906,12 @@ count from XML files; guava's plan note claiming default charset/locale call sit
 whole 611-file main tree has zero `Charset.defaultCharset(`/`Locale.getDefault(`/`System.getenv(`
 sites; guava requiring a JDK 27 Maven toolchain plus a `~/.m2/toolchains.xml` entry; the
 installed `guava-33.8.0-jre.jar` reappearing on the `guava-tests` classpath; and guava's
-surefire `argLine` forcing `-Duser.language=hi -Duser.country=IN` on the test JVM).
+surefire `argLine` forcing `-Duser.language=hi -Duser.country=IN` on the test JVM). Wave-2
+acquisition added: `reactor-core` needing a Java 8 Gradle toolchain alongside Temurin 25 and its
+`printTestCp` stdout polluted by build-script `println` lines; `mutiny`'s `SWAP_MAP_MUTINY`
+census at zero candidate sites across the whole implementation module; `mutiny`'s randomised
+surefire test-class order and ≈975 tests/kSLOC suite cost; and Maven `-am` multi-module
+`dependency:build-classpath` output-file and `-Dsurefire.failIfNoSpecifiedTests=false` friction.
 
 ## Coverage matrix (wave-1 corpus + §6 reserve)
 
@@ -889,3 +1015,14 @@ Narrow sub-constructs (recorded, not triggered):
   reserve is `apache/commons-codec` or `apache/commons-text`.
 - `SWAP_ALL_MATCH` has confirmed candidate sites in 2 scopes (`commons-configuration`,
   `spring-framework`); the `swap` family passes through `SWAP_PARAMS` (`everywhere`).
+
+### Wave-2 coverage addition (reactive)
+
+| Project (scope) | env/charset/locale/clock | stream | predicate | vararg | chain / field / screening / swap | reactive |
+|---|---|---|---|---|---|---|
+| `reactor-core` (`util`) | 0 | 0 | 0 | 26 | everywhere | 3 executable `SWAP_MAP` sites (`Flux.concatMap` in `RetrySpec`, `RetryBackoffSpec`, `RepeatSpec`); 0 `SWAP_MAP_AKKA`/`SWAP_MAP_MUTINY` |
+| `mutiny` (`operators-core`) | 0 | 0 | 0 | 1 | everywhere | 0 `SWAP_MAP_MUTINY` sites (0 across the whole `implementation` module); 0 `SWAP_MAP`/`SWAP_MAP_AKKA` |
+
+Wave-2 reactive scopes with ≥ 1 candidate site: **`SWAP_MAP` 1 scope (`reactor-core`), `SWAP_MAP_MUTINY` 0 scopes, `SWAP_MAP_AKKA` 0** (`apache/pekko` not acquired in wave 2). The `mutiny` book records `SWAP_MAP_MUTINY` as an applicability
+result (the Mutiny main library declares `Multi.flatMap`/`concatMap` but never calls them), not a
+scope miss.
