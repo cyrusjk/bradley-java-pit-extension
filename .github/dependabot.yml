@@ -6,6 +6,11 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # Major bumps are deliberate decisions (JUnit 6, Akka 2.8 is BSL, PIT/ASM pins):
+      # dependabot proposes minor/patch updates only.
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     groups:
       gradle:
         patterns: ['*']
