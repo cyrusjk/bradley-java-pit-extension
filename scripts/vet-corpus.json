@@ -596,6 +596,16 @@
         "~org\\.springframework\\.(?:util|core\\.(?:env|io|convert))(?:\\.[a-z][a-z0-9]*)*\\.[A-Z][A-Za-z0-9_]*Tests"
       ],
       "exclusions": [],
+      "excluded_test_classes": [
+        {
+          "class": "org.springframework.core.io.support.PathMatchingResourcePatternResolverTests",
+          "reason": "ClassPathAll.getResourcesVsGetResource asserts classpath*: manifest concatenation over classloader.getResources; PIT's minion classloader lists the junit5 plugin jar twice (and the coverage agent jar), so the composite vs per-resource content differs and the suite is not green inside PIT; excluded from mutation runs only, both mutator sets use the same filter"
+        }
+      ],
+      "work_dir": "src/spring-framework/spring-core",
+      "jvm_args": [
+        "-Xmx1536m"
+      ],
       "ksloc": 50.814,
       "coordinates": [
         "com.ethlo.time:itu:1.10.2",

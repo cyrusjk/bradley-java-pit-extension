@@ -106,6 +106,8 @@ def run_pit(args):
            "--mutators", args.mutators]
     if args.excluded_classes:
         cmd += ["--excludedClasses", args.excluded_classes]
+    if args.excluded_test_classes:
+        cmd += ["--excludedTestClasses", args.excluded_test_classes]
     if args.jvm_args:
         cmd += ["--jvmArgs", args.jvm_args]
     # The minion resolves JUnit from the supplied classPathElements (project deps first, then the
@@ -196,6 +198,8 @@ def main(argv):
     p.add_argument("--mutator-set", choices=sorted(MUTATOR_SETS), default="default")
     p.add_argument("--jsonl", default=None, help="write one JSON object per mutation to PATH")
     p.add_argument("--excluded-classes", default=None)
+    p.add_argument("--excluded-test-classes", default=None,
+                   help="PIT --excludedTestClasses glob list: test classes excluded from discovery")
     p.add_argument("--jvm-args", default=None,
                    help="comma-separated args passed to PIT minion JVMs (--jvmArgs)")
     p.add_argument("--sample", type=int, default=15)

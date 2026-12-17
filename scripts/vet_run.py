@@ -38,9 +38,9 @@ REGISTRY = HERE / "vet-corpus.json"
 PROJECT_KEYS = {
     "project", "scope", "repo", "ref", "sha", "jdk", "build_cmd", "test_cmd",
     "source_dirs", "classes", "tests", "classpath_file", "targets", "target_tests",
-    "exclusions", "ksloc", "coordinates", "work_dir", "jvm_args",
+    "exclusions", "ksloc", "coordinates", "work_dir", "jvm_args", "excluded_test_classes",
 }
-REQUIRED = PROJECT_KEYS - {"coordinates", "work_dir", "jvm_args"}
+REQUIRED = PROJECT_KEYS - {"coordinates", "work_dir", "jvm_args", "excluded_test_classes"}
 STRING_FIELDS = ("project", "scope", "repo", "ref", "sha", "jdk", "build_cmd", "test_cmd",
                  "classes", "tests", "classpath_file")
 
@@ -86,16 +86,19 @@ def validate(registry):
         if "ksloc" in e and (not isinstance(e["ksloc"], (int, float))
                              or isinstance(e["ksloc"], bool) or e["ksloc"] <= 0):
             errors.append(f"{where}.ksloc: must be a positive number")
-        if "exclusions" in e:
-            ex = e["exclusions"]
-            if not isinstance(ex, list):
-                errors.append(f"{where}.exclusions: must be a list")
-            else:
-                for j, x in enumerate(ex):
-                    if (not isinstance(x, dict) or set(x) != {"class", "reason"}
-                            or not all(isinstance(x[k], str) and x[k].strip()
-                                       for k in ("class", "reason"))):
-                        errors.append(f"{where}.exclusions[{j}]: needs exactly class and reason")
+        if "exclusions" in e or "excluded_test_classes" in e:
+            for field in ("exclusions", "excluded_test_classes"):
+                if field not in e:
+                    continue
+                ex = e[field]
+                if not isinstance(ex, list):
+                    errors.append(f"{where}.{field}: must be a list")
+                else:
+                    for j, x in enumerate(ex):
+                        if (not isinstance(x, dict) or set(x) != {"class", "reason"}
+                                or not all(isinstance(x[k], str) and x[k].strip()
+                                           for k in ("class", "reason"))):
+                            errors.append(f"{where}.{field}[{j}]: needs exactly class and reason")
         key = (e.get("project"), e.get("scope"))
         if key in seen:
             errors.append(f"{where}: duplicate project/scope {key[0]}/{key[1]}")
@@ -201,6 +204,9 @@ def run_set(entry, home, args, set_name, base, scope_dir):
     excluded = ",".join(x["class"] for x in entry["exclusions"])
     if excluded:
         cmd += ["--excluded-classes", excluded]
+    excluded_tests = ",".join(x["class"] for x in entry.get("excluded_test_classes", []))
+    if excluded_tests:
+        cmd += ["--excluded-test-classes", excluded_tests]
     if entry.get("jvm_args"):
         cmd += ["--jvm-args=" + ",".join(entry["jvm_args"])]
     work_dir = resolve(home, entry["work_dir"]) if entry.get("work_dir") else None
