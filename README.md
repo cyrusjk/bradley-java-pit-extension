@@ -1,7 +1,8 @@
 # Bradley Java PIT extension
 
-A suite of PIT plugins: mutators, framework awareness, scoping, storage, reporting. No engine is
-written or forked — the engine is PIT, and the product is what plugs into it. Design and rationale
+A suite of [PIT](https://github.com/hcoles/pitest) plugins: mutators, framework awareness, scoping,
+storage, reporting. No engine is written or forked — the engine is PIT, and the product is what
+plugs into it. Design and rationale
 live in [`docs/agent/DESIGN.md`](docs/agent/DESIGN.md), sequencing and gates in [`docs/agent/PLAN.md`](docs/agent/PLAN.md),
 and how one work item is executed in [`docs/agent/PIPELINE.md`](docs/agent/PIPELINE.md).
 
