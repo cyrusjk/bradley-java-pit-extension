@@ -19,5 +19,8 @@ __pycache__/
 # Dispatcher scratch worktrees — never committed.
 .worktrees/
 
+# JVM crash logs from mutation/test runs.
+hs_err_pid*.log
+
 # Handover notes — local dev only, not part of the repo.
 docs/handover-*.md
