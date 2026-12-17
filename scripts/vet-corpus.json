@@ -442,6 +442,12 @@
         "~com\\.netflix\\.conductor\\.(?:common|core|metrics|model|service|validations)(?:\\.[a-z][a-z0-9]*)*\\.(?:Test[A-Za-z0-9_]*|[A-Z][A-Za-z0-9_]*Test|[A-Z][A-Za-z0-9_]*Spec)"
       ],
       "exclusions": [],
+      "excluded_test_classes": [
+        {
+          "class": "com.netflix.conductor.common.tasks.TaskTest",
+          "reason": "TaskTest.testDeepCopyTask asserts Task.getDeclaredFields().length == 40; PIT's coverage instrumentation adds a $$pitCoverageProbes field to every class, so the test fails the green-suite gate inside PIT while passing under Gradle. Excluded from mutation runs only, both mutator sets use the same filter"
+        }
+      ],
       "ksloc": 29.443,
       "coordinates": [
         "ch.randelshofer:fastdoubleparser:0.8.0",
