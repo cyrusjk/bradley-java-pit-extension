@@ -1,5 +1,8 @@
 # Bradley Java PIT extension
 
+[![ci](https://github.com/cyrusjk/bradley-java-pit-extension/actions/workflows/ci.yml/badge.svg)](https://github.com/cyrusjk/bradley-java-pit-extension/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
 A suite of [PIT](https://github.com/hcoles/pitest) plugins: mutators, framework awareness, scoping,
 storage, reporting. No engine is written or forked — the engine is PIT, and the product is what
 plugs into it. Design and rationale
