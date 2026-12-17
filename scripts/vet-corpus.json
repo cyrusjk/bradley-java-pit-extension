@@ -40,13 +40,14 @@
       "ref": "rel/commons-configuration-2.15.1",
       "sha": "51f8140ab63e2904c6a5c46fecf841fd5e34c492",
       "jdk": "Temurin 25.0.5.1+2",
+      "work_dir": "src/commons-configuration",
       "build_cmd": "cd $BRADLEY_VET_HOME/src/commons-configuration && JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 ~/.local/apache-maven-3.9.9/bin/mvn -DskipTests test-compile dependency:build-classpath -Dmdep.includeScope=test -Dmdep.outputFile=$BRADLEY_VET_HOME/commons-configuration/cp.txt && rm -rf $BRADLEY_VET_HOME/commons-configuration/classes $BRADLEY_VET_HOME/commons-configuration/test-classes && cp -r target/classes $BRADLEY_VET_HOME/commons-configuration/classes && cp -r target/test-classes $BRADLEY_VET_HOME/commons-configuration/test-classes",
       "test_cmd": "cd $BRADLEY_VET_HOME/src/commons-configuration && JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 ~/.local/apache-maven-3.9.9/bin/mvn -Dtest='org.apache.commons.configuration2.Test*,org.apache.commons.configuration2.interpol.Test*,org.apache.commons.configuration2.io.Test*,org.apache.commons.configuration2.tree.Test*,org.apache.commons.configuration2.tree.xpath.Test*' -DfailIfNoTests=false test",
       "source_dirs": [
         "src/commons-configuration/src/main/java"
       ],
-      "classes": "commons-configuration/classes",
-      "tests": "commons-configuration/test-classes",
+      "classes": "src/commons-configuration/target/classes",
+      "tests": "src/commons-configuration/target/test-classes",
       "classpath_file": "commons-configuration/cp.txt",
       "targets": [
         "~org\\.apache\\.commons\\.configuration2\\.[^.]+",

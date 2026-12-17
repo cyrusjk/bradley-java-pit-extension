@@ -38,9 +38,9 @@ REGISTRY = HERE / "vet-corpus.json"
 PROJECT_KEYS = {
     "project", "scope", "repo", "ref", "sha", "jdk", "build_cmd", "test_cmd",
     "source_dirs", "classes", "tests", "classpath_file", "targets", "target_tests",
-    "exclusions", "ksloc", "coordinates",
+    "exclusions", "ksloc", "coordinates", "work_dir",
 }
-REQUIRED = PROJECT_KEYS - {"coordinates"}
+REQUIRED = PROJECT_KEYS - {"coordinates", "work_dir"}
 STRING_FIELDS = ("project", "scope", "repo", "ref", "sha", "jdk", "build_cmd", "test_cmd",
                  "classes", "tests", "classpath_file")
 
@@ -198,8 +198,9 @@ def run_set(entry, home, args, set_name, base, scope_dir):
     excluded = ",".join(x["class"] for x in entry["exclusions"])
     if excluded:
         cmd += ["--excluded-classes", excluded]
+    work_dir = resolve(home, entry["work_dir"]) if entry.get("work_dir") else None
     start = datetime.datetime.now(datetime.timezone.utc)
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    r = subprocess.run(cmd, capture_output=True, text=True, cwd=work_dir)
     if r.returncode != 0:
         print(r.stdout[-4000:])
         print(r.stderr[-4000:], file=sys.stderr)
@@ -227,6 +228,7 @@ def run_set(entry, home, args, set_name, base, scope_dir):
         "threads": args.threads,
         "jdk": jdk_version(java),
         "java_home": java_home,
+        "work_dir": str(work_dir) if work_dir else None,
         "command": cmd,
         "timestamp": start.isoformat(timespec="seconds"),
         "xml": xml_out.name,

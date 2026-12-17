@@ -106,7 +106,11 @@ def run_pit(args):
            "--mutators", args.mutators]
     if args.excluded_classes:
         cmd += ["--excludedClasses", args.excluded_classes]
-    classpath = [pathlib.Path(args.classes), pathlib.Path(args.tests)]
+    # The minion resolves JUnit from the supplied classPathElements (project deps first, then the
+    # runtime jars) instead of pitest-runtime's bundled junit-platform winning over the project's.
+    cmd += ["--includeLaunchClasspath", "false"]
+    # Test classes first, as surefire puts them: test resources shadow main resources.
+    classpath = [pathlib.Path(args.tests), pathlib.Path(args.classes)]
     classpath += [pathlib.Path(p) for p in args.classpath.split(":") if p]
     classpath += [pathlib.Path(j) for j in runtime_jars()]
     for p in classpath:
