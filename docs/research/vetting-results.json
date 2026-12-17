@@ -1,0 +1,2002 @@
+{
+  "cells": [
+    {
+      "kill_rate": 0.2631578947368421,
+      "ksloc": 38.405,
+      "mutator": "bradley.ADD_LAST_VARARG",
+      "n": 21,
+      "novel_sites_mutants": 9,
+      "project": "commons-math3",
+      "reach": 0.5468038015883349,
+      "scope": "numeric-core",
+      "set": "bradley-all",
+      "site_novelty": 0.42857142857142855,
+      "status_counts": {
+        "KILLED": 5,
+        "NO_COVERAGE": 2,
+        "SURVIVED": 14
+      },
+      "survivor_load": 0.3645358677255566,
+      "timeout_rate": 0.0,
+      "viability": 1.0
+    },
+    {
+      "kill_rate": 0.8385650224215246,
+      "ksloc": 38.405,
+      "mutator": "bradley.FIELD_WRITES",
+      "n": 472,
+      "novel_sites_mutants": 445,
+      "project": "commons-math3",
+      "reach": 12.290066397604479,
+      "scope": "numeric-core",
+      "set": "bradley-all",
+      "site_novelty": 0.9427966101694916,
+      "status_counts": {
+        "KILLED": 374,
+        "NO_COVERAGE": 25,
+        "SURVIVED": 72,
+        "TIMED_OUT": 1
+      },
+      "survivor_load": 1.874755891160005,
+      "timeout_rate": 0.00211864406779661,
+      "viability": 1.0
+    },
+    {
+      "kill_rate": 0.8288888888888889,
+      "ksloc": 38.405,
+      "mutator": "bradley.FIELD_WRITES_STRICT",
+      "n": 478,
+      "novel_sites_mutants": 451,
+      "project": "commons-math3",
+      "reach": 12.446296055201145,
+      "scope": "numeric-core",
+      "set": "bradley-all",
+      "site_novelty": 0.9435146443514645,
+      "status_counts": {
+        "KILLED": 373,
+        "NO_COVERAGE": 27,
+        "SURVIVED": 77,
+        "TIMED_OUT": 1
+      },
+      "survivor_load": 2.0049472724905613,
+      "timeout_rate": 0.0020920502092050207,
+      "viability": 1.0
+    },
+    {
+      "kill_rate": null,
+      "ksloc": 38.405,
+      "mutator": "bradley.LOCALE_TURKISH",
+      "n": 6,
+      "novel_sites_mutants": 0,
+      "project": "commons-math3",
+      "reach": 0.1562296575966671,
+      "scope": "numeric-core",
+      "set": "bradley-all",
+      "site_novelty": 0.0,
+      "status_counts": {
+        "NO_COVERAGE": 6
+      },
+      "survivor_load": 0.0,
+      "timeout_rate": 0.0,
+      "viability": 1.0
+    },
+    {
+      "kill_rate": 0.7857142857142857,
+      "ksloc": 38.405,
+      "mutator": "bradley.REMOVE_CHAINED_CALL",
+      "n": 387,
+      "novel_sites_mutants": 55,
+      "project": "commons-math3",
+      "reach": 10.076812914985029,
+      "scope": "numeric-core",
+      "set": "bradley-all",
+      "site_novelty": 0.1421188630490956,
+      "status_counts": {
+        "KILLED": 275,
+        "NO_COVERAGE": 26,
+        "SURVIVED": 75,
+        "TIMED_OUT": 11
+      },
+      "survivor_load": 1.9528707199583386,
+      "timeout_rate": 0.028423772609819122,
+      "viability": 1.0
+    },
+    {
+      "kill_rate": 0.7679180887372014,
+      "ksloc": 38.405,
+      "mutator": "bradley.REMOVE_CHAINED_CALL_STRICT",
+      "n": 328,
+      "novel_sites_mutants": 43,
+      "project": "commons-math3",
+      "reach": 8.540554615284467,
+      "scope": "numeric-core",
+      "set": "bradley-all",
+      "site_novelty": 0.13109756097560976,
+      "status_counts": {
+        "KILLED": 225,
+        "NO_COVERAGE": 26,
+        "SURVIVED": 68,
+        "TIMED_OUT": 9
+      },
+      "survivor_load": 1.7706027860955604,
+      "timeout_rate": 0.027439024390243903,
+      "viability": 1.0
+    },
+    {
+      "kill_rate": 0.3157894736842105,
+      "ksloc": 38.405,
+      "mutator": "bradley.REMOVE_LAST_VARARG",
+      "n": 21,
+      "novel_sites_mutants": 9,
+      "project": "commons-math3",
+      "reach": 0.5468038015883349,
+      "scope": "numeric-core",
+      "set": "bradley-all",
+      "site_novelty": 0.42857142857142855,
+      "status_counts": {
+        "KILLED": 6,
+        "NO_COVERAGE": 2,
+        "SURVIVED": 13
+      },
+      "survivor_load": 0.33849759145944536,
+      "timeout_rate": 0.0,
+      "viability": 1.0
+    },
+    {
+      "kill_rate": 0.5373134328358209,
+      "ksloc": 38.405,
+      "mutator": "bradley.SCREENING_BOOLEAN",
+      "n": 88,
+      "novel_sites_mutants": 6,
+      "project": "commons-math3",
+      "reach": 2.291368311417784,
+      "scope": "numeric-core",
+      "set": "bradley-all",
+      "site_novelty": 0.06818181818181818,
+      "status_counts": {
+        "KILLED": 36,
+        "NO_COVERAGE": 20,
+        "SURVIVED": 31,
+        "TIMED_OUT": 1
+      },
+      "survivor_load": 0.8071865642494467,
+      "timeout_rate": 0.011363636363636364,
+      "viability": 1.0
+    },
+    {
+      "kill_rate": 1.0,
+      "ksloc": 38.405,
+      "mutator": "bradley.SCREENING_EMPTY",
+      "n": 11,
+      "novel_sites_mutants": 7,
+      "project": "commons-math3",
+      "reach": 0.286421038927223,
+      "scope": "numeric-core",
+      "set": "bradley-all",
+      "site_novelty": 0.6363636363636364,
+      "status_counts": {
+        "KILLED": 8,
+        "NO_COVERAGE": 3
+      },
+      "survivor_load": 0.0,
+      "timeout_rate": 0.0,
+      "viability": 1.0
+    },
+    {
+      "kill_rate": 0.9920844327176781,
+      "ksloc": 38.405,
+      "mutator": "bradley.SCREENING_NULL",
+      "n": 460,
+      "novel_sites_mutants": 110,
+      "project": "commons-math3",
+      "reach": 11.977607082411144,
+      "scope": "numeric-core",
+      "set": "bradley-all",
+      "site_novelty": 0.2391304347826087,
+      "status_counts": {
+        "KILLED": 376,
+        "NO_COVERAGE": 81,
+        "SURVIVED": 3
+      },
+      "survivor_load": 0.07811482879833355,
+      "timeout_rate": 0.0,
+      "viability": 1.0
+    },
+    {
+      "kill_rate": 0.9625,
+      "ksloc": 38.405,
+      "mutator": "bradley.SCREENING_VOID",
+      "n": 82,
+      "novel_sites_mutants": 10,
+      "project": "commons-math3",
+      "reach": 2.135138653821117,
+      "scope": "numeric-core",
+      "set": "bradley-all",
+      "site_novelty": 0.12195121951219512,
+      "status_counts": {
+        "KILLED": 77,
+        "NO_COVERAGE": 1,
+        "SURVIVED": 3,
+        "TIMED_OUT": 1
+      },
+      "survivor_load": 0.07811482879833355,
+      "timeout_rate": 0.012195121951219513,
+      "viability": 1.0
+    },
+    {
+      "kill_rate": 0.9155206286836935,
+      "ksloc": 38.405,
+      "mutator": "bradley.SCREENING_ZERO",
+      "n": 579,
+      "novel_sites_mutants": 128,
+      "project": "commons-math3",
+      "reach": 15.076161958078375,
+      "scope": "numeric-core",
+      "set": "bradley-all",
+      "site_novelty": 0.22107081174438686,
+      "status_counts": {
+        "KILLED": 466,
+        "NO_COVERAGE": 68,
+        "SURVIVED": 43,
+        "TIMED_OUT": 2
+      },
+      "survivor_load": 1.1196458794427808,
+      "timeout_rate": 0.0034542314335060447,
+      "viability": 1.0
+    },
+    {
+      "kill_rate": 0.5378590078328982,
+      "ksloc": 38.405,
+      "mutator": "bradley.SWAP_PARAMS",
+      "n": 446,
+      "novel_sites_mutants": 281,
+      "project": "commons-math3",
+      "reach": 11.613071214685588,
+      "scope": "numeric-core",
+      "set": "bradley-all",
+      "site_novelty": 0.6300448430493274,
+      "status_counts": {
+        "KILLED": 206,
+        "NO_COVERAGE": 61,
+        "SURVIVED": 177,
+        "TIMED_OUT": 2
+      },
+      "survivor_load": 4.60877489910168,
+      "timeout_rate": 0.004484304932735426,
+      "viability": 1.0
+    },
+    {
+      "kill_rate": 0.5927021696252466,
+      "ksloc": 38.405,
+      "mutator": "org.pitest.mutationtest.engine.gregor.mutators.ConditionalsBoundaryMutator",
+      "n": 1096,
+      "novel_sites_mutants": null,
+      "project": "commons-math3",
+      "reach": 28.537950787657856,
+      "scope": "numeric-core",
+      "set": "pit-defaults",
+      "site_novelty": null,
+      "status_counts": {
+        "KILLED": 601,
+        "NO_COVERAGE": 79,
+        "SURVIVED": 413,
+        "TIMED_OUT": 3
+      },
+      "survivor_load": 10.753808097903919,
+      "timeout_rate": 0.002737226277372263,
+      "viability": 1.0
+    },
+    {
+      "kill_rate": 0.9393939393939394,
+      "ksloc": 38.405,
+      "mutator": "org.pitest.mutationtest.engine.gregor.mutators.IncrementsMutator",
+      "n": 38,
+      "novel_sites_mutants": null,
+      "project": "commons-math3",
+      "reach": 0.989454498112225,
+      "scope": "numeric-core",
+      "set": "pit-defaults",
+      "site_novelty": null,
+      "status_counts": {
+        "KILLED": 31,
+        "NO_COVERAGE": 5,
+        "SURVIVED": 2
+      },
+      "survivor_load": 0.05207655253222237,
+      "timeout_rate": 0.0,
+      "viability": 1.0
+    },
+    {
+      "kill_rate": 0.970873786407767,
+      "ksloc": 38.405,
+      "mutator": "org.pitest.mutationtest.engine.gregor.mutators.InvertNegsMutator",
+      "n": 115,
+      "novel_sites_mutants": null,
+      "project": "commons-math3",
+      "reach": 2.994401770602786,
+      "scope": "numeric-core",
+      "set": "pit-defaults",
+      "site_novelty": null,
+      "status_counts": {
+        "KILLED": 100,
+        "NO_COVERAGE": 12,
+        "SURVIVED": 3
+      },
+      "survivor_load": 0.07811482879833355,
+      "timeout_rate": 0.0,
+      "viability": 1.0
+    },
+    {
+      "kill_rate": 0.8900900900900901,
+      "ksloc": 38.405,
+      "mutator": "org.pitest.mutationtest.engine.gregor.mutators.MathMutator",
+      "n": 2966,
+      "novel_sites_mutants": null,
+      "project": "commons-math3",
+      "reach": 77.22952740528576,
+      "scope": "numeric-core",
+      "set": "pit-defaults",
+      "site_novelty": null,
+      "status_counts": {
+        "KILLED": 2470,
+        "NO_COVERAGE": 166,
+        "SURVIVED": 305,
+        "TIMED_OUT": 25
+      },
+      "survivor_load": 7.941674261163911,
+      "timeout_rate": 0.008428860418071477,
+      "viability": 1.0
+    },
+    {
+      "kill_rate": 0.6301824212271974,
+      "ksloc": 38.405,
+      "mutator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE",
+      "n": 623,
+      "novel_sites_mutants": null,
+      "project": "commons-math3",
+      "reach": 16.221846113787265,
+      "scope": "numeric-core",
+      "set": "pit-defaults",
+      "site_novelty": null,
+      "status_counts": {
+        "KILLED": 380,
+        "NO_COVERAGE": 16,
+        "SURVIVED": 223,
+        "TIMED_OUT": 4
+      },
+      "survivor_load": 5.806535607342794,
+      "timeout_rate": 0.006420545746388443,
+      "viability": 1.0
+    },
+    {
+      "kill_rate": 0.7934458788480635,
+      "ksloc": 38.405,
+      "mutator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_ORDER_ELSE",
+      "n": 1096,
+      "novel_sites_mutants": null,
+      "project": "commons-math3",
+      "reach": 28.537950787657856,
+      "scope": "numeric-core",
+      "set": "pit-defaults",
+      "site_novelty": null,
+      "status_counts": {
+        "KILLED": 799,
+        "NO_COVERAGE": 79,
+        "SURVIVED": 208,
+        "TIMED_OUT": 10
+      },
+      "survivor_load": 5.415961463351126,
+      "timeout_rate": 0.009124087591240875,
+      "viability": 1.0
+    },
+    {
+      "kill_rate": 0.7138364779874213,
+      "ksloc": 38.405,
+      "mutator": "org.pitest.mutationtest.engine.gregor.mutators.VoidMethodCallMutator",
+      "n": 338,
+      "novel_sites_mutants": null,
+      "project": "commons-math3",
+      "reach": 8.80093737794558,
+      "scope": "numeric-core",
+      "set": "pit-defaults",
+      "site_novelty": null,
+      "status_counts": {
+        "KILLED": 227,
+        "NO_COVERAGE": 18,
+        "SURVIVED": 91,
+        "TIMED_OUT": 2
+      },
+      "survivor_load": 2.3694831402161176,
+      "timeout_rate": 0.005917159763313609,
+      "viability": 1.0
+    },
+    {
+      "kill_rate": 0.8048780487804879,
+      "ksloc": 38.405,
+      "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.BooleanFalseReturnValsMutator",
+      "n": 62,
+      "novel_sites_mutants": null,
+      "project": "commons-math3",
+      "reach": 1.6143731284988934,
+      "scope": "numeric-core",
+      "set": "pit-defaults",
+      "site_novelty": null,
+      "status_counts": {
+        "KILLED": 33,
+        "NO_COVERAGE": 20,
+        "SURVIVED": 8,
+        "TIMED_OUT": 1
+      },
+      "survivor_load": 0.20830621012888947,
+      "timeout_rate": 0.016129032258064516,
+      "viability": 1.0
+    },
+    {
+      "kill_rate": 0.975609756097561,
+      "ksloc": 38.405,
+      "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.BooleanTrueReturnValsMutator",
+      "n": 55,
+      "novel_sites_mutants": null,
+      "project": "commons-math3",
+      "reach": 1.432105194636115,
+      "scope": "numeric-core",
+      "set": "pit-defaults",
+      "site_novelty": null,
+      "status_counts": {
+        "KILLED": 40,
+        "NO_COVERAGE": 14,
+        "SURVIVED": 1
+      },
+      "survivor_load": 0.026038276266111184,
+      "timeout_rate": 0.0,
+      "viability": 1.0
+    },
+    {
+      "kill_rate": 1.0,
+      "ksloc": 38.405,
+      "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.EmptyObjectReturnValsMutator",
+      "n": 13,
+      "novel_sites_mutants": null,
+      "project": "commons-math3",
+      "reach": 0.33849759145944536,
+      "scope": "numeric-core",
+      "set": "pit-defaults",
+      "site_novelty": null,
+      "status_counts": {
+        "KILLED": 9,
+        "NO_COVERAGE": 4
+      },
+      "survivor_load": 0.0,
+      "timeout_rate": 0.0,
+      "viability": 1.0
+    },
+    {
+      "kill_rate": 0.9863013698630136,
+      "ksloc": 38.405,
+      "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.NullReturnValsMutator",
+      "n": 542,
+      "novel_sites_mutants": null,
+      "project": "commons-math3",
+      "reach": 14.112745736232261,
+      "scope": "numeric-core",
+      "set": "pit-defaults",
+      "site_novelty": null,
+      "status_counts": {
+        "KILLED": 432,
+        "NO_COVERAGE": 104,
+        "SURVIVED": 6
+      },
+      "survivor_load": 0.1562296575966671,
+      "timeout_rate": 0.0,
+      "viability": 1.0
+    },
+    {
+      "kill_rate": 0.9246935201401051,
+      "ksloc": 38.405,
+      "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.PrimitiveReturnsMutator",
+      "n": 685,
+      "novel_sites_mutants": null,
+      "project": "commons-math3",
+      "reach": 17.83621924228616,
+      "scope": "numeric-core",
+      "set": "pit-defaults",
+      "site_novelty": null,
+      "status_counts": {
+        "KILLED": 528,
+        "NO_COVERAGE": 112,
+        "SURVIVED": 43,
+        "TIMED_OUT": 2
+      },
+      "survivor_load": 1.1196458794427808,
+      "timeout_rate": 0.00291970802919708,
+      "viability": 1.0
+    }
+  ],
+  "classifications": null,
+  "gate_failures": {
+    "bradley-all/bradley.ADD_LAST_VARARG": [
+      "evidence"
+    ],
+    "bradley-all/bradley.FIELD_WRITES": [
+      "evidence"
+    ],
+    "bradley-all/bradley.FIELD_WRITES_STRICT": [
+      "evidence"
+    ],
+    "bradley-all/bradley.LOCALE_TURKISH": [
+      "evidence"
+    ],
+    "bradley-all/bradley.REMOVE_CHAINED_CALL": [
+      "timeout",
+      "evidence"
+    ],
+    "bradley-all/bradley.REMOVE_CHAINED_CALL_STRICT": [
+      "timeout",
+      "evidence"
+    ],
+    "bradley-all/bradley.REMOVE_LAST_VARARG": [
+      "evidence"
+    ],
+    "bradley-all/bradley.SCREENING_BOOLEAN": [
+      "evidence"
+    ],
+    "bradley-all/bradley.SCREENING_EMPTY": [
+      "evidence"
+    ],
+    "bradley-all/bradley.SCREENING_NULL": [
+      "evidence"
+    ],
+    "bradley-all/bradley.SCREENING_VOID": [
+      "evidence"
+    ],
+    "bradley-all/bradley.SCREENING_ZERO": [
+      "evidence"
+    ],
+    "bradley-all/bradley.SWAP_PARAMS": [
+      "evidence"
+    ],
+    "pit-defaults/org.pitest.mutationtest.engine.gregor.mutators.ConditionalsBoundaryMutator": [
+      "evidence"
+    ],
+    "pit-defaults/org.pitest.mutationtest.engine.gregor.mutators.IncrementsMutator": [
+      "evidence"
+    ],
+    "pit-defaults/org.pitest.mutationtest.engine.gregor.mutators.InvertNegsMutator": [
+      "evidence"
+    ],
+    "pit-defaults/org.pitest.mutationtest.engine.gregor.mutators.MathMutator": [
+      "evidence"
+    ],
+    "pit-defaults/org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE": [
+      "evidence"
+    ],
+    "pit-defaults/org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_ORDER_ELSE": [
+      "evidence"
+    ],
+    "pit-defaults/org.pitest.mutationtest.engine.gregor.mutators.VoidMethodCallMutator": [
+      "evidence"
+    ],
+    "pit-defaults/org.pitest.mutationtest.engine.gregor.mutators.returns.BooleanFalseReturnValsMutator": [
+      "evidence"
+    ],
+    "pit-defaults/org.pitest.mutationtest.engine.gregor.mutators.returns.BooleanTrueReturnValsMutator": [
+      "evidence"
+    ],
+    "pit-defaults/org.pitest.mutationtest.engine.gregor.mutators.returns.EmptyObjectReturnValsMutator": [
+      "evidence"
+    ],
+    "pit-defaults/org.pitest.mutationtest.engine.gregor.mutators.returns.NullReturnValsMutator": [
+      "evidence"
+    ],
+    "pit-defaults/org.pitest.mutationtest.engine.gregor.mutators.returns.PrimitiveReturnsMutator": [
+      "evidence"
+    ]
+  },
+  "generated_by": "scripts/vet_score.py",
+  "pooled": [
+    {
+      "evidence_grade": {
+        "grade": "E0",
+        "reason": "N=21 < 100; no usefulness grade (insufficient evidence)"
+      },
+      "gates": {
+        "evidence": {
+          "detail": "N=21 (need >= 100), scopes=1 (need >= 3)",
+          "status": "FAIL"
+        },
+        "novelty": {
+          "detail": "site novelty 0.429 < 0.5; unique yield needs classification",
+          "status": "PENDING"
+        },
+        "soundness": {
+          "detail": "v>=0.99 pooled, scopes N>=200 v>=0.98",
+          "status": "PASS"
+        },
+        "stability": {
+          "detail": "no repeat run data for this mutator",
+          "status": "NOT_AVAILABLE"
+        },
+        "timeout": {
+          "detail": "timeout rate 0.000 vs <= 0.02",
+          "status": "PASS"
+        }
+      },
+      "kill_rate": 0.2631578947368421,
+      "ksloc": 38.405,
+      "mutator": "bradley.ADD_LAST_VARARG",
+      "n": 21,
+      "novel_sites_mutants": 9,
+      "projects": 1,
+      "reach": 0.5468038015883349,
+      "scope_refs": [
+        "commons-math3/numeric-core"
+      ],
+      "scopes": 1,
+      "set": "bradley-all",
+      "site_novelty": 0.42857142857142855,
+      "status_counts": {
+        "KILLED": 5,
+        "NO_COVERAGE": 2,
+        "SURVIVED": 14
+      },
+      "survivor_load": 0.3645358677255566,
+      "timeout_rate": 0.0,
+      "viability": 1.0
+    },
+    {
+      "evidence_grade": {
+        "grade": "E1",
+        "reason": "N=472 >= 100 on 1 scope(s)"
+      },
+      "gates": {
+        "evidence": {
+          "detail": "N=472 (need >= 100), scopes=1 (need >= 3)",
+          "status": "FAIL"
+        },
+        "novelty": {
+          "detail": "site novelty 0.943 >= 0.5",
+          "status": "PASS"
+        },
+        "soundness": {
+          "detail": "v>=0.99 pooled, scopes N>=200 v>=0.98",
+          "status": "PASS"
+        },
+        "stability": {
+          "detail": "no repeat run data for this mutator",
+          "status": "NOT_AVAILABLE"
+        },
+        "timeout": {
+          "detail": "timeout rate 0.002 vs <= 0.02",
+          "status": "PASS"
+        }
+      },
+      "kill_rate": 0.8385650224215246,
+      "ksloc": 38.405,
+      "mutator": "bradley.FIELD_WRITES",
+      "n": 472,
+      "novel_sites_mutants": 445,
+      "projects": 1,
+      "reach": 12.290066397604479,
+      "scope_refs": [
+        "commons-math3/numeric-core"
+      ],
+      "scopes": 1,
+      "set": "bradley-all",
+      "site_novelty": 0.9427966101694916,
+      "status_counts": {
+        "KILLED": 374,
+        "NO_COVERAGE": 25,
+        "SURVIVED": 72,
+        "TIMED_OUT": 1
+      },
+      "survivor_load": 1.874755891160005,
+      "timeout_rate": 0.00211864406779661,
+      "viability": 1.0
+    },
+    {
+      "evidence_grade": {
+        "grade": "E1",
+        "reason": "N=478 >= 100 on 1 scope(s)"
+      },
+      "gates": {
+        "evidence": {
+          "detail": "N=478 (need >= 100), scopes=1 (need >= 3)",
+          "status": "FAIL"
+        },
+        "novelty": {
+          "detail": "site novelty 0.944 >= 0.5",
+          "status": "PASS"
+        },
+        "soundness": {
+          "detail": "v>=0.99 pooled, scopes N>=200 v>=0.98",
+          "status": "PASS"
+        },
+        "stability": {
+          "detail": "no repeat run data for this mutator",
+          "status": "NOT_AVAILABLE"
+        },
+        "timeout": {
+          "detail": "timeout rate 0.002 vs <= 0.02",
+          "status": "PASS"
+        }
+      },
+      "kill_rate": 0.8288888888888889,
+      "ksloc": 38.405,
+      "mutator": "bradley.FIELD_WRITES_STRICT",
+      "n": 478,
+      "novel_sites_mutants": 451,
+      "projects": 1,
+      "reach": 12.446296055201145,
+      "scope_refs": [
+        "commons-math3/numeric-core"
+      ],
+      "scopes": 1,
+      "set": "bradley-all",
+      "site_novelty": 0.9435146443514645,
+      "status_counts": {
+        "KILLED": 373,
+        "NO_COVERAGE": 27,
+        "SURVIVED": 77,
+        "TIMED_OUT": 1
+      },
+      "survivor_load": 2.0049472724905613,
+      "timeout_rate": 0.0020920502092050207,
+      "viability": 1.0
+    },
+    {
+      "evidence_grade": {
+        "grade": "E0",
+        "reason": "N=6 < 100; no usefulness grade (insufficient evidence)"
+      },
+      "gates": {
+        "evidence": {
+          "detail": "N=6 (need >= 100), scopes=1 (need >= 3)",
+          "status": "FAIL"
+        },
+        "novelty": {
+          "detail": "site novelty 0.000 < 0.5; unique yield needs classification",
+          "status": "PENDING"
+        },
+        "soundness": {
+          "detail": "v>=0.99 pooled, scopes N>=200 v>=0.98",
+          "status": "PASS"
+        },
+        "stability": {
+          "detail": "no repeat run data for this mutator",
+          "status": "NOT_AVAILABLE"
+        },
+        "timeout": {
+          "detail": "timeout rate 0.000 vs <= 0.02",
+          "status": "PASS"
+        }
+      },
+      "kill_rate": null,
+      "ksloc": 38.405,
+      "mutator": "bradley.LOCALE_TURKISH",
+      "n": 6,
+      "novel_sites_mutants": 0,
+      "projects": 1,
+      "reach": 0.1562296575966671,
+      "scope_refs": [
+        "commons-math3/numeric-core"
+      ],
+      "scopes": 1,
+      "set": "bradley-all",
+      "site_novelty": 0.0,
+      "status_counts": {
+        "NO_COVERAGE": 6
+      },
+      "survivor_load": 0.0,
+      "timeout_rate": 0.0,
+      "viability": 1.0
+    },
+    {
+      "evidence_grade": {
+        "grade": "E1",
+        "reason": "N=387 >= 100 on 1 scope(s)"
+      },
+      "gates": {
+        "evidence": {
+          "detail": "N=387 (need >= 100), scopes=1 (need >= 3)",
+          "status": "FAIL"
+        },
+        "novelty": {
+          "detail": "site novelty 0.142 < 0.5; unique yield needs classification",
+          "status": "PENDING"
+        },
+        "soundness": {
+          "detail": "v>=0.99 pooled, scopes N>=200 v>=0.98",
+          "status": "PASS"
+        },
+        "stability": {
+          "detail": "no repeat run data for this mutator",
+          "status": "NOT_AVAILABLE"
+        },
+        "timeout": {
+          "detail": "timeout rate 0.028 vs <= 0.02",
+          "status": "FAIL"
+        }
+      },
+      "kill_rate": 0.7857142857142857,
+      "ksloc": 38.405,
+      "mutator": "bradley.REMOVE_CHAINED_CALL",
+      "n": 387,
+      "novel_sites_mutants": 55,
+      "projects": 1,
+      "reach": 10.076812914985029,
+      "scope_refs": [
+        "commons-math3/numeric-core"
+      ],
+      "scopes": 1,
+      "set": "bradley-all",
+      "site_novelty": 0.1421188630490956,
+      "status_counts": {
+        "KILLED": 275,
+        "NO_COVERAGE": 26,
+        "SURVIVED": 75,
+        "TIMED_OUT": 11
+      },
+      "survivor_load": 1.9528707199583386,
+      "timeout_rate": 0.028423772609819122,
+      "viability": 1.0
+    },
+    {
+      "evidence_grade": {
+        "grade": "E1",
+        "reason": "N=328 >= 100 on 1 scope(s)"
+      },
+      "gates": {
+        "evidence": {
+          "detail": "N=328 (need >= 100), scopes=1 (need >= 3)",
+          "status": "FAIL"
+        },
+        "novelty": {
+          "detail": "site novelty 0.131 < 0.5; unique yield needs classification",
+          "status": "PENDING"
+        },
+        "soundness": {
+          "detail": "v>=0.99 pooled, scopes N>=200 v>=0.98",
+          "status": "PASS"
+        },
+        "stability": {
+          "detail": "no repeat run data for this mutator",
+          "status": "NOT_AVAILABLE"
+        },
+        "timeout": {
+          "detail": "timeout rate 0.027 vs <= 0.02",
+          "status": "FAIL"
+        }
+      },
+      "kill_rate": 0.7679180887372014,
+      "ksloc": 38.405,
+      "mutator": "bradley.REMOVE_CHAINED_CALL_STRICT",
+      "n": 328,
+      "novel_sites_mutants": 43,
+      "projects": 1,
+      "reach": 8.540554615284467,
+      "scope_refs": [
+        "commons-math3/numeric-core"
+      ],
+      "scopes": 1,
+      "set": "bradley-all",
+      "site_novelty": 0.13109756097560976,
+      "status_counts": {
+        "KILLED": 225,
+        "NO_COVERAGE": 26,
+        "SURVIVED": 68,
+        "TIMED_OUT": 9
+      },
+      "survivor_load": 1.7706027860955604,
+      "timeout_rate": 0.027439024390243903,
+      "viability": 1.0
+    },
+    {
+      "evidence_grade": {
+        "grade": "E0",
+        "reason": "N=21 < 100; no usefulness grade (insufficient evidence)"
+      },
+      "gates": {
+        "evidence": {
+          "detail": "N=21 (need >= 100), scopes=1 (need >= 3)",
+          "status": "FAIL"
+        },
+        "novelty": {
+          "detail": "site novelty 0.429 < 0.5; unique yield needs classification",
+          "status": "PENDING"
+        },
+        "soundness": {
+          "detail": "v>=0.99 pooled, scopes N>=200 v>=0.98",
+          "status": "PASS"
+        },
+        "stability": {
+          "detail": "no repeat run data for this mutator",
+          "status": "NOT_AVAILABLE"
+        },
+        "timeout": {
+          "detail": "timeout rate 0.000 vs <= 0.02",
+          "status": "PASS"
+        }
+      },
+      "kill_rate": 0.3157894736842105,
+      "ksloc": 38.405,
+      "mutator": "bradley.REMOVE_LAST_VARARG",
+      "n": 21,
+      "novel_sites_mutants": 9,
+      "projects": 1,
+      "reach": 0.5468038015883349,
+      "scope_refs": [
+        "commons-math3/numeric-core"
+      ],
+      "scopes": 1,
+      "set": "bradley-all",
+      "site_novelty": 0.42857142857142855,
+      "status_counts": {
+        "KILLED": 6,
+        "NO_COVERAGE": 2,
+        "SURVIVED": 13
+      },
+      "survivor_load": 0.33849759145944536,
+      "timeout_rate": 0.0,
+      "viability": 1.0
+    },
+    {
+      "evidence_grade": {
+        "grade": "E0",
+        "reason": "N=88 < 100; no usefulness grade (insufficient evidence)"
+      },
+      "gates": {
+        "evidence": {
+          "detail": "N=88 (need >= 100), scopes=1 (need >= 3)",
+          "status": "FAIL"
+        },
+        "novelty": {
+          "detail": "site novelty 0.068 < 0.5; unique yield needs classification",
+          "status": "PENDING"
+        },
+        "soundness": {
+          "detail": "v>=0.99 pooled, scopes N>=200 v>=0.98",
+          "status": "PASS"
+        },
+        "stability": {
+          "detail": "no repeat run data for this mutator",
+          "status": "NOT_AVAILABLE"
+        },
+        "timeout": {
+          "detail": "timeout rate 0.011 vs <= 0.02",
+          "status": "PASS"
+        }
+      },
+      "kill_rate": 0.5373134328358209,
+      "ksloc": 38.405,
+      "mutator": "bradley.SCREENING_BOOLEAN",
+      "n": 88,
+      "novel_sites_mutants": 6,
+      "projects": 1,
+      "reach": 2.291368311417784,
+      "scope_refs": [
+        "commons-math3/numeric-core"
+      ],
+      "scopes": 1,
+      "set": "bradley-all",
+      "site_novelty": 0.06818181818181818,
+      "status_counts": {
+        "KILLED": 36,
+        "NO_COVERAGE": 20,
+        "SURVIVED": 31,
+        "TIMED_OUT": 1
+      },
+      "survivor_load": 0.8071865642494467,
+      "timeout_rate": 0.011363636363636364,
+      "viability": 1.0
+    },
+    {
+      "evidence_grade": {
+        "grade": "E0",
+        "reason": "N=11 < 100; no usefulness grade (insufficient evidence)"
+      },
+      "gates": {
+        "evidence": {
+          "detail": "N=11 (need >= 100), scopes=1 (need >= 3)",
+          "status": "FAIL"
+        },
+        "novelty": {
+          "detail": "site novelty 0.636 >= 0.5",
+          "status": "PASS"
+        },
+        "soundness": {
+          "detail": "v>=0.99 pooled, scopes N>=200 v>=0.98",
+          "status": "PASS"
+        },
+        "stability": {
+          "detail": "no repeat run data for this mutator",
+          "status": "NOT_AVAILABLE"
+        },
+        "timeout": {
+          "detail": "timeout rate 0.000 vs <= 0.02",
+          "status": "PASS"
+        }
+      },
+      "kill_rate": 1.0,
+      "ksloc": 38.405,
+      "mutator": "bradley.SCREENING_EMPTY",
+      "n": 11,
+      "novel_sites_mutants": 7,
+      "projects": 1,
+      "reach": 0.286421038927223,
+      "scope_refs": [
+        "commons-math3/numeric-core"
+      ],
+      "scopes": 1,
+      "set": "bradley-all",
+      "site_novelty": 0.6363636363636364,
+      "status_counts": {
+        "KILLED": 8,
+        "NO_COVERAGE": 3
+      },
+      "survivor_load": 0.0,
+      "timeout_rate": 0.0,
+      "viability": 1.0
+    },
+    {
+      "evidence_grade": {
+        "grade": "E1",
+        "reason": "N=460 >= 100 on 1 scope(s)"
+      },
+      "gates": {
+        "evidence": {
+          "detail": "N=460 (need >= 100), scopes=1 (need >= 3)",
+          "status": "FAIL"
+        },
+        "novelty": {
+          "detail": "site novelty 0.239 < 0.5; unique yield needs classification",
+          "status": "PENDING"
+        },
+        "soundness": {
+          "detail": "v>=0.99 pooled, scopes N>=200 v>=0.98",
+          "status": "PASS"
+        },
+        "stability": {
+          "detail": "no repeat run data for this mutator",
+          "status": "NOT_AVAILABLE"
+        },
+        "timeout": {
+          "detail": "timeout rate 0.000 vs <= 0.02",
+          "status": "PASS"
+        }
+      },
+      "kill_rate": 0.9920844327176781,
+      "ksloc": 38.405,
+      "mutator": "bradley.SCREENING_NULL",
+      "n": 460,
+      "novel_sites_mutants": 110,
+      "projects": 1,
+      "reach": 11.977607082411144,
+      "scope_refs": [
+        "commons-math3/numeric-core"
+      ],
+      "scopes": 1,
+      "set": "bradley-all",
+      "site_novelty": 0.2391304347826087,
+      "status_counts": {
+        "KILLED": 376,
+        "NO_COVERAGE": 81,
+        "SURVIVED": 3
+      },
+      "survivor_load": 0.07811482879833355,
+      "timeout_rate": 0.0,
+      "viability": 1.0
+    },
+    {
+      "evidence_grade": {
+        "grade": "E0",
+        "reason": "N=82 < 100; no usefulness grade (insufficient evidence)"
+      },
+      "gates": {
+        "evidence": {
+          "detail": "N=82 (need >= 100), scopes=1 (need >= 3)",
+          "status": "FAIL"
+        },
+        "novelty": {
+          "detail": "site novelty 0.122 < 0.5; unique yield needs classification",
+          "status": "PENDING"
+        },
+        "soundness": {
+          "detail": "v>=0.99 pooled, scopes N>=200 v>=0.98",
+          "status": "PASS"
+        },
+        "stability": {
+          "detail": "no repeat run data for this mutator",
+          "status": "NOT_AVAILABLE"
+        },
+        "timeout": {
+          "detail": "timeout rate 0.012 vs <= 0.02",
+          "status": "PASS"
+        }
+      },
+      "kill_rate": 0.9625,
+      "ksloc": 38.405,
+      "mutator": "bradley.SCREENING_VOID",
+      "n": 82,
+      "novel_sites_mutants": 10,
+      "projects": 1,
+      "reach": 2.135138653821117,
+      "scope_refs": [
+        "commons-math3/numeric-core"
+      ],
+      "scopes": 1,
+      "set": "bradley-all",
+      "site_novelty": 0.12195121951219512,
+      "status_counts": {
+        "KILLED": 77,
+        "NO_COVERAGE": 1,
+        "SURVIVED": 3,
+        "TIMED_OUT": 1
+      },
+      "survivor_load": 0.07811482879833355,
+      "timeout_rate": 0.012195121951219513,
+      "viability": 1.0
+    },
+    {
+      "evidence_grade": {
+        "grade": "E1",
+        "reason": "N=579 >= 100 on 1 scope(s)"
+      },
+      "gates": {
+        "evidence": {
+          "detail": "N=579 (need >= 100), scopes=1 (need >= 3)",
+          "status": "FAIL"
+        },
+        "novelty": {
+          "detail": "site novelty 0.221 < 0.5; unique yield needs classification",
+          "status": "PENDING"
+        },
+        "soundness": {
+          "detail": "v>=0.99 pooled, scopes N>=200 v>=0.98",
+          "status": "PASS"
+        },
+        "stability": {
+          "detail": "no repeat run data for this mutator",
+          "status": "NOT_AVAILABLE"
+        },
+        "timeout": {
+          "detail": "timeout rate 0.003 vs <= 0.02",
+          "status": "PASS"
+        }
+      },
+      "kill_rate": 0.9155206286836935,
+      "ksloc": 38.405,
+      "mutator": "bradley.SCREENING_ZERO",
+      "n": 579,
+      "novel_sites_mutants": 128,
+      "projects": 1,
+      "reach": 15.076161958078375,
+      "scope_refs": [
+        "commons-math3/numeric-core"
+      ],
+      "scopes": 1,
+      "set": "bradley-all",
+      "site_novelty": 0.22107081174438686,
+      "status_counts": {
+        "KILLED": 466,
+        "NO_COVERAGE": 68,
+        "SURVIVED": 43,
+        "TIMED_OUT": 2
+      },
+      "survivor_load": 1.1196458794427808,
+      "timeout_rate": 0.0034542314335060447,
+      "viability": 1.0
+    },
+    {
+      "evidence_grade": {
+        "grade": "E1",
+        "reason": "N=446 >= 100 on 1 scope(s)"
+      },
+      "gates": {
+        "evidence": {
+          "detail": "N=446 (need >= 100), scopes=1 (need >= 3)",
+          "status": "FAIL"
+        },
+        "novelty": {
+          "detail": "site novelty 0.630 >= 0.5",
+          "status": "PASS"
+        },
+        "soundness": {
+          "detail": "v>=0.99 pooled, scopes N>=200 v>=0.98",
+          "status": "PASS"
+        },
+        "stability": {
+          "detail": "no repeat run data for this mutator",
+          "status": "NOT_AVAILABLE"
+        },
+        "timeout": {
+          "detail": "timeout rate 0.004 vs <= 0.02",
+          "status": "PASS"
+        }
+      },
+      "kill_rate": 0.5378590078328982,
+      "ksloc": 38.405,
+      "mutator": "bradley.SWAP_PARAMS",
+      "n": 446,
+      "novel_sites_mutants": 281,
+      "projects": 1,
+      "reach": 11.613071214685588,
+      "scope_refs": [
+        "commons-math3/numeric-core"
+      ],
+      "scopes": 1,
+      "set": "bradley-all",
+      "site_novelty": 0.6300448430493274,
+      "status_counts": {
+        "KILLED": 206,
+        "NO_COVERAGE": 61,
+        "SURVIVED": 177,
+        "TIMED_OUT": 2
+      },
+      "survivor_load": 4.60877489910168,
+      "timeout_rate": 0.004484304932735426,
+      "viability": 1.0
+    },
+    {
+      "evidence_grade": {
+        "grade": "E1",
+        "reason": "N=1096 >= 100 on 1 scope(s)"
+      },
+      "gates": {
+        "evidence": {
+          "detail": "N=1096 (need >= 100), scopes=1 (need >= 3)",
+          "status": "FAIL"
+        },
+        "novelty": {
+          "detail": "PIT baseline set; site novelty is measured against it",
+          "status": "N/A"
+        },
+        "soundness": {
+          "detail": "v>=0.99 pooled, scopes N>=200 v>=0.98",
+          "status": "PASS"
+        },
+        "stability": {
+          "detail": "no repeat run data for this mutator",
+          "status": "NOT_AVAILABLE"
+        },
+        "timeout": {
+          "detail": "timeout rate 0.003 vs <= 0.02",
+          "status": "PASS"
+        }
+      },
+      "kill_rate": 0.5927021696252466,
+      "ksloc": 38.405,
+      "mutator": "org.pitest.mutationtest.engine.gregor.mutators.ConditionalsBoundaryMutator",
+      "n": 1096,
+      "novel_sites_mutants": null,
+      "projects": 1,
+      "reach": 28.537950787657856,
+      "scope_refs": [
+        "commons-math3/numeric-core"
+      ],
+      "scopes": 1,
+      "set": "pit-defaults",
+      "site_novelty": null,
+      "status_counts": {
+        "KILLED": 601,
+        "NO_COVERAGE": 79,
+        "SURVIVED": 413,
+        "TIMED_OUT": 3
+      },
+      "survivor_load": 10.753808097903919,
+      "timeout_rate": 0.002737226277372263,
+      "viability": 1.0
+    },
+    {
+      "evidence_grade": {
+        "grade": "E0",
+        "reason": "N=38 < 100; no usefulness grade (insufficient evidence)"
+      },
+      "gates": {
+        "evidence": {
+          "detail": "N=38 (need >= 100), scopes=1 (need >= 3)",
+          "status": "FAIL"
+        },
+        "novelty": {
+          "detail": "PIT baseline set; site novelty is measured against it",
+          "status": "N/A"
+        },
+        "soundness": {
+          "detail": "v>=0.99 pooled, scopes N>=200 v>=0.98",
+          "status": "PASS"
+        },
+        "stability": {
+          "detail": "no repeat run data for this mutator",
+          "status": "NOT_AVAILABLE"
+        },
+        "timeout": {
+          "detail": "timeout rate 0.000 vs <= 0.02",
+          "status": "PASS"
+        }
+      },
+      "kill_rate": 0.9393939393939394,
+      "ksloc": 38.405,
+      "mutator": "org.pitest.mutationtest.engine.gregor.mutators.IncrementsMutator",
+      "n": 38,
+      "novel_sites_mutants": null,
+      "projects": 1,
+      "reach": 0.989454498112225,
+      "scope_refs": [
+        "commons-math3/numeric-core"
+      ],
+      "scopes": 1,
+      "set": "pit-defaults",
+      "site_novelty": null,
+      "status_counts": {
+        "KILLED": 31,
+        "NO_COVERAGE": 5,
+        "SURVIVED": 2
+      },
+      "survivor_load": 0.05207655253222237,
+      "timeout_rate": 0.0,
+      "viability": 1.0
+    },
+    {
+      "evidence_grade": {
+        "grade": "E1",
+        "reason": "N=115 >= 100 on 1 scope(s)"
+      },
+      "gates": {
+        "evidence": {
+          "detail": "N=115 (need >= 100), scopes=1 (need >= 3)",
+          "status": "FAIL"
+        },
+        "novelty": {
+          "detail": "PIT baseline set; site novelty is measured against it",
+          "status": "N/A"
+        },
+        "soundness": {
+          "detail": "v>=0.99 pooled, scopes N>=200 v>=0.98",
+          "status": "PASS"
+        },
+        "stability": {
+          "detail": "no repeat run data for this mutator",
+          "status": "NOT_AVAILABLE"
+        },
+        "timeout": {
+          "detail": "timeout rate 0.000 vs <= 0.02",
+          "status": "PASS"
+        }
+      },
+      "kill_rate": 0.970873786407767,
+      "ksloc": 38.405,
+      "mutator": "org.pitest.mutationtest.engine.gregor.mutators.InvertNegsMutator",
+      "n": 115,
+      "novel_sites_mutants": null,
+      "projects": 1,
+      "reach": 2.994401770602786,
+      "scope_refs": [
+        "commons-math3/numeric-core"
+      ],
+      "scopes": 1,
+      "set": "pit-defaults",
+      "site_novelty": null,
+      "status_counts": {
+        "KILLED": 100,
+        "NO_COVERAGE": 12,
+        "SURVIVED": 3
+      },
+      "survivor_load": 0.07811482879833355,
+      "timeout_rate": 0.0,
+      "viability": 1.0
+    },
+    {
+      "evidence_grade": {
+        "grade": "E1",
+        "reason": "N=2966 >= 100 on 1 scope(s)"
+      },
+      "gates": {
+        "evidence": {
+          "detail": "N=2966 (need >= 100), scopes=1 (need >= 3)",
+          "status": "FAIL"
+        },
+        "novelty": {
+          "detail": "PIT baseline set; site novelty is measured against it",
+          "status": "N/A"
+        },
+        "soundness": {
+          "detail": "v>=0.99 pooled, scopes N>=200 v>=0.98",
+          "status": "PASS"
+        },
+        "stability": {
+          "detail": "no repeat run data for this mutator",
+          "status": "NOT_AVAILABLE"
+        },
+        "timeout": {
+          "detail": "timeout rate 0.008 vs <= 0.02",
+          "status": "PASS"
+        }
+      },
+      "kill_rate": 0.8900900900900901,
+      "ksloc": 38.405,
+      "mutator": "org.pitest.mutationtest.engine.gregor.mutators.MathMutator",
+      "n": 2966,
+      "novel_sites_mutants": null,
+      "projects": 1,
+      "reach": 77.22952740528576,
+      "scope_refs": [
+        "commons-math3/numeric-core"
+      ],
+      "scopes": 1,
+      "set": "pit-defaults",
+      "site_novelty": null,
+      "status_counts": {
+        "KILLED": 2470,
+        "NO_COVERAGE": 166,
+        "SURVIVED": 305,
+        "TIMED_OUT": 25
+      },
+      "survivor_load": 7.941674261163911,
+      "timeout_rate": 0.008428860418071477,
+      "viability": 1.0
+    },
+    {
+      "evidence_grade": {
+        "grade": "E1",
+        "reason": "N=623 >= 100 on 1 scope(s)"
+      },
+      "gates": {
+        "evidence": {
+          "detail": "N=623 (need >= 100), scopes=1 (need >= 3)",
+          "status": "FAIL"
+        },
+        "novelty": {
+          "detail": "PIT baseline set; site novelty is measured against it",
+          "status": "N/A"
+        },
+        "soundness": {
+          "detail": "v>=0.99 pooled, scopes N>=200 v>=0.98",
+          "status": "PASS"
+        },
+        "stability": {
+          "detail": "no repeat run data for this mutator",
+          "status": "NOT_AVAILABLE"
+        },
+        "timeout": {
+          "detail": "timeout rate 0.006 vs <= 0.02",
+          "status": "PASS"
+        }
+      },
+      "kill_rate": 0.6301824212271974,
+      "ksloc": 38.405,
+      "mutator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE",
+      "n": 623,
+      "novel_sites_mutants": null,
+      "projects": 1,
+      "reach": 16.221846113787265,
+      "scope_refs": [
+        "commons-math3/numeric-core"
+      ],
+      "scopes": 1,
+      "set": "pit-defaults",
+      "site_novelty": null,
+      "status_counts": {
+        "KILLED": 380,
+        "NO_COVERAGE": 16,
+        "SURVIVED": 223,
+        "TIMED_OUT": 4
+      },
+      "survivor_load": 5.806535607342794,
+      "timeout_rate": 0.006420545746388443,
+      "viability": 1.0
+    },
+    {
+      "evidence_grade": {
+        "grade": "E1",
+        "reason": "N=1096 >= 100 on 1 scope(s)"
+      },
+      "gates": {
+        "evidence": {
+          "detail": "N=1096 (need >= 100), scopes=1 (need >= 3)",
+          "status": "FAIL"
+        },
+        "novelty": {
+          "detail": "PIT baseline set; site novelty is measured against it",
+          "status": "N/A"
+        },
+        "soundness": {
+          "detail": "v>=0.99 pooled, scopes N>=200 v>=0.98",
+          "status": "PASS"
+        },
+        "stability": {
+          "detail": "no repeat run data for this mutator",
+          "status": "NOT_AVAILABLE"
+        },
+        "timeout": {
+          "detail": "timeout rate 0.009 vs <= 0.02",
+          "status": "PASS"
+        }
+      },
+      "kill_rate": 0.7934458788480635,
+      "ksloc": 38.405,
+      "mutator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_ORDER_ELSE",
+      "n": 1096,
+      "novel_sites_mutants": null,
+      "projects": 1,
+      "reach": 28.537950787657856,
+      "scope_refs": [
+        "commons-math3/numeric-core"
+      ],
+      "scopes": 1,
+      "set": "pit-defaults",
+      "site_novelty": null,
+      "status_counts": {
+        "KILLED": 799,
+        "NO_COVERAGE": 79,
+        "SURVIVED": 208,
+        "TIMED_OUT": 10
+      },
+      "survivor_load": 5.415961463351126,
+      "timeout_rate": 0.009124087591240875,
+      "viability": 1.0
+    },
+    {
+      "evidence_grade": {
+        "grade": "E1",
+        "reason": "N=338 >= 100 on 1 scope(s)"
+      },
+      "gates": {
+        "evidence": {
+          "detail": "N=338 (need >= 100), scopes=1 (need >= 3)",
+          "status": "FAIL"
+        },
+        "novelty": {
+          "detail": "PIT baseline set; site novelty is measured against it",
+          "status": "N/A"
+        },
+        "soundness": {
+          "detail": "v>=0.99 pooled, scopes N>=200 v>=0.98",
+          "status": "PASS"
+        },
+        "stability": {
+          "detail": "no repeat run data for this mutator",
+          "status": "NOT_AVAILABLE"
+        },
+        "timeout": {
+          "detail": "timeout rate 0.006 vs <= 0.02",
+          "status": "PASS"
+        }
+      },
+      "kill_rate": 0.7138364779874213,
+      "ksloc": 38.405,
+      "mutator": "org.pitest.mutationtest.engine.gregor.mutators.VoidMethodCallMutator",
+      "n": 338,
+      "novel_sites_mutants": null,
+      "projects": 1,
+      "reach": 8.80093737794558,
+      "scope_refs": [
+        "commons-math3/numeric-core"
+      ],
+      "scopes": 1,
+      "set": "pit-defaults",
+      "site_novelty": null,
+      "status_counts": {
+        "KILLED": 227,
+        "NO_COVERAGE": 18,
+        "SURVIVED": 91,
+        "TIMED_OUT": 2
+      },
+      "survivor_load": 2.3694831402161176,
+      "timeout_rate": 0.005917159763313609,
+      "viability": 1.0
+    },
+    {
+      "evidence_grade": {
+        "grade": "E0",
+        "reason": "N=62 < 100; no usefulness grade (insufficient evidence)"
+      },
+      "gates": {
+        "evidence": {
+          "detail": "N=62 (need >= 100), scopes=1 (need >= 3)",
+          "status": "FAIL"
+        },
+        "novelty": {
+          "detail": "PIT baseline set; site novelty is measured against it",
+          "status": "N/A"
+        },
+        "soundness": {
+          "detail": "v>=0.99 pooled, scopes N>=200 v>=0.98",
+          "status": "PASS"
+        },
+        "stability": {
+          "detail": "no repeat run data for this mutator",
+          "status": "NOT_AVAILABLE"
+        },
+        "timeout": {
+          "detail": "timeout rate 0.016 vs <= 0.02",
+          "status": "PASS"
+        }
+      },
+      "kill_rate": 0.8048780487804879,
+      "ksloc": 38.405,
+      "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.BooleanFalseReturnValsMutator",
+      "n": 62,
+      "novel_sites_mutants": null,
+      "projects": 1,
+      "reach": 1.6143731284988934,
+      "scope_refs": [
+        "commons-math3/numeric-core"
+      ],
+      "scopes": 1,
+      "set": "pit-defaults",
+      "site_novelty": null,
+      "status_counts": {
+        "KILLED": 33,
+        "NO_COVERAGE": 20,
+        "SURVIVED": 8,
+        "TIMED_OUT": 1
+      },
+      "survivor_load": 0.20830621012888947,
+      "timeout_rate": 0.016129032258064516,
+      "viability": 1.0
+    },
+    {
+      "evidence_grade": {
+        "grade": "E0",
+        "reason": "N=55 < 100; no usefulness grade (insufficient evidence)"
+      },
+      "gates": {
+        "evidence": {
+          "detail": "N=55 (need >= 100), scopes=1 (need >= 3)",
+          "status": "FAIL"
+        },
+        "novelty": {
+          "detail": "PIT baseline set; site novelty is measured against it",
+          "status": "N/A"
+        },
+        "soundness": {
+          "detail": "v>=0.99 pooled, scopes N>=200 v>=0.98",
+          "status": "PASS"
+        },
+        "stability": {
+          "detail": "no repeat run data for this mutator",
+          "status": "NOT_AVAILABLE"
+        },
+        "timeout": {
+          "detail": "timeout rate 0.000 vs <= 0.02",
+          "status": "PASS"
+        }
+      },
+      "kill_rate": 0.975609756097561,
+      "ksloc": 38.405,
+      "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.BooleanTrueReturnValsMutator",
+      "n": 55,
+      "novel_sites_mutants": null,
+      "projects": 1,
+      "reach": 1.432105194636115,
+      "scope_refs": [
+        "commons-math3/numeric-core"
+      ],
+      "scopes": 1,
+      "set": "pit-defaults",
+      "site_novelty": null,
+      "status_counts": {
+        "KILLED": 40,
+        "NO_COVERAGE": 14,
+        "SURVIVED": 1
+      },
+      "survivor_load": 0.026038276266111184,
+      "timeout_rate": 0.0,
+      "viability": 1.0
+    },
+    {
+      "evidence_grade": {
+        "grade": "E0",
+        "reason": "N=13 < 100; no usefulness grade (insufficient evidence)"
+      },
+      "gates": {
+        "evidence": {
+          "detail": "N=13 (need >= 100), scopes=1 (need >= 3)",
+          "status": "FAIL"
+        },
+        "novelty": {
+          "detail": "PIT baseline set; site novelty is measured against it",
+          "status": "N/A"
+        },
+        "soundness": {
+          "detail": "v>=0.99 pooled, scopes N>=200 v>=0.98",
+          "status": "PASS"
+        },
+        "stability": {
+          "detail": "no repeat run data for this mutator",
+          "status": "NOT_AVAILABLE"
+        },
+        "timeout": {
+          "detail": "timeout rate 0.000 vs <= 0.02",
+          "status": "PASS"
+        }
+      },
+      "kill_rate": 1.0,
+      "ksloc": 38.405,
+      "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.EmptyObjectReturnValsMutator",
+      "n": 13,
+      "novel_sites_mutants": null,
+      "projects": 1,
+      "reach": 0.33849759145944536,
+      "scope_refs": [
+        "commons-math3/numeric-core"
+      ],
+      "scopes": 1,
+      "set": "pit-defaults",
+      "site_novelty": null,
+      "status_counts": {
+        "KILLED": 9,
+        "NO_COVERAGE": 4
+      },
+      "survivor_load": 0.0,
+      "timeout_rate": 0.0,
+      "viability": 1.0
+    },
+    {
+      "evidence_grade": {
+        "grade": "E1",
+        "reason": "N=542 >= 100 on 1 scope(s)"
+      },
+      "gates": {
+        "evidence": {
+          "detail": "N=542 (need >= 100), scopes=1 (need >= 3)",
+          "status": "FAIL"
+        },
+        "novelty": {
+          "detail": "PIT baseline set; site novelty is measured against it",
+          "status": "N/A"
+        },
+        "soundness": {
+          "detail": "v>=0.99 pooled, scopes N>=200 v>=0.98",
+          "status": "PASS"
+        },
+        "stability": {
+          "detail": "no repeat run data for this mutator",
+          "status": "NOT_AVAILABLE"
+        },
+        "timeout": {
+          "detail": "timeout rate 0.000 vs <= 0.02",
+          "status": "PASS"
+        }
+      },
+      "kill_rate": 0.9863013698630136,
+      "ksloc": 38.405,
+      "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.NullReturnValsMutator",
+      "n": 542,
+      "novel_sites_mutants": null,
+      "projects": 1,
+      "reach": 14.112745736232261,
+      "scope_refs": [
+        "commons-math3/numeric-core"
+      ],
+      "scopes": 1,
+      "set": "pit-defaults",
+      "site_novelty": null,
+      "status_counts": {
+        "KILLED": 432,
+        "NO_COVERAGE": 104,
+        "SURVIVED": 6
+      },
+      "survivor_load": 0.1562296575966671,
+      "timeout_rate": 0.0,
+      "viability": 1.0
+    },
+    {
+      "evidence_grade": {
+        "grade": "E1",
+        "reason": "N=685 >= 100 on 1 scope(s)"
+      },
+      "gates": {
+        "evidence": {
+          "detail": "N=685 (need >= 100), scopes=1 (need >= 3)",
+          "status": "FAIL"
+        },
+        "novelty": {
+          "detail": "PIT baseline set; site novelty is measured against it",
+          "status": "N/A"
+        },
+        "soundness": {
+          "detail": "v>=0.99 pooled, scopes N>=200 v>=0.98",
+          "status": "PASS"
+        },
+        "stability": {
+          "detail": "no repeat run data for this mutator",
+          "status": "NOT_AVAILABLE"
+        },
+        "timeout": {
+          "detail": "timeout rate 0.003 vs <= 0.02",
+          "status": "PASS"
+        }
+      },
+      "kill_rate": 0.9246935201401051,
+      "ksloc": 38.405,
+      "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.PrimitiveReturnsMutator",
+      "n": 685,
+      "novel_sites_mutants": null,
+      "projects": 1,
+      "reach": 17.83621924228616,
+      "scope_refs": [
+        "commons-math3/numeric-core"
+      ],
+      "scopes": 1,
+      "set": "pit-defaults",
+      "site_novelty": null,
+      "status_counts": {
+        "KILLED": 528,
+        "NO_COVERAGE": 112,
+        "SURVIVED": 43,
+        "TIMED_OUT": 2
+      },
+      "survivor_load": 1.1196458794427808,
+      "timeout_rate": 0.00291970802919708,
+      "viability": 1.0
+    }
+  ],
+  "sampling": {
+    "mutators": {
+      "bradley-all/bradley.ADD_LAST_VARARG": {
+        "pool_survivors": 14,
+        "sample_size": 14,
+        "stopping_reason": "all survivors sampled (pool exhausted)"
+      },
+      "bradley-all/bradley.FIELD_WRITES": {
+        "pool_survivors": 72,
+        "sample_size": 40,
+        "stopping_reason": "start sample (40)"
+      },
+      "bradley-all/bradley.FIELD_WRITES_STRICT": {
+        "pool_survivors": 77,
+        "sample_size": 40,
+        "stopping_reason": "start sample (40)"
+      },
+      "bradley-all/bradley.REMOVE_CHAINED_CALL": {
+        "pool_survivors": 75,
+        "sample_size": 40,
+        "stopping_reason": "start sample (40)"
+      },
+      "bradley-all/bradley.REMOVE_CHAINED_CALL_STRICT": {
+        "pool_survivors": 68,
+        "sample_size": 40,
+        "stopping_reason": "start sample (40)"
+      },
+      "bradley-all/bradley.REMOVE_LAST_VARARG": {
+        "pool_survivors": 13,
+        "sample_size": 13,
+        "stopping_reason": "all survivors sampled (pool exhausted)"
+      },
+      "bradley-all/bradley.SCREENING_BOOLEAN": {
+        "pool_survivors": 31,
+        "sample_size": 31,
+        "stopping_reason": "all survivors sampled (pool exhausted)"
+      },
+      "bradley-all/bradley.SCREENING_NULL": {
+        "pool_survivors": 3,
+        "sample_size": 3,
+        "stopping_reason": "all survivors sampled (pool exhausted)"
+      },
+      "bradley-all/bradley.SCREENING_VOID": {
+        "pool_survivors": 3,
+        "sample_size": 3,
+        "stopping_reason": "all survivors sampled (pool exhausted)"
+      },
+      "bradley-all/bradley.SCREENING_ZERO": {
+        "pool_survivors": 43,
+        "sample_size": 40,
+        "stopping_reason": "start sample (40)"
+      },
+      "bradley-all/bradley.SWAP_PARAMS": {
+        "pool_survivors": 177,
+        "sample_size": 40,
+        "stopping_reason": "start sample (40)"
+      },
+      "pit-defaults/org.pitest.mutationtest.engine.gregor.mutators.ConditionalsBoundaryMutator": {
+        "pool_survivors": 413,
+        "sample_size": 40,
+        "stopping_reason": "start sample (40)"
+      },
+      "pit-defaults/org.pitest.mutationtest.engine.gregor.mutators.IncrementsMutator": {
+        "pool_survivors": 2,
+        "sample_size": 2,
+        "stopping_reason": "all survivors sampled (pool exhausted)"
+      },
+      "pit-defaults/org.pitest.mutationtest.engine.gregor.mutators.InvertNegsMutator": {
+        "pool_survivors": 3,
+        "sample_size": 3,
+        "stopping_reason": "all survivors sampled (pool exhausted)"
+      },
+      "pit-defaults/org.pitest.mutationtest.engine.gregor.mutators.MathMutator": {
+        "pool_survivors": 305,
+        "sample_size": 40,
+        "stopping_reason": "start sample (40)"
+      },
+      "pit-defaults/org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE": {
+        "pool_survivors": 223,
+        "sample_size": 40,
+        "stopping_reason": "start sample (40)"
+      },
+      "pit-defaults/org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_ORDER_ELSE": {
+        "pool_survivors": 208,
+        "sample_size": 40,
+        "stopping_reason": "start sample (40)"
+      },
+      "pit-defaults/org.pitest.mutationtest.engine.gregor.mutators.VoidMethodCallMutator": {
+        "pool_survivors": 91,
+        "sample_size": 40,
+        "stopping_reason": "start sample (40)"
+      },
+      "pit-defaults/org.pitest.mutationtest.engine.gregor.mutators.returns.BooleanFalseReturnValsMutator": {
+        "pool_survivors": 8,
+        "sample_size": 8,
+        "stopping_reason": "all survivors sampled (pool exhausted)"
+      },
+      "pit-defaults/org.pitest.mutationtest.engine.gregor.mutators.returns.BooleanTrueReturnValsMutator": {
+        "pool_survivors": 1,
+        "sample_size": 1,
+        "stopping_reason": "all survivors sampled (pool exhausted)"
+      },
+      "pit-defaults/org.pitest.mutationtest.engine.gregor.mutators.returns.NullReturnValsMutator": {
+        "pool_survivors": 6,
+        "sample_size": 6,
+        "stopping_reason": "all survivors sampled (pool exhausted)"
+      },
+      "pit-defaults/org.pitest.mutationtest.engine.gregor.mutators.returns.PrimitiveReturnsMutator": {
+        "pool_survivors": 43,
+        "sample_size": 40,
+        "stopping_reason": "start sample (40)"
+      }
+    },
+    "sample_rows": 564,
+    "seed": 20261216
+  },
+  "schema": 1,
+  "scopes": [
+    {
+      "ksloc": 38.405,
+      "project": "commons-math3",
+      "runs": [
+        {
+          "duplicates": {
+            "excess": 498,
+            "keys": 156,
+            "max_multiplicity": 37
+          },
+          "elapsed_seconds": 166.18,
+          "jdk": "openjdk version \"11.0.33.1\" 2026-11-17",
+          "set": "bradley-all",
+          "status_counts": {
+            "KILLED": 2427,
+            "NO_COVERAGE": 348,
+            "SURVIVED": 576,
+            "TIMED_OUT": 28
+          },
+          "tag": null,
+          "threads": 4,
+          "timestamp": "2026-12-17T00:30:35+00:00",
+          "total": 3379
+        },
+        {
+          "duplicates": {
+            "excess": 990,
+            "keys": 635,
+            "max_multiplicity": 56
+          },
+          "elapsed_seconds": 249.92,
+          "jdk": "openjdk version \"11.0.33.1\" 2026-11-17",
+          "set": "pit-defaults",
+          "status_counts": {
+            "KILLED": 5650,
+            "NO_COVERAGE": 629,
+            "SURVIVED": 1303,
+            "TIMED_OUT": 47
+          },
+          "tag": null,
+          "threads": 4,
+          "timestamp": "2026-12-17T00:33:21+00:00",
+          "total": 7629
+        }
+      ],
+      "scope": "numeric-core"
+    }
+  ],
+  "seed": 20261216,
+  "stability": []
+}
