@@ -33,6 +33,8 @@ in each registry entry (`coordinates`).
 | `junit-framework` | `jupiter-engine` | `r6.1.3` (`f59f60d2cebdf2224235d81f781b1f310cbc8138`) | Temurin 25.0.5.1+2 | 13.062 | 121 (112) | 1209 (3 skipped) | none |
 | `reactor-core` | `util` | `v3.9.0` (`4efb7f76fc9620ad64950d2f8e17a593ff6c3552`) | Temurin 25.0.5.1+2 (Gradle 9.9.0; test JVM Temurin 8u514-b01) | 8.080 | 40 (46) | 576 (0 skipped) | none |
 | `mutiny` | `operators-core` | `3.3.2` (`99de5eb93f11b49183e0f00e26f218465fb443c6`) | Temurin 25.0.5.1+2 | 9.323 | 69 (69) | 9093 (0 skipped) | none |
+| `vertx` | `impl-streams` | `5.2.4` (`52484be1a68f5edf858809e093ef98453af434e5`) | Temurin 25.0.5.1+2 | 13.895 | 92 (89) | 723 (6 skipped) | none |
+| `jgit` | `util` | `v8.0.0.202612020050-r` (`d0caa15bda06de136a489c4c2c8c83136b8ba98d`) | Temurin 25.0.5.1+2 | 15.047 | 47 (46) | 531 (0 skipped) | none |
 
 For the three corpus-B entries the registry `exclusions` lists code-generated classes that PIT would
 otherwise mutate (not test classes); see each project section below. For `guava` it lists two test
@@ -644,6 +646,111 @@ candidate sites (all `Flux.concatMap`); Mutiny's whole `implementation` module c
     Applicability data point: `SWAP_MAP_MUTINY` has 0 candidate sites in the Mutiny main library.
 - Excluded test classes: none.
 
+## `vertx` — `impl-streams`
+
+- Repo: `https://github.com/eclipse-vertx/vert.x.git`
+- Pin: `5.2.4` (latest release tag) → `52484be1a68f5edf858809e093ef98453af434e5`
+- JDK: Temurin 25.0.5.1+2 (`~/.jdks/jdk-25.0.5.1+2`); the root pom's enforcer requires JDK `[21,)`.
+- Build:
+  ```sh
+  cd $BRADLEY_VET_HOME/src/vertx
+  JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ~/.local/apache-maven-3.9.9/bin/mvn -DskipTests \
+    -pl vertx-core -am test-compile dependency:build-classpath -Dmdep.includeScope=test \
+    -Dmdep.outputFile=$BRADLEY_VET_HOME/vertx/cp-raw.txt
+  ```
+  `classes` receives `vertx-core/target/classes`, `test-classes` receives
+  `vertx-core/target/test-classes`; `cp.txt` is `cp-raw.txt` plus the two test classpath
+  directories the pom's surefire config adds (`src/test/classpath/jul`,
+  `src/test/classpath/sourceverticle`). Full recipe in the registry `build_cmd`.
+- Test:
+  ```sh
+  cd $BRADLEY_VET_HOME/src/vertx
+  JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ~/.local/apache-maven-3.9.9/bin/mvn -pl vertx-core \
+    -Dtest='io.vertx.tests.future.*Test,io.vertx.tests.context.*Test,io.vertx.tests.deployment.*Test,io.vertx.tests.concurrent.*Test,io.vertx.tests.streams.*Test,io.vertx.tests.buffer.*Test,io.vertx.tests.parsetools.*Test' \
+    -DfailIfNoTests=false test
+  ```
+  Both runs green (~38 s and ~33 s): **31 test classes, 723 tests, 6 skipped** (4
+  `IteratorTest`, 1 `DeploymentTest`, 1 `FutureTest` — project test assumptions).
+- Scope (four package trees): `io.vertx.core.impl` (root + `buffer`, `cpu`, `deployment`,
+  `future`, `transports`, `utils`, `verticle`), `io.vertx.core.streams` (incl. `.impl`),
+  `io.vertx.core.buffer` (incl. `.impl`), `io.vertx.core.parsetools`. 92 main sources,
+  13.895 kSLOC, 89 top-level compiled target classes (134 class files). Rationale: the
+  `vertx-core` module is dominated by `http` (48 kSLOC) and `net` (21 kSLOC), whose tests are
+  socket/network heavy; `impl` carries the event-loop/context/worker/future/verticle
+  implementation and the time sites (`HAManager`, `VertxThread`), while `streams`,
+  `parsetools` and `buffer` are its data-flow plumbing. The generated codec converters
+  (`src/main/generated`) live in `http`, `net`, `file`, `eventbus`, `dns`, `datagram`,
+  `metrics`, `tracing` and the root package, so none fall inside scope; `src/main/java21`
+  multi-release sources (`json.jackson.*`, `impl.JdkDependent`) are outside the selected
+  packages. PIT `targets` is one anchored regex over the four trees.
+- Census (comments stripped):
+  - env/charset/locale/clock: 6 sites (`System.currentTimeMillis` 3 in `HAManager`,
+    `System.nanoTime` 3 in `HAManager` (2) and `VertxThread` (1); 0 `Charset.defaultCharset(`,
+    `System.getenv(`, `Locale.getDefault(`).
+  - stream: 0 stage calls; 3 files import `java.util.stream` (`SharedResourceHolder`,
+    `VertxImpl`, `ReadStream`) and use only `.stream().map().collect()` / `StreamSupport`.
+  - predicate: 0 executable sites; 18 `Predicate` mentions, all in
+    `streams.impl.MessagePassingQueue` as type/constructor parameters; 0
+    `.and(`/`.or(`/`.negate(`/`Predicate.not(`.
+  - vararg: 6 declarations (`CompositeFutureImpl` `all`/`any`/`join`/`create`/constructor 5,
+    `ConcurrentCyclicSequence` constructor 1); other `...` hits are Javadoc.
+  - reactive: 0 `Flux`/`Mono`/`Multi`/`Uni` references and 0 `flatMap`/`concatMap`/
+    `switchMap`/`flatMapConcat`/`flatMapMerge` sites — an applicability data point (Vert.x
+    implements its own `Future`/`Promise`, not Reactor/Mutiny combinators).
+- Excluded test classes: none.
+
+## `jgit` — `util`
+
+- Repo: `https://github.com/eclipse-jgit/jgit.git`
+- Pin: `v8.0.0.202612020050-r` (latest release tag) → `d0caa15bda06de136a489c4c2c8c83136b8ba98d`
+- JDK: Temurin 25.0.5.1+2 (`~/.jdks/jdk-25.0.5.1+2`); the root pom pins `java.version=25`.
+- Build (the test module is reachable only through `-am`, which builds 14 reactor modules):
+  ```sh
+  cd $BRADLEY_VET_HOME/src/jgit
+  JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ~/.local/apache-maven-3.9.9/bin/mvn -DskipTests \
+    -pl org.eclipse.jgit.test -am test-compile dependency:build-classpath \
+    -Dmdep.includeScope=test -Dmdep.outputFile=$BRADLEY_VET_HOME/jgit/cp-raw.txt
+  ```
+  The core module uses Eclipse layout (`org.eclipse.jgit/src/` as source root); `classes`
+  receives `org.eclipse.jgit/target/classes`, `test-classes` receives
+  `org.eclipse.jgit.test/target/test-classes`; `cp.txt` drops the duplicate
+  `org.eclipse.jgit/target/classes` entry and keeps the other local module `target/classes`
+  (junit, junit.ssh, ui, pgm, ...) plus the jars. Full recipe in the registry `build_cmd`.
+- Test:
+  ```sh
+  cd $BRADLEY_VET_HOME/src/jgit
+  JAVA_HOME=$HOME/.jdks/jdk-25.0.5.1+2 ~/.local/apache-maven-3.9.9/bin/mvn \
+    -pl org.eclipse.jgit.test -am \
+    -Dtest='org.eclipse.jgit.util.*Test,org.eclipse.jgit.util.io.*Test,org.eclipse.jgit.util.sha1.*Test' \
+    -DfailIfNoTests=false -Dsurefire.failIfNoSpecifiedTests=false test
+  ```
+  Both runs green (~20 s each): **57 test classes, 531 tests, 0 failures/errors/skips**.
+  The test filter covers the `util` package plus the `util.io` and `util.sha1` subpackages
+  (the scope's own sources are the direct `util` package only).
+- Scope (one direct package): `org.eclipse.jgit.util` — 47 main sources (incl.
+  `package-info.java`), 15.047 kSLOC, 46 top-level target classes (91 class files). Rationale:
+  `util` holds the text/encoding/IO/locale/charset/clock core (`SystemReader` with 4
+  `System.getenv` sites, `Locale.getDefault`, `Charset.defaultCharset`,
+  `System.currentTimeMillis`; `GitDateParser` `Locale.getDefault`; `SshSupport` `nanoTime` 2;
+  `FileUtils`/`FS`/`IO`/`RawParseUtils`/`QuotedString`/`StringUtils`), and PIT's `targets`
+  regex anchors on the direct package so it does not leak into `util.io`/`util.sha1`/`util.time`
+  (`util.time` has 3 more millis sites). `org.eclipse.jgit.internal.storage` (201 sources),
+  `transport` (126 sources, 38.9 kSLOC) and `internal.storage.file` (78 sources, 24.8 kSLOC)
+  are far above the band.
+- Census (comments stripped):
+  - env/charset/locale/clock: 10 sites — `System.getenv(` 4 (`SystemReader` 3,
+    `FS_Win32_Cygwin` 1), `Locale.getDefault(` 2 (`SystemReader`, `GitDateParser`),
+    `Charset.defaultCharset(` 1 (`SystemReader:674`), `System.currentTimeMillis` 1
+    (`SystemReader:172`), `System.nanoTime` 2 (`SshSupport`).
+  - stream: 0 stage calls; 3 files import `java.util.stream` (`FileUtils`, `RefList`,
+    `RefMap`; `RefMap` uses `Collectors.collectingAndThen`, and the 2 `.skip(` hits are
+    `FileDescriptor.skip` in `IO.java`).
+  - predicate: 0 mentions and 0 call sites.
+  - vararg: 3 declarations (`FileUtils.move` `CopyOption...`, `FS.searchPath` `String...`,
+    `StringUtils.commonPrefix` `String...`); the other `...` hits are comments.
+  - reactive: 0 `Flux`/`Mono`/`Multi`/`Uni` references, 0 combinator sites.
+- Excluded test classes: none.
+
 ## Construct census (scoped main sources, pre-mutation)
 
 Raw source-text counts from a grep pass over the scoped main sources (numbers are
@@ -912,6 +1019,12 @@ acquisition added: `reactor-core` needing a Java 8 Gradle toolchain alongside Te
 census at zero candidate sites across the whole implementation module; `mutiny`'s randomised
 surefire test-class order and ≈975 tests/kSLOC suite cost; and Maven `-am` multi-module
 `dependency:build-classpath` output-file and `-Dsurefire.failIfNoSpecifiedTests=false` friction.
+Wave-2 extra acquisition added: `vertx`'s surefire config injects test-source and
+`src/test/classpath/*` directories as additional classpath elements (and its tests live under
+`io.vertx.tests.*`, not the older `io.vertx.test.core`), and the `impl`/`streams`/`parsetools`/
+`buffer` scope has 0 `Flux`/`Mono` references and 0 stream-stage/predicate calls; `jgit`'s
+Eclipse-layout `src/` source root and its `-am` test build pulling 14 reactor modules to reach
+`org.eclipse.jgit.test` (with `org.eclipse.jgit/target/classes` duplicated into `cp-raw.txt`).
 
 ## Coverage matrix (wave-1 corpus + §6 reserve)
 
@@ -1022,7 +1135,7 @@ Narrow sub-constructs (recorded, not triggered):
 |---|---|---|---|---|---|---|
 | `reactor-core` (`util`) | 0 | 0 | 0 | 26 | everywhere | 3 executable `SWAP_MAP` sites (`Flux.concatMap` in `RetrySpec`, `RetryBackoffSpec`, `RepeatSpec`); 0 `SWAP_MAP_AKKA`/`SWAP_MAP_MUTINY` |
 | `mutiny` (`operators-core`) | 0 | 0 | 0 | 1 | everywhere | 0 `SWAP_MAP_MUTINY` sites (0 across the whole `implementation` module); 0 `SWAP_MAP`/`SWAP_MAP_AKKA` |
+| `vertx` (`impl-streams`) | 6 (millis 3 + nanoTime 3) | 0 | 0 | 6 | everywhere | 0 reactive combinator sites (no `Flux`/`Mono`/`Multi`/`Uni` references); 0 `SWAP_MAP*` |
+| `jgit` (`util`) | 10 (getenv 4 + locale 2 + charset 1 + millis 1 + nanoTime 2) | 0 | 0 | 3 | everywhere | 0 reactive combinator sites; 0 `SWAP_MAP*` |
 
-Wave-2 reactive scopes with ≥ 1 candidate site: **`SWAP_MAP` 1 scope (`reactor-core`), `SWAP_MAP_MUTINY` 0 scopes, `SWAP_MAP_AKKA` 0** (`apache/pekko` not acquired in wave 2). The `mutiny` book records `SWAP_MAP_MUTINY` as an applicability
-result (the Mutiny main library declares `Multi.flatMap`/`concatMap` but never calls them), not a
-scope miss.
+Wave-2 reactive scopes with ≥ 1 candidate site: **`SWAP_MAP` 1 scope (`reactor-core`), `SWAP_MAP_MUTINY` 0 scopes, `SWAP_MAP_AKKA` 0** (`apache/pekko` not acquired in wave 2). `vertx` (`impl`/`streams`/`parsetools`/`buffer` trees) and `jgit` (`util`) also have 0 `Flux`/`Mono`/`Multi`/`Uni` combinator sites. The `mutiny` book records `SWAP_MAP_MUTINY` as an applicability result (the Mutiny main library declares `Multi.flatMap`/`concatMap` but never calls them), not a scope miss; `vertx` extends that applicability result to the application-facing toolkit (its own `Future`/`Promise`, no Reactor/Mutiny combinators). Wave-2 extras also add env-family sites: `vertx` 6 (millis/nanoTime), `jgit` 10 (getenv/locale/charset/millis/nanoTime).
