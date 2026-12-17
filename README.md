@@ -104,3 +104,8 @@ during a work item, not in the default `verify` gate.
 See [`CONTRIBUTING.md`](CONTRIBUTING.md) for tests, the gates, the contract process and commit
 style. Licences and third-party attribution are in [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) —
 Apache-2.0; every source file under `src/` carries an SPDX header.
+
+## Authorship
+
+Large parts of this repository were authored by Hermes (Nous Research) using DeepSeek 4.1 Pro,
+DeepSeek 4.1 Flash and Qwen4 35B A3B, with human direction and review.
