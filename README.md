@@ -8,6 +8,7 @@ and how one work item is executed in [`docs/agent/PIPELINE.md`](docs/agent/PIPEL
 **User documentation** — what Bradley is for, how to add it to a project and run it, and how to
 read its report: [`docs/user/`](docs/user/README.md) —
 [Getting started](docs/user/getting-started.md) ·
+[How a run tests mutations](docs/user/how-mutation-testing-works.md) ·
 [Usage](docs/user/usage.md) ·
 [Interpreting the report](docs/user/interpreting-the-report.md).
 
