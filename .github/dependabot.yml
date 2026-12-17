@@ -11,6 +11,7 @@ updates:
       # dependabot proposes minor/patch updates only.
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
+      - dependency-name: 'com.typesafe.akka:akka-stream_2.13'
     groups:
       gradle:
         patterns: ['*']
