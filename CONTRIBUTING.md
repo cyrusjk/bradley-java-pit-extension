@@ -102,6 +102,25 @@ The history uses a Conventional-Commits-style prefix: `type(scope): summary`.
 - Do not commit local absolute paths, personal email addresses, generated directories (`build/`,
   `.gradle/`, `.hermes/`, `.idea/`) or scratch files. Check `git status` before committing.
 
+## Releases
+
+Releases are cut from `main` by the maintainer: set `version` in `build.gradle` (semantic
+versioning; pre-releases carry a suffix such as `0.1.0-beta.1`) and push a matching `v*` tag.
+`.github/workflows/release.yml` then:
+
+1. checks the tag equals `version`;
+2. runs `./gradlew build verify -Pjdk=25`;
+3. publishes the `maven-publish` publication — main jar, `-sources`, `-javadoc` and `-tests`
+   jars plus the POM and Gradle module metadata, GPG-signed — to Maven Central through the
+   Central Portal (nmcp);
+4. creates the GitHub release with the jars attached.
+
+The workflow expects four repository secrets (maintainer setup, once): `CENTRAL_PORTAL_USERNAME`
+and `CENTRAL_PORTAL_PASSWORD` (a Central Portal user token), `GPG_SIGNING_KEY` (armored private
+key) and `GPG_SIGNING_PASSWORD`, and the `io.github.cyrusjk` namespace verified on the Central
+Portal. Locally, without the secrets, `./gradlew publishToMavenLocal` checks the publication and
+`./gradlew nmcpPublishAggregationToCentralPortal` is the publish task.
+
 ## Licence and attribution
 
 Contributions are accepted under the Apache License, Version 2.0. Every source file under

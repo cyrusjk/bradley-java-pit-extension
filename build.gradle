@@ -1,5 +1,7 @@
 plugins {
     id 'java-library'
+    id 'maven-publish'
+    id 'signing'
     id 'pmd'
     id 'com.github.spotbugs' version '6.5.15'
     id 'net.ltgt.errorprone' version '5.2.0'
@@ -8,8 +10,13 @@ plugins {
 }
 
 group = 'io.github.cyrusjk'
-version = '0.1.0-SNAPSHOT'
+version = '0.1.0-beta.1'
 base { archivesName = 'bradley' }
+
+java {
+    withSourcesJar()
+    withJavadocJar()
+}
 
 repositories { mavenCentral() }
 
@@ -530,4 +537,54 @@ tasks.register('verify') {
         verifyDeps << 'checkDogfood'
     }
     dependsOn verifyDeps
+}
+
+// ---- publishing -----------------------------------------------------------
+
+tasks.register('testJar', Jar) {
+    archiveClassifier = 'tests'
+    from sourceSets.test.output
+}
+
+publishing {
+    publications {
+        maven(MavenPublication) {
+            from components.java
+            artifact testJar
+            pom {
+                name = 'Bradley Java PIT extension'
+                description = 'A suite of PIT plugins: mutators, framework awareness, scoping, storage, reporting.'
+                url = 'https://github.com/cyrusjk/bradley-java-pit-extension'
+                licenses {
+                    license {
+                        name = 'Apache-2.0'
+                        url = 'https://www.apache.org/licenses/LICENSE-2.0.txt'
+                    }
+                }
+                developers {
+                    developer {
+                        id = 'cyrusjk'
+                        name = 'cyrusjk'
+                        url = 'https://github.com/cyrusjk'
+                    }
+                }
+                scm {
+                    connection = 'scm:git:https://github.com/cyrusjk/bradley-java-pit-extension.git'
+                    developerConnection = 'scm:git:ssh://git@github.com/cyrusjk/bradley-java-pit-extension.git'
+                    url = 'https://github.com/cyrusjk/bradley-java-pit-extension'
+                }
+            }
+        }
+    }
+}
+
+// Maven Central requires signed artifacts. With no key in the environment the signing tasks are
+// configured but never invoked, so ordinary builds and publishToMavenLocal run unsigned.
+signing {
+    def key = providers.environmentVariable('GPG_SIGNING_KEY').orNull
+    def passphrase = providers.environmentVariable('GPG_SIGNING_PASSWORD').orNull
+    if (key) {
+        useInMemoryPgpKeys(key, passphrase ?: '')
+        sign publishing.publications.maven
+    }
 }

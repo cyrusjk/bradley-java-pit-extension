@@ -1,1 +1,14 @@
+plugins {
+    // Publishes the maven-publish publication to the Central Portal. Credentials come from the
+    // environment so ordinary builds and CI need none; see CONTRIBUTING.md "Releases".
+    id 'com.gradleup.nmcp.settings' version '1.6.2'
+}
+
 rootProject.name = 'bradley'
+
+nmcpSettings {
+    centralPortal {
+        username = providers.environmentVariable('CENTRAL_PORTAL_USERNAME').getOrNull()
+        password = providers.environmentVariable('CENTRAL_PORTAL_PASSWORD').getOrNull()
+    }
+}

@@ -47,7 +47,7 @@ plugins {
 }
 
 dependencies {
-    pitest 'group:bradley:version'          // the Bradley plugin jar
+    pitest 'io.github.cyrusjk:bradley:0.1.0-beta.1'  // the Bradley plugin jar
 }
 
 pitest {
@@ -61,7 +61,8 @@ pitest {
 }
 ```
 
-- The plugin resolves **only from the Gradle Plugin Portal** (it is absent from Maven Central).
+- Bradley is published to Maven Central as `io.github.cyrusjk:bradley`; the `info.solidsoft.pitest`
+  Gradle plugin itself resolves only from the Gradle Plugin Portal.
 - Parameters to a feature go inside its parentheses, space-separated: PIT splits `--features` on
   commas, so a comma between parameters breaks the parse.
   Example: `features = ['+bradley(configPath[bradley.toml] historyPath[build/bradley/history.jsonl])']`.
@@ -96,7 +97,7 @@ writes PIT's formats too — Bradley's own artifacts are written either way.)
 
 ### Building Bradley from source
 
-To try Bradley before a release is published, build it locally and put its jar on PIT's classpath:
+To build and try Bradley from source:
 
 ```bash
 git clone https://github.com/cyrusjk/bradley-java-pit-extension.git bradley && cd bradley
