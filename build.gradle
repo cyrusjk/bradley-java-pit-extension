@@ -6,7 +6,7 @@ plugins {
     id 'com.github.spotbugs' version '6.5.15'
     id 'net.ltgt.errorprone' version '5.2.0'
     id 'de.thetaphi.forbiddenapis' version '3.11'
-    id 'org.owasp.dependencycheck' version '13.0.0'
+    id 'org.owasp.dependencycheck' version '13.1.0'
 }
 
 group = 'io.github.cyrusjk'
@@ -50,23 +50,23 @@ dependencies {
     compileOnly 'org.projectlombok:lombok:1.18.48'
     annotationProcessor 'org.projectlombok:lombok:1.18.48'
 
-    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation platform('org.junit:junit-bom:5.14.5')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
     // Reactive fixtures for the P2.4 screening-mutation lattice (Mono/Flux/Maybe/Flowable). Test-scoped:
     // the operator recognises these types by descriptor and emits empty() by bytecode name, so Reactor
     // and RxJava never reach the production classpath.
-    testImplementation 'io.projectreactor:reactor-core:3.7.6'
-    testImplementation 'io.projectreactor:reactor-test:3.7.6'
-    testImplementation 'io.reactivex.rxjava3:rxjava:3.1.10'
+    testImplementation 'io.projectreactor:reactor-core:3.9.0'
+    testImplementation 'io.projectreactor:reactor-test:3.9.0'
+    testImplementation 'io.reactivex.rxjava3:rxjava:3.1.12'
     // P2.12 reactive fixtures: Mutiny (Apache-2.0) and Akka Streams pinned to 2.6.20, the last
     // Apache-2.0 release (2.7+ is BSL). Test-scoped: the operators match by owner name string.
     testImplementation 'io.smallrye.reactive:mutiny:1.10.0'
     testImplementation 'com.typesafe.akka:akka-stream_2.13:2.6.20'
 
     // Error Prone runs as a javac plugin; NullAway rides on it as an extra check.
-    errorprone 'com.google.errorprone:error_prone_core:2.53.0'
+    errorprone 'com.google.errorprone:error_prone_core:2.54.0'
     errorprone 'com.uber.nullaway:nullaway:0.14.4'
 
     // @Nullable for NullAway — compile-time only, not on the plugin's runtime classpath.
@@ -213,14 +213,14 @@ configurations { pitestRuntime { transitive = true } }
 dependencies {
     pitestRuntime "org.pitest:pitest-command-line:${pitestVersion}"
     pitestRuntime 'org.pitest:pitest-junit5-plugin:1.2.3'
-    pitestRuntime 'org.junit.platform:junit-platform-launcher:1.11.4'
+    pitestRuntime 'org.junit.platform:junit-platform-launcher:1.14.5'
     // javac needs the Jupiter API to compile fixture tests; PIT needs the engine to run them.
     // Explicit versions: `platform()` on a custom configuration does not constrain its own deps.
-    pitestRuntime 'org.junit.jupiter:junit-jupiter-api:5.11.4'
-    pitestRuntime 'org.junit.jupiter:junit-jupiter-engine:5.11.4'
-    pitestRuntime 'org.junit.platform:junit-platform-engine:1.11.4'
-    pitestRuntime 'org.apache.commons:commons-text:1.12.0'
-    pitestRuntime 'org.apache.commons:commons-lang3:3.18.0'
+    pitestRuntime 'org.junit.jupiter:junit-jupiter-api:5.14.5'
+    pitestRuntime 'org.junit.jupiter:junit-jupiter-engine:5.14.5'
+    pitestRuntime 'org.junit.platform:junit-platform-engine:1.14.5'
+    pitestRuntime 'org.apache.commons:commons-text:1.15.0'
+    pitestRuntime 'org.apache.commons:commons-lang3:3.22.0'
     // The plugin's @Slf4j classes load the facade at class-init; the corpus/dogfood classpath
     // comes from this configuration, so it must carry slf4j-api too.
     pitestRuntime 'org.slf4j:slf4j-api:2.0.20'
