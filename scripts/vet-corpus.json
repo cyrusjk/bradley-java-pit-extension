@@ -311,7 +311,7 @@
       "ref": "jackson-databind-3.3.1",
       "sha": "b9f9caa8a70a604667a27472725bf513471400f6",
       "jdk": "Temurin 25.0.5.1+2",
-      "build_cmd": "cd $BRADLEY_VET_HOME/src/jackson-databind && JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 ~/.local/apache-maven-3.9.9/bin/mvn -q -DskipTests test-compile dependency:build-classpath -Dmdep.includeScope=test -Dmdep.outputFile=$BRADLEY_VET_HOME/jackson-databind/cp.txt && cp -r target/classes $BRADLEY_VET_HOME/jackson-databind/classes && cp -r target/test-classes $BRADLEY_VET_HOME/jackson-databind/test-classes",
+      "build_cmd": "cd $BRADLEY_VET_HOME/src/jackson-databind && JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 ~/.local/apache-maven-3.9.9/bin/mvn -q -DskipTests test-compile dependency:build-classpath -Dmdep.includeScope=test -Dmdep.outputFile=$BRADLEY_VET_HOME/jackson-databind/cp-raw.txt && printf '%s:%s' $(find ~/.m2/repository/org/junit/platform/junit-platform-launcher -name junit-platform-launcher-6.0.3.jar | head -1) $(cat $BRADLEY_VET_HOME/jackson-databind/cp-raw.txt) > $BRADLEY_VET_HOME/jackson-databind/cp.txt && cp -r target/classes $BRADLEY_VET_HOME/jackson-databind/classes && cp -r target/test-classes $BRADLEY_VET_HOME/jackson-databind/test-classes",
       "test_cmd": "cd $BRADLEY_VET_HOME/src/jackson-databind && JAVA_HOME=~/.jdks/jdk-25.0.5.1+2 ~/.local/apache-maven-3.9.9/bin/mvn -Dtest='tools.jackson.databind.*Test,tools.jackson.databind.introspect.*Test,tools.jackson.databind.introspect.**.*Test,tools.jackson.databind.cfg.*Test,tools.jackson.databind.cfg.**.*Test,tools.jackson.databind.util.*Test,tools.jackson.databind.util.**.*Test' -DfailIfNoTests=false test",
       "source_dirs": [
         "src/jackson-databind/src/main/java"
@@ -324,6 +324,10 @@
       ],
       "target_tests": [
         "~tools\\.jackson\\.databind\\.(?:(?:introspect|cfg|util)(?:\\.[a-z][a-z0-9]*)*\\.)?[A-Z][A-Za-z0-9_]*Test"
+      ],
+      "jvm_args": [
+        "--add-opens=java.base/java.lang=ALL-UNNAMED",
+        "--add-opens=java.base/java.util=ALL-UNNAMED"
       ],
       "exclusions": [
         {

@@ -38,9 +38,9 @@ REGISTRY = HERE / "vet-corpus.json"
 PROJECT_KEYS = {
     "project", "scope", "repo", "ref", "sha", "jdk", "build_cmd", "test_cmd",
     "source_dirs", "classes", "tests", "classpath_file", "targets", "target_tests",
-    "exclusions", "ksloc", "coordinates", "work_dir",
+    "exclusions", "ksloc", "coordinates", "work_dir", "jvm_args",
 }
-REQUIRED = PROJECT_KEYS - {"coordinates", "work_dir"}
+REQUIRED = PROJECT_KEYS - {"coordinates", "work_dir", "jvm_args"}
 STRING_FIELDS = ("project", "scope", "repo", "ref", "sha", "jdk", "build_cmd", "test_cmd",
                  "classes", "tests", "classpath_file")
 
@@ -80,6 +80,9 @@ def validate(registry):
                                    or not all(isinstance(x, str) and x.strip()
                                               for x in e["coordinates"])):
             errors.append(f"{where}.coordinates: must be a list of strings")
+        if "jvm_args" in e and (not isinstance(e["jvm_args"], list)
+                                or not all(isinstance(x, str) and x.strip() for x in e["jvm_args"])):
+            errors.append(f"{where}.jvm_args: must be a list of strings")
         if "ksloc" in e and (not isinstance(e["ksloc"], (int, float))
                              or isinstance(e["ksloc"], bool) or e["ksloc"] <= 0):
             errors.append(f"{where}.ksloc: must be a positive number")
@@ -198,6 +201,8 @@ def run_set(entry, home, args, set_name, base, scope_dir):
     excluded = ",".join(x["class"] for x in entry["exclusions"])
     if excluded:
         cmd += ["--excluded-classes", excluded]
+    if entry.get("jvm_args"):
+        cmd += ["--jvm-args=" + ",".join(entry["jvm_args"])]
     work_dir = resolve(home, entry["work_dir"]) if entry.get("work_dir") else None
     start = datetime.datetime.now(datetime.timezone.utc)
     r = subprocess.run(cmd, capture_output=True, text=True, cwd=work_dir)
