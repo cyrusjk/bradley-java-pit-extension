@@ -65,7 +65,7 @@ dependencies {
     compileOnly 'org.projectlombok:lombok:1.18.48'
     annotationProcessor 'org.projectlombok:lombok:1.18.48'
 
-    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation platform('org.junit:junit-bom:5.14.5')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
@@ -234,12 +234,12 @@ configurations { pitestRuntime { transitive = true } }
 dependencies {
     pitestRuntime "org.pitest:pitest-command-line:${pitestVersion}"
     pitestRuntime 'org.pitest:pitest-junit5-plugin:1.2.3'
-    pitestRuntime 'org.junit.platform:junit-platform-launcher:1.11.4'
+    pitestRuntime 'org.junit.platform:junit-platform-launcher:1.14.5'
     // javac needs the Jupiter API to compile fixture tests; PIT needs the engine to run them.
     // Explicit versions: `platform()` on a custom configuration does not constrain its own deps.
-    pitestRuntime 'org.junit.jupiter:junit-jupiter-api:5.11.4'
-    pitestRuntime 'org.junit.jupiter:junit-jupiter-engine:5.11.4'
-    pitestRuntime 'org.junit.platform:junit-platform-engine:1.11.4'
+    pitestRuntime 'org.junit.jupiter:junit-jupiter-api:5.14.5'
+    pitestRuntime 'org.junit.jupiter:junit-jupiter-engine:5.14.5'
+    pitestRuntime 'org.junit.platform:junit-platform-engine:1.14.5'
     pitestRuntime 'org.apache.commons:commons-text:1.12.0'
     pitestRuntime 'org.apache.commons:commons-lang3:3.18.0'
     // The plugin's @Slf4j classes load the facade at class-init; the corpus/dogfood classpath
