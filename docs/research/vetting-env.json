@@ -1,0 +1,351 @@
+{
+  "baseline_duplicates": {
+    "excess": 575,
+    "keys": 258,
+    "max_multiplicity": 20
+  },
+  "baseline_elapsed_seconds": 1235.07,
+  "baseline_file": "docs/research/vetting-mutants/spring-framework-core-util-env-io-convert-bradley-all.jsonl.gz",
+  "baseline_jvm_args": null,
+  "baseline_status_counts": {
+    "KILLED": 2900,
+    "MEMORY_ERROR": 1,
+    "NO_COVERAGE": 1065,
+    "SURVIVED": 869,
+    "TIMED_OUT": 132
+  },
+  "baseline_threads": 2,
+  "changed_status_total": 16,
+  "description": "Env supplement control: spring-framework core-util-env-io-convert bradley-all baseline vs the same run with changed JVM defaults (-Dfile.encoding=ISO-8859-1 -Duser.language=tr -Duser.country=TR). Mechanism: PIT --jvmArgs (via eval_external.py --jvm-args, supplied by vet_run.py --jvm-args); confirmed in the running minion JVM's @argfile.",
+  "env_family": {
+    "changed": [],
+    "n": 8,
+    "rows": [
+      {
+        "baseline_killing_test": null,
+        "baseline_status": "NO_COVERAGE",
+        "class": "org.springframework.core.io.support.EncodedResource",
+        "description": "replaced the default charset with US-ASCII",
+        "envalt_killing_test": null,
+        "envalt_status": "NO_COVERAGE",
+        "line": "200",
+        "method": "getContentAsString",
+        "mutator": "bradley.CHARSET_ASCII"
+      },
+      {
+        "baseline_killing_test": null,
+        "baseline_status": "SURVIVED",
+        "class": "org.springframework.util.FastByteArrayOutputStream",
+        "description": "replaced the default charset with US-ASCII",
+        "envalt_killing_test": null,
+        "envalt_status": "SURVIVED",
+        "line": "165",
+        "method": "toString",
+        "mutator": "bradley.CHARSET_ASCII"
+      },
+      {
+        "baseline_killing_test": null,
+        "baseline_status": "NO_COVERAGE",
+        "class": "org.springframework.core.io.support.EncodedResource",
+        "description": "replaced the default charset with ISO-8859-1",
+        "envalt_killing_test": null,
+        "envalt_status": "NO_COVERAGE",
+        "line": "200",
+        "method": "getContentAsString",
+        "mutator": "bradley.CHARSET_ISO_8859_1"
+      },
+      {
+        "baseline_killing_test": null,
+        "baseline_status": "SURVIVED",
+        "class": "org.springframework.util.FastByteArrayOutputStream",
+        "description": "replaced the default charset with ISO-8859-1",
+        "envalt_killing_test": null,
+        "envalt_status": "SURVIVED",
+        "line": "165",
+        "method": "toString",
+        "mutator": "bradley.CHARSET_ISO_8859_1"
+      },
+      {
+        "baseline_killing_test": null,
+        "baseline_status": "SURVIVED",
+        "class": "org.springframework.util.StopWatch",
+        "description": "replaced the current time with the epoch",
+        "envalt_killing_test": null,
+        "envalt_status": "SURVIVED",
+        "line": "145",
+        "method": "start",
+        "mutator": "bradley.CLOCK_EPOCH"
+      },
+      {
+        "baseline_killing_test": null,
+        "baseline_status": "SURVIVED",
+        "class": "org.springframework.util.StopWatch",
+        "description": "replaced the current time with the epoch",
+        "envalt_killing_test": null,
+        "envalt_status": "SURVIVED",
+        "line": "166",
+        "method": "stop",
+        "mutator": "bradley.CLOCK_EPOCH"
+      },
+      {
+        "baseline_killing_test": "org.springframework.core.env.StandardEnvironmentTests.[engine:junit-jupiter]/[class:org.springframework.core.env.StandardEnvironmentTests]/[method:getSystemEnvironment()]",
+        "baseline_status": "KILLED",
+        "class": "org.springframework.core.env.AbstractEnvironment",
+        "description": "replaced the environment read with 'unset'",
+        "envalt_killing_test": "org.springframework.core.env.StandardEnvironmentTests.[engine:junit-jupiter]/[class:org.springframework.core.env.StandardEnvironmentTests]/[method:getSystemEnvironment()]",
+        "envalt_status": "KILLED",
+        "line": "450",
+        "method": "getSystemEnvironment",
+        "mutator": "bradley.ENV_MISSING"
+      },
+      {
+        "baseline_killing_test": null,
+        "baseline_status": "SURVIVED",
+        "class": "org.springframework.util.LinkedCaseInsensitiveMap",
+        "description": "replaced the default locale with Turkish (tr_TR)",
+        "envalt_killing_test": null,
+        "envalt_status": "SURVIVED",
+        "line": "132",
+        "method": "<init>",
+        "mutator": "bradley.LOCALE_TURKISH"
+      }
+    ],
+    "survivors_baseline": 5,
+    "survivors_flipped_killed": 0
+  },
+  "envalt_duplicates": {
+    "excess": 575,
+    "keys": 258,
+    "max_multiplicity": 20
+  },
+  "envalt_elapsed_seconds": 1080.48,
+  "envalt_file": "docs/research/vetting-mutants/spring-framework-core-util-env-io-convert-bradley-all-envalt.jsonl.gz",
+  "envalt_jvm_args": [
+    "-Xmx1536m",
+    "-Dfile.encoding=ISO-8859-1",
+    "-Duser.language=tr",
+    "-Duser.country=TR"
+  ],
+  "envalt_status_counts": {
+    "KILLED": 2893,
+    "MEMORY_ERROR": 1,
+    "NO_COVERAGE": 1065,
+    "SURVIVED": 868,
+    "TIMED_OUT": 140
+  },
+  "envalt_threads": 2,
+  "identical_identity_sets": true,
+  "invocation": [
+    "$HOME/.hermes/installs/844cdeb32ae13e48/environments/156c96ab948742b9a40595ba98eaa92a/venv/bin/python3",
+    "$HOME/git/mutation-tooling/scripts/eval_external.py",
+    "--name",
+    "spring-framework-core-util-env-io-convert",
+    "--classes",
+    "$BRADLEY_VET_HOME/spring-framework/classes",
+    "--tests",
+    "$BRADLEY_VET_HOME/spring-framework/test-classes",
+    "--source-dirs",
+    "$BRADLEY_VET_HOME/src/spring-framework/spring-core/src/main/java",
+    "--target",
+    "~org\\.springframework\\.(?:util|core\\.(?:env|io|convert))(?:\\.[a-z][a-z0-9]*)*\\.[A-Z][A-Za-z0-9_]*(?:\\$[A-Za-z0-9_]+)*",
+    "--target-tests",
+    "~org\\.springframework\\.(?:util|core\\.(?:env|io|convert))(?:\\.[a-z][a-z0-9]*)*\\.[A-Z][A-Za-z0-9_]*Tests",
+    "--classpath",
+    "$HOME/.gradle/caches/modules-2/files-2.1/com.ethlo.time/itu/1.10.2/320413cc72bbcaddf543826909140f2ee9afe76f/itu-1.10.2.jar:$HOME/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.21/b1bc1868bf02dc0bd6c7836257a036a331005309/jackson-annotations-2.21.jar:$HOME/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-core/2.21.8/6343fa08a059a4f5afa7411c8c04652f2880d69b/jackson-core-2.21.8.jar:$HOME/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-databind/2.21.8/c3ebe92d2efdba6ebf85d0eaa05a3a1724dab67e/jackson-databind-2.21.8.jar:$HOME/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.dataformat/jackson-dataformat-yaml/2.21.8/a2abba167e79574cef8798e4a29f8d1390c85f0d/jackson-dataformat-yaml-2.21.8.jar:$HOME/.gradle/caches/modules-2/files-2.1/com.fasterxml.woodstox/woodstox-core/7.3.0/350970ea0a235e613f6c109d4dbc4415acb100f5/woodstox-core-7.3.0.jar:$HOME/.gradle/caches/modules-2/files-2.1/commons-logging/commons-logging/1.3.5/a3fcc5d3c29b2b03433aa2d2f2d2c1b1638924a1/commons-logging-1.3.5.jar:$HOME/.gradle/caches/modules-2/files-2.1/com.networknt/json-schema-validator/1.5.3/5ed9713e38314f072f27d7759e49bf6655887e3d/json-schema-validator-1.5.3.jar:$HOME/.gradle/caches/modules-2/files-2.1/com.squareup.okhttp3/mockwebserver3/5.3.0/8a661d896dea3d7f61a453d36952695b454e50d1/mockwebserver3-5.3.0.jar:$HOME/.gradle/caches/modules-2/files-2.1/com.squareup.okhttp3/okhttp-jvm/5.3.0/6c64103d4b99cf95a4498872adc1075de580a30b/okhttp-jvm-5.3.0.jar:$HOME/.gradle/caches/modules-2/files-2.1/com.squareup.okio/okio-jvm/3.16.2/243d8d1d6fce5571f38bda712b3caf8759b4af93/okio-jvm-3.16.2.jar:$HOME/.gradle/caches/modules-2/files-2.1/com.sun.activation/jakarta.activation/2.0.1/828b80e886a52bb09fe41ff410b10b342f533ce1/jakarta.activation-2.0.1.jar:$HOME/.gradle/caches/modules-2/files-2.1/com.vaadin.external.google/android-json/0.0.20131108.vaadin1/fa26d351fe62a6a17f5cda1287c1c6110dec413f/android-json-0.0.20131108.vaadin1.jar:$HOME/.gradle/caches/modules-2/files-2.1/io.micrometer/context-propagation/1.2.1/8951419f78e7bc7e0db246cd9d987d254b014e29/context-propagation-1.2.1.jar:$HOME/.gradle/caches/modules-2/files-2.1/io.micrometer/micrometer-commons/1.18.0/bbc61093f157420ad19075123cd1cf32ddae1bc5/micrometer-commons-1.18.0.jar:$HOME/.gradle/caches/modules-2/files-2.1/io.micrometer/micrometer-observation/1.18.0/4931c0535b7c5b4da3f6f07ffb8bae52b2146cf6/micrometer-observation-1.18.0.jar:$HOME/.gradle/caches/modules-2/files-2.1/io.micrometer/micrometer-observation-test/1.18.0/172195ca5a0206cb41c4cdbe088418393df30ae1/micrometer-observation-test-1.18.0.jar:$HOME/.gradle/caches/modules-2/files-2.1/io.mockk/mockk-agent-api-jvm/1.14.5/4e92555e63eb400f5d37b344ed9130a899aba1bb/mockk-agent-api-jvm-1.14.5.jar:$HOME/.gradle/caches/modules-2/files-2.1/io.mockk/mockk-agent-jvm/1.14.5/b1a1a2942efaf18762176a525ecb6350dca51c12/mockk-agent-jvm-1.14.5.jar:$HOME/.gradle/caches/modules-2/files-2.1/io.mockk/mockk-core-jvm/1.14.5/34b1f8ab00f1b294cd17661e154258e4040ba1bd/mockk-core-jvm-1.14.5.jar:$HOME/.gradle/caches/modules-2/files-2.1/io.mockk/mockk-dsl-jvm/1.14.5/f23a3fe360fe7f8afac1f4f91602355cfd0e2517/mockk-dsl-jvm-1.14.5.jar:$HOME/.gradle/caches/modules-2/files-2.1/io.mockk/mockk-jvm/1.14.5/d4d0a39318eb6fcf726187004fb037bccdde67f8/mockk-jvm-1.14.5.jar:$HOME/.gradle/caches/modules-2/files-2.1/io.netty/netty-buffer/4.2.20.Final/12d223b605fe08ec593750fd25115297c4f3418a/netty-buffer-4.2.20.Final.jar:$HOME/.gradle/caches/modules-2/files-2.1/io.netty/netty-common/4.2.20.Final/e87b2bbdc7b7ebcb59ab5c29576e40a423e0661b/netty-common-4.2.20.Final.jar:$HOME/.gradle/caches/modules-2/files-2.1/io.projectreactor/reactor-core/3.9.0/f64968d95a1b8d16a747f11b4d12f4ff8a86d976/reactor-core-3.9.0.jar:$HOME/.gradle/caches/modules-2/files-2.1/io.projectreactor/reactor-test/3.9.0/fe0db9c3558321224050254f75e1772a4a14c85/reactor-test-3.9.0.jar:$HOME/.gradle/caches/modules-2/files-2.1/io.projectreactor.tools/blockhound/1.0.8.RELEASE/e0dd72a1e2bc8e6a4e9f5ea3732a583695d9f0b6/blockhound-1.0.8.RELEASE.jar:$HOME/.gradle/caches/modules-2/files-2.1/io.reactivex.rxjava3/rxjava/3.1.12/5f67300384802bde3f6d62701ffec804b770700b/rxjava-3.1.12.jar:$HOME/.gradle/caches/modules-2/files-2.1/io.smallrye.common/smallrye-common-annotation/1.13.0/80c0b5cf5a2a255b14d8a16a5424b57ab72bcacb/smallrye-common-annotation-1.13.0.jar:$HOME/.gradle/caches/modules-2/files-2.1/io.smallrye.reactive/mutiny/1.10.0/e3302d0f42b6c915818b78eefb07136348b65b51/mutiny-1.10.0.jar:$HOME/.gradle/caches/modules-2/files-2.1/jakarta.annotation/jakarta.annotation-api/3.0.0/54f928fadec906a99d558536756d171917b9d936/jakarta.annotation-api-3.0.0.jar:$HOME/.gradle/caches/modules-2/files-2.1/jakarta.xml.bind/jakarta.xml.bind-api/3.0.1/5257932df36ff3e4e6de50429dde946490a6a800/jakarta.xml.bind-api-3.0.1.jar:$HOME/.gradle/caches/modules-2/files-2.1/net.bytebuddy/byte-buddy/1.18.3/c35b2e4bf0e22e4d492936d46506bb2e6d8fafc8/byte-buddy-1.18.3.jar:$HOME/.gradle/caches/modules-2/files-2.1/net.bytebuddy/byte-buddy-agent/1.17.7/fbf3d6d649ed37fc9e9c59480a05be0a26e3c2da/byte-buddy-agent-1.17.7.jar:$HOME/.gradle/caches/modules-2/files-2.1/net.sf.jopt-simple/jopt-simple/5.0.4/4fdac2fbe92dfad86aa6e9301736f6b4342a3f5c/jopt-simple-5.0.4.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.apache.logging.log4j/log4j-api/2.26.1/b9864ed8d0c01f65f3b0bf70f1447e5cc1b49c24/log4j-api-2.26.1.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.apache.logging.log4j/log4j-core/2.26.1/1941359537713285d224714f63ca4e5cf004d575/log4j-core-2.26.1.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.aspectj/aspectjweaver/1.9.27/e137a6066a87eb5841112c5264329ff001011c42/aspectjweaver-1.9.27.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.assertj/assertj-core/3.27.7/2f4f64f054c9d618d4b1d89e7611559f5e2cfff7/assertj-core-3.27.7.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.codehaus.woodstox/stax2-api/4.3.1/c2a6c7802434e7693d0cef0e7ab8cd4aa76e19be/stax2-api-4.3.1.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.eclipse.jetty/jetty-io/12.1.14/c933762558ba8b795dc11b11c70f208256d22ea7/jetty-io-12.1.14.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.eclipse.jetty/jetty-util/12.1.14/b89abd671db08f3933bec0834bb6859be6ab957c/jetty-util-12.1.14.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.hamcrest/hamcrest-core/1.3/42a25dc3219429f0e5d060061f71acb49bf010a0/hamcrest-core-1.3.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-reflect/2.4.21/123e9b5b31f85b43025149fb1a34bb569288157/kotlin-reflect-2.4.21.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.11.0/3d57dc678bd8d72a60e7adf0eca5c54e3f4f4b79/kotlinx-coroutines-core-jvm-1.11.0.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-reactive/1.11.0/18a20c47a2c43aea5ad949ed93dcb52705ed454b/kotlinx-coroutines-reactive-1.11.0.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-reactor/1.11.0/f7f9a8ec00884c92dc0154ac448b5074449c9851/kotlinx-coroutines-reactor-1.11.0.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-serialization-core-jvm/1.11.0/c1905c9bf7452b045d5af9248835abe64ddad6bf/kotlinx-serialization-core-jvm-1.11.0.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-serialization-json-jvm/1.11.0/e7e045e99e56f07599bb9ccb708c2190e2af0606/kotlinx-serialization-json-jvm-1.11.0.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.jspecify/jspecify/1.0.1/3d60fd98eb8ade73004f4195c37b6317e02cf3d7/jspecify-1.0.1.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.2/91853476d3d0d9f6be25e7e353c3fb528c1a633d/junit-jupiter-6.1.2.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.2/1f05a853fa7e4189d79f7520ab515ce8c2624c6f/junit-jupiter-api-6.1.2.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.2/60e84d98602d552386ea6f65384432229ece807f/junit-jupiter-engine-6.1.2.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.2/cdbba0bff1c8978c1a1045689df6f2146389f815/junit-jupiter-params-6.1.2.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.2/18fa9896a54f41722da2ea63f64b48cfe9b8100f/junit-platform-commons-6.1.2.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.2/de80e4caad28994c20b0c795a3fe9c7021b5ffb9/junit-platform-engine-6.1.2.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.2/898d2c3af75d94325662fd24943d8233f26eb499/junit-platform-launcher-6.1.2.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-suite/6.1.2/968df20e433177d339d980a61919ab4bd651d8c2/junit-platform-suite-6.1.2.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-suite-api/6.1.2/481bc0b6ba0c3b4215155d2b55abbacd0eab7662/junit-platform-suite-api-6.1.2.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-suite-engine/6.1.2/182caaf9797414a810a32c15993b30832ed04e08/junit-platform-suite-engine-6.1.2.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.mockito/mockito-core/5.24.0/277dd2f725dd344fba6216f0bc611fae7fc4c1d8/mockito-core-5.24.0.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.mockito/mockito-junit-jupiter/5.24.0/961dc4a97bb33b749c287aa44f780cfa2fa6af38/mockito-junit-jupiter-5.24.0.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.objenesis/objenesis/3.3/1049c09f1de4331e8193e579448d0916d75b7631/objenesis-3.3.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.reactivestreams/reactive-streams/1.0.4/3864a1320d97d7b045f729a326e1e077661f31b7/reactive-streams-1.0.4.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.skyscreamer/jsonassert/1.5.3/aaa43e0823d2a0e106e8754d6a9c4ab24e05e9bc/jsonassert-1.5.3.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.17/d9e58ac9c7779ba3bf8142aff6c830617a7fe60f/slf4j-api-2.0.17.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.xmlunit/xmlunit-assertj/2.14.0/472c1601ea008e27250e4eb4db444e0dec2f3206/xmlunit-assertj-2.14.0.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.xmlunit/xmlunit-core/2.14.0/21974e90bafb229ce9d0f23aaa86ed1c22b93fb9/xmlunit-core-2.14.0.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.xmlunit/xmlunit-matchers/2.14.0/2b28dddf0027f8c7104434b12346018e62c06ceb/xmlunit-matchers-2.14.0.jar:$HOME/.gradle/caches/modules-2/files-2.1/org.yaml/snakeyaml/2.7/47713fda569f07641538ff7f2fa9cb3ead4603e5/snakeyaml-2.7.jar",
+    "--report",
+    "$BRADLEY_VET_HOME/runs/spring-framework/core-util-env-io-convert/.pit-bradley-all-envalt",
+    "--threads",
+    "2",
+    "--jsonl",
+    "$BRADLEY_VET_HOME/runs/spring-framework/core-util-env-io-convert/bradley-all-envalt.jsonl",
+    "--mutator-set",
+    "bradley-all",
+    "--excluded-test-classes",
+    "org.springframework.core.io.support.PathMatchingResourcePatternResolverTests",
+    "--jvm-args=-Xmx1536m,-Dfile.encoding=ISO-8859-1,-Duser.language=tr,-Duser.country=TR"
+  ],
+  "jvm_defaults": {
+    "file.encoding": "ISO-8859-1",
+    "user.country": "TR",
+    "user.language": "tr"
+  },
+  "mutators": {
+    "bradley.ADD_LAST_VARARG": {
+      "changed": 0,
+      "n": 64,
+      "same": 64,
+      "transitions": {}
+    },
+    "bradley.CHARSET_ASCII": {
+      "changed": 0,
+      "n": 2,
+      "same": 2,
+      "transitions": {}
+    },
+    "bradley.CHARSET_ISO_8859_1": {
+      "changed": 0,
+      "n": 2,
+      "same": 2,
+      "transitions": {}
+    },
+    "bradley.CLOCK_EPOCH": {
+      "changed": 0,
+      "n": 2,
+      "same": 2,
+      "transitions": {}
+    },
+    "bradley.ENV_MISSING": {
+      "changed": 0,
+      "n": 1,
+      "same": 1,
+      "transitions": {}
+    },
+    "bradley.FIELD_WRITES": {
+      "changed": 5,
+      "n": 563,
+      "same": 558,
+      "transitions": {
+        "KILLED->TIMED_OUT": 4,
+        "TIMED_OUT->KILLED": 1
+      }
+    },
+    "bradley.FIELD_WRITES_STRICT": {
+      "changed": 2,
+      "n": 539,
+      "same": 537,
+      "transitions": {
+        "KILLED->TIMED_OUT": 2
+      }
+    },
+    "bradley.LOCALE_TURKISH": {
+      "changed": 0,
+      "n": 1,
+      "same": 1,
+      "transitions": {}
+    },
+    "bradley.REMOVE_CHAINED_CALL": {
+      "changed": 2,
+      "n": 564,
+      "same": 562,
+      "transitions": {
+        "KILLED->TIMED_OUT": 2
+      }
+    },
+    "bradley.REMOVE_CHAINED_CALL_STRICT": {
+      "changed": 1,
+      "n": 548,
+      "same": 547,
+      "transitions": {
+        "KILLED->TIMED_OUT": 1
+      }
+    },
+    "bradley.REMOVE_LAST_VARARG": {
+      "changed": 0,
+      "n": 64,
+      "same": 64,
+      "transitions": {}
+    },
+    "bradley.REMOVE_STREAM_DISTINCT": {
+      "changed": 0,
+      "n": 1,
+      "same": 1,
+      "transitions": {}
+    },
+    "bradley.REMOVE_STREAM_FILTER": {
+      "changed": 0,
+      "n": 4,
+      "same": 4,
+      "transitions": {}
+    },
+    "bradley.REMOVE_STREAM_FILTER_STRICT": {
+      "changed": 0,
+      "n": 5,
+      "same": 5,
+      "transitions": {}
+    },
+    "bradley.REMOVE_STREAM_SKIP": {
+      "changed": 0,
+      "n": 1,
+      "same": 1,
+      "transitions": {}
+    },
+    "bradley.REMOVE_STREAM_SKIP_STRICT": {
+      "changed": 0,
+      "n": 1,
+      "same": 1,
+      "transitions": {}
+    },
+    "bradley.REMOVE_STREAM_SORTED": {
+      "changed": 0,
+      "n": 1,
+      "same": 1,
+      "transitions": {}
+    },
+    "bradley.REMOVE_STREAM_SORTED_STRICT": {
+      "changed": 0,
+      "n": 1,
+      "same": 1,
+      "transitions": {}
+    },
+    "bradley.SCREENING_BOOLEAN": {
+      "changed": 0,
+      "n": 348,
+      "same": 348,
+      "transitions": {}
+    },
+    "bradley.SCREENING_EMPTY": {
+      "changed": 2,
+      "n": 375,
+      "same": 373,
+      "transitions": {
+        "TIMED_OUT->KILLED": 2
+      }
+    },
+    "bradley.SCREENING_NULL": {
+      "changed": 3,
+      "n": 732,
+      "same": 729,
+      "transitions": {
+        "KILLED->TIMED_OUT": 2,
+        "TIMED_OUT->KILLED": 1
+      }
+    },
+    "bradley.SCREENING_VOID": {
+      "changed": 0,
+      "n": 448,
+      "same": 448,
+      "transitions": {}
+    },
+    "bradley.SCREENING_ZERO": {
+      "changed": 1,
+      "n": 195,
+      "same": 194,
+      "transitions": {
+        "SURVIVED->TIMED_OUT": 1
+      }
+    },
+    "bradley.SWAP_ALL_MATCH": {
+      "changed": 0,
+      "n": 2,
+      "same": 2,
+      "transitions": {}
+    },
+    "bradley.SWAP_PARAMS": {
+      "changed": 0,
+      "n": 503,
+      "same": 503,
+      "transitions": {}
+    }
+  },
+  "n": 4967,
+  "notes": [
+    "The plan's chosen defaults match two mutant targets: LOCALE_TURKISH replaces Locale.getDefault() with tr_TR and CHARSET_ISO_8859_1 replaces Charset.defaultCharset() with ISO-8859-1, so under -Duser.language=tr -Duser.country=TR -Dfile.encoding=ISO-8859-1 each mutant returns the unmutated value and cannot be killed by any test.",
+    "ENV_MISSING on AbstractEnvironment.getSystemEnvironment stayed KILLED; the env value read is not affected by the JVM defaults.",
+    "CHARSET_ASCII stayed SURVIVED (with ISO-8859-1 default, US-ASCII differs only for non-ASCII bytes, which the FastByteArrayOutputStream test data does not exercise); CLOCK_EPOCH stayed SURVIVED (the clock mutation is not env-dependent).",
+    "All 16 changed statuses are TIMED_OUT-related and spread across non-env mutators (KILLED->TIMED_OUT 11, TIMED_OUT->KILLED 4, SURVIVED->TIMED_OUT 1): timeout-window nondeterminism between same-config runs, not an environment effect."
+  ],
+  "project": "spring-framework",
+  "schema": 1,
+  "scope": "core-util-env-io-convert",
+  "set": "bradley-all"
+}

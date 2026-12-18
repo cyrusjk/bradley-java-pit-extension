@@ -18,6 +18,7 @@ Usage:
   vet_run.py --validate                      validate the registry and exit
   vet_run.py --project ID [--scope NAME] [--set bradley-all|pit-defaults|both]
              [--mutators ID,...] [--tag LABEL] [--threads 4] [--force]
+             [--jvm-args ARG,...]
 
 Exit 0 on success, 1 on failure, 2 on usage/validation error.
 """
@@ -207,8 +208,9 @@ def run_set(entry, home, args, set_name, base, scope_dir):
     excluded_tests = ",".join(x["class"] for x in entry.get("excluded_test_classes", []))
     if excluded_tests:
         cmd += ["--excluded-test-classes", excluded_tests]
-    if entry.get("jvm_args"):
-        cmd += ["--jvm-args=" + ",".join(entry["jvm_args"])]
+    effective_jvm_args = list(entry.get("jvm_args") or []) + (args.jvm_args.split(",") if args.jvm_args else [])
+    if effective_jvm_args:
+        cmd += ["--jvm-args=" + ",".join(effective_jvm_args)]
     work_dir = resolve(home, entry["work_dir"]) if entry.get("work_dir") else None
     start = datetime.datetime.now(datetime.timezone.utc)
     r = subprocess.run(cmd, capture_output=True, text=True, cwd=work_dir)
@@ -240,6 +242,7 @@ def run_set(entry, home, args, set_name, base, scope_dir):
         "jdk": jdk_version(java),
         "java_home": java_home,
         "work_dir": str(work_dir) if work_dir else None,
+        "jvm_args": effective_jvm_args,
         "command": cmd,
         "timestamp": start.isoformat(timespec="seconds"),
         "xml": xml_out.name,
@@ -263,6 +266,8 @@ def main(argv):
                    default="both")
     p.add_argument("--mutators", default=None, help="comma-separated ids (runs a custom set)")
     p.add_argument("--tag", default=None, help="label suffix on the output file names")
+    p.add_argument("--jvm-args", default=None,
+                   help="extra comma-separated args for PIT minion JVMs, appended to entry jvm_args")
     p.add_argument("--threads", type=int, default=4)
     p.add_argument("--force", action="store_true", help="rerun even if a valid result exists")
     args = p.parse_args(argv)

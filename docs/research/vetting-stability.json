@@ -1,0 +1,3103 @@
+{
+  "comparisons": {
+    "commons-math3-numeric-core-bradley-all-repeat1": {
+      "baseline_duplicates": {
+        "excess": 498,
+        "keys": 156,
+        "max_multiplicity": 37
+      },
+      "baseline_elapsed_seconds": 166.18,
+      "baseline_file": "docs/research/vetting-mutants/commons-math3-numeric-core-bradley-all.jsonl.gz",
+      "baseline_status_counts": {
+        "KILLED": 2427,
+        "NO_COVERAGE": 348,
+        "SURVIVED": 576,
+        "TIMED_OUT": 28
+      },
+      "baseline_threads": 4,
+      "baseline_timestamp": "2026-12-17T00:30:35+00:00",
+      "flip_rate": 0.0002959455460195324,
+      "flipped_identities": [
+        {
+          "baseline_status": "KILLED",
+          "class": "org.apache.commons.math3.analysis.interpolation.InterpolatingMicrosphere",
+          "description": "swapped the last two arguments of org/apache/commons/math3/util/MathArrays.cosAngle",
+          "line": "304",
+          "method": "illuminate",
+          "mutator": "bradley.SWAP_PARAMS",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        }
+      ],
+      "flips": 1,
+      "flips_killed_survived": 1,
+      "flips_on_duplicate_identity_keys": 0,
+      "flips_other": 0,
+      "flips_timed_out_related": 0,
+      "identical_identity_sets": true,
+      "mutators": {
+        "bradley.ADD_LAST_VARARG": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 21,
+          "stable": 21,
+          "transitions": {}
+        },
+        "bradley.FIELD_WRITES": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 472,
+          "stable": 472,
+          "transitions": {}
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 478,
+          "stable": 478,
+          "transitions": {}
+        },
+        "bradley.LOCALE_TURKISH": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 6,
+          "stable": 6,
+          "transitions": {}
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 387,
+          "stable": 387,
+          "transitions": {}
+        },
+        "bradley.REMOVE_CHAINED_CALL_STRICT": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 328,
+          "stable": 328,
+          "transitions": {}
+        },
+        "bradley.REMOVE_LAST_VARARG": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 21,
+          "stable": 21,
+          "transitions": {}
+        },
+        "bradley.SCREENING_BOOLEAN": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 88,
+          "stable": 88,
+          "transitions": {}
+        },
+        "bradley.SCREENING_EMPTY": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 11,
+          "stable": 11,
+          "transitions": {}
+        },
+        "bradley.SCREENING_NULL": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 460,
+          "stable": 460,
+          "transitions": {}
+        },
+        "bradley.SCREENING_VOID": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 82,
+          "stable": 82,
+          "transitions": {}
+        },
+        "bradley.SCREENING_ZERO": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 579,
+          "stable": 579,
+          "transitions": {}
+        },
+        "bradley.SWAP_PARAMS": {
+          "flip_rate": 0.002242152466367713,
+          "flips": 1,
+          "flips_killed_survived": 1,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 446,
+          "stable": 445,
+          "transitions": {
+            "KILLED->SURVIVED": 1
+          }
+        }
+      },
+      "n": 3379,
+      "project": "commons-math3",
+      "repeat_duplicates": {
+        "excess": 498,
+        "keys": 156,
+        "max_multiplicity": 37
+      },
+      "repeat_elapsed_seconds": 171.74,
+      "repeat_file": "docs/research/vetting-mutants/commons-math3-numeric-core-bradley-all-repeat1.jsonl.gz",
+      "repeat_status_counts": {
+        "KILLED": 2426,
+        "NO_COVERAGE": 348,
+        "SURVIVED": 577,
+        "TIMED_OUT": 28
+      },
+      "repeat_threads": 4,
+      "repeat_timestamp": "2026-12-17T23:41:54+00:00",
+      "scope": "numeric-core",
+      "set": "bradley-all",
+      "tags": {
+        "baseline": null,
+        "repeat": "repeat1"
+      }
+    },
+    "commons-math3-numeric-core-pit-defaults-repeat1": {
+      "baseline_duplicates": {
+        "excess": 990,
+        "keys": 635,
+        "max_multiplicity": 56
+      },
+      "baseline_elapsed_seconds": 249.92,
+      "baseline_file": "docs/research/vetting-mutants/commons-math3-numeric-core-pit-defaults.jsonl.gz",
+      "baseline_status_counts": {
+        "KILLED": 5650,
+        "NO_COVERAGE": 629,
+        "SURVIVED": 1303,
+        "TIMED_OUT": 47
+      },
+      "baseline_threads": 4,
+      "baseline_timestamp": "2026-12-17T00:33:21+00:00",
+      "flip_rate": 0.00013107877834578582,
+      "flipped_identities": [
+        {
+          "baseline_status": "KILLED",
+          "class": "org.apache.commons.math3.analysis.interpolation.InterpolatingMicrosphere",
+          "description": "changed conditional boundary",
+          "line": "286",
+          "method": "interpolate",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.ConditionalsBoundaryMutator",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        }
+      ],
+      "flips": 1,
+      "flips_killed_survived": 1,
+      "flips_on_duplicate_identity_keys": 0,
+      "flips_other": 0,
+      "flips_timed_out_related": 0,
+      "identical_identity_sets": true,
+      "mutators": {
+        "org.pitest.mutationtest.engine.gregor.mutators.ConditionalsBoundaryMutator": {
+          "flip_rate": 0.0009124087591240876,
+          "flips": 1,
+          "flips_killed_survived": 1,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 1096,
+          "stable": 1095,
+          "transitions": {
+            "KILLED->SURVIVED": 1
+          }
+        },
+        "org.pitest.mutationtest.engine.gregor.mutators.IncrementsMutator": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 38,
+          "stable": 38,
+          "transitions": {}
+        },
+        "org.pitest.mutationtest.engine.gregor.mutators.InvertNegsMutator": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 115,
+          "stable": 115,
+          "transitions": {}
+        },
+        "org.pitest.mutationtest.engine.gregor.mutators.MathMutator": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 2966,
+          "stable": 2966,
+          "transitions": {}
+        },
+        "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 623,
+          "stable": 623,
+          "transitions": {}
+        },
+        "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_ORDER_ELSE": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 1096,
+          "stable": 1096,
+          "transitions": {}
+        },
+        "org.pitest.mutationtest.engine.gregor.mutators.VoidMethodCallMutator": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 338,
+          "stable": 338,
+          "transitions": {}
+        },
+        "org.pitest.mutationtest.engine.gregor.mutators.returns.BooleanFalseReturnValsMutator": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 62,
+          "stable": 62,
+          "transitions": {}
+        },
+        "org.pitest.mutationtest.engine.gregor.mutators.returns.BooleanTrueReturnValsMutator": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 55,
+          "stable": 55,
+          "transitions": {}
+        },
+        "org.pitest.mutationtest.engine.gregor.mutators.returns.EmptyObjectReturnValsMutator": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 13,
+          "stable": 13,
+          "transitions": {}
+        },
+        "org.pitest.mutationtest.engine.gregor.mutators.returns.NullReturnValsMutator": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 542,
+          "stable": 542,
+          "transitions": {}
+        },
+        "org.pitest.mutationtest.engine.gregor.mutators.returns.PrimitiveReturnsMutator": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 685,
+          "stable": 685,
+          "transitions": {}
+        }
+      },
+      "n": 7629,
+      "project": "commons-math3",
+      "repeat_duplicates": {
+        "excess": 990,
+        "keys": 635,
+        "max_multiplicity": 56
+      },
+      "repeat_elapsed_seconds": 265.94,
+      "repeat_file": "docs/research/vetting-mutants/commons-math3-numeric-core-pit-defaults-repeat1.jsonl.gz",
+      "repeat_status_counts": {
+        "KILLED": 5649,
+        "NO_COVERAGE": 629,
+        "SURVIVED": 1304,
+        "TIMED_OUT": 47
+      },
+      "repeat_threads": 4,
+      "repeat_timestamp": "2026-12-17T23:44:46+00:00",
+      "scope": "numeric-core",
+      "set": "pit-defaults",
+      "tags": {
+        "baseline": null,
+        "repeat": "repeat1"
+      }
+    },
+    "vertx-impl-streams-bradley-all-repeat1": {
+      "baseline_duplicates": {
+        "excess": 242,
+        "keys": 104,
+        "max_multiplicity": 13
+      },
+      "baseline_elapsed_seconds": 1975.1,
+      "baseline_file": "docs/research/vetting-mutants/vertx-impl-streams-bradley-all.jsonl.gz",
+      "baseline_status_counts": {
+        "KILLED": 979,
+        "NO_COVERAGE": 510,
+        "SURVIVED": 309,
+        "TIMED_OUT": 253
+      },
+      "baseline_threads": 2,
+      "baseline_timestamp": "2026-12-17T22:23:02+00:00",
+      "flip_rate": 0.035104826913700635,
+      "flipped_identities": [
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.VertxThread",
+          "description": "replaced the current time with the epoch",
+          "line": "48",
+          "method": "executeStart",
+          "mutator": "bradley.CLOCK_EPOCH",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.ContextImpl",
+          "description": "removed the write to threadingModel",
+          "line": "73",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.ContextImpl",
+          "description": "removed the write to workerPool",
+          "line": "73",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.ContextImpl",
+          "description": "removed the write to executeBlockingTasks",
+          "line": "73",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.TaskQueue",
+          "description": "removed the write to currentExecutor",
+          "line": "147",
+          "method": "execute",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.TaskQueue",
+          "description": "removed the write to currentThread",
+          "line": "97",
+          "method": "run",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 4,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.VertxBootstrapImpl",
+          "description": "removed the write to transport",
+          "line": "124",
+          "method": "transport",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.VertxBootstrapImpl",
+          "description": "removed the write to clusterManager",
+          "line": "133",
+          "method": "clusterManager",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.VertxBootstrapImpl",
+          "description": "removed the write to tracer",
+          "line": "190",
+          "method": "tracer",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.VertxBootstrapImpl",
+          "description": "removed the write to enableShadowContext",
+          "line": "70",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed the write to topLevelTCCL",
+          "line": "1264",
+          "method": "endDispatch",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed the write to virtualThreadWorkerPool",
+          "line": "231",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed the write to transportUnavailabilityCause",
+          "line": "231",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.WorkerExecutor",
+          "description": "removed the write to inThread",
+          "line": "51",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.future.CompositeFutureImpl",
+          "description": "removed the write to completed",
+          "line": "159",
+          "method": "onFailure",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.future.FutureImpl",
+          "description": "removed the write to listener",
+          "line": "111",
+          "method": "addListener",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.verticle.VerticleManager",
+          "description": "removed the write to log",
+          "line": "49",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.streams.impl.InboundBuffer",
+          "description": "removed the write to demand",
+          "line": "335",
+          "method": "pause",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.streams.impl.InboundBuffer",
+          "description": "removed the write to demand",
+          "line": "99",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.ContextBuilderImpl",
+          "description": "removed the write to closeFuture",
+          "line": "63",
+          "method": "withCloseFuture",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.ContextImpl",
+          "description": "removed the write to threadingModel",
+          "line": "73",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.ContextImpl",
+          "description": "removed the write to workerPool",
+          "line": "73",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.ContextImpl",
+          "description": "removed the write to executeBlockingTasks",
+          "line": "73",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.ShadowContext",
+          "description": "removed the write to orderedTasks",
+          "line": "65",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.TaskQueue",
+          "description": "removed the write to currentExecutor",
+          "line": "147",
+          "method": "execute",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.TaskQueue",
+          "description": "removed the write to currentExecutor",
+          "line": "240",
+          "method": "close",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.TaskQueue",
+          "description": "removed the write to currentThread",
+          "line": "97",
+          "method": "run",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 4,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.VertxBootstrapImpl",
+          "description": "removed the write to clusterManager",
+          "line": "133",
+          "method": "clusterManager",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed the write to maxEventLoopExecTimeUnit",
+          "line": "231",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed the write to maxWorkerExecTimeUnit",
+          "line": "231",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed the write to metrics",
+          "line": "231",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.VertxThread",
+          "description": "removed the write to startTime",
+          "line": "54",
+          "method": "executeEnd",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.WorkerExecutor",
+          "description": "removed the write to inThread",
+          "line": "51",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.WorkerTask",
+          "description": "removed the write to metrics",
+          "line": "33",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.WorkerTask",
+          "description": "removed the write to queueMetric",
+          "line": "33",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.deployment.DefaultDeployment",
+          "description": "removed the write to identifier",
+          "line": "102",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.future.FutureImpl",
+          "description": "removed the write to listener",
+          "line": "111",
+          "method": "addListener",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.streams.impl.InboundBuffer",
+          "description": "removed the write to demand",
+          "line": "335",
+          "method": "pause",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.streams.impl.InboundBuffer",
+          "description": "removed the write to demand",
+          "line": "99",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.ContextBase",
+          "description": "removed the chained call",
+          "line": "123",
+          "method": "toBuilder",
+          "mutator": "bradley.REMOVE_CHAINED_CALL",
+          "occurrence": 5,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.ContextImpl",
+          "description": "removed the chained call",
+          "line": "87",
+          "method": "close",
+          "mutator": "bradley.REMOVE_CHAINED_CALL",
+          "occurrence": 1,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed the chained call",
+          "line": "782",
+          "method": "close",
+          "mutator": "bradley.REMOVE_CHAINED_CALL",
+          "occurrence": 5,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed the chained call",
+          "line": "840",
+          "method": "deployVerticle",
+          "mutator": "bradley.REMOVE_CHAINED_CALL",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.future.FutureBase",
+          "description": "removed the chained call",
+          "line": "100",
+          "method": "emitResult",
+          "mutator": "bradley.REMOVE_CHAINED_CALL",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.transports.NioTransport",
+          "description": "removed the chained call",
+          "line": "114",
+          "method": "configChildOption",
+          "mutator": "bradley.REMOVE_CHAINED_CALL",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.ContextBase",
+          "description": "removed the chained call",
+          "line": "123",
+          "method": "toBuilder",
+          "mutator": "bradley.REMOVE_CHAINED_CALL_STRICT",
+          "occurrence": 4,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.ContextBase",
+          "description": "removed the chained call",
+          "line": "123",
+          "method": "toBuilder",
+          "mutator": "bradley.REMOVE_CHAINED_CALL_STRICT",
+          "occurrence": 5,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.ContextImpl",
+          "description": "removed the chained call",
+          "line": "87",
+          "method": "close",
+          "mutator": "bradley.REMOVE_CHAINED_CALL_STRICT",
+          "occurrence": 1,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed the chained call",
+          "line": "782",
+          "method": "close",
+          "mutator": "bradley.REMOVE_CHAINED_CALL_STRICT",
+          "occurrence": 4,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed the chained call",
+          "line": "840",
+          "method": "deployVerticle",
+          "mutator": "bradley.REMOVE_CHAINED_CALL_STRICT",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.deployment.DefaultDeployment",
+          "description": "removed the chained call",
+          "line": "195",
+          "method": "deploy",
+          "mutator": "bradley.REMOVE_CHAINED_CALL_STRICT",
+          "occurrence": 6,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.deployment.DefaultDeployment",
+          "description": "removed the chained call",
+          "line": "195",
+          "method": "deploy",
+          "mutator": "bradley.REMOVE_CHAINED_CALL_STRICT",
+          "occurrence": 12,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.WorkerExecutor",
+          "description": "replaced the entire body with false",
+          "line": "55",
+          "method": "inThread",
+          "mutator": "bradley.SCREENING_BOOLEAN",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.streams.impl.InboundBuffer",
+          "description": "replaced the entire body with false",
+          "line": "280",
+          "method": "fetch",
+          "mutator": "bradley.SCREENING_BOOLEAN",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.ContextImpl",
+          "description": "replaced the entire body with null",
+          "line": "128",
+          "method": "executeBlocking",
+          "mutator": "bradley.SCREENING_NULL",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.ContextImpl",
+          "description": "replaced the entire body with null",
+          "line": "152",
+          "method": "threadingModel",
+          "mutator": "bradley.SCREENING_NULL",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.DuplicatedContext",
+          "description": "replaced the entire body with null",
+          "line": "63",
+          "method": "tracer",
+          "mutator": "bradley.SCREENING_NULL",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.EventLoopExecutor",
+          "description": "replaced the entire body with null",
+          "line": "30",
+          "method": "eventLoop",
+          "mutator": "bradley.SCREENING_NULL",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.ExecuteBlocking",
+          "description": "replaced the entire body with null",
+          "line": "26",
+          "method": "executeBlocking",
+          "mutator": "bradley.SCREENING_NULL",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.TaskQueue",
+          "description": "replaced the entire body with null",
+          "line": "116",
+          "method": "continuationTask",
+          "mutator": "bradley.SCREENING_NULL",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.TaskQueue",
+          "description": "replaced the entire body with null",
+          "line": "424",
+          "method": "current",
+          "mutator": "bradley.SCREENING_NULL",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.VertxBootstrapImpl",
+          "description": "replaced the entire body with null",
+          "line": "128",
+          "method": "clusterManager",
+          "mutator": "bradley.SCREENING_NULL",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.VertxBootstrapImpl",
+          "description": "replaced the entire body with null",
+          "line": "132",
+          "method": "clusterManager",
+          "mutator": "bradley.SCREENING_NULL",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "replaced the entire body with null",
+          "line": "361",
+          "method": "cleaner",
+          "mutator": "bradley.SCREENING_NULL",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.future.SucceededFuture",
+          "description": "replaced the entire body with null",
+          "line": "124",
+          "method": "await",
+          "mutator": "bradley.SCREENING_NULL",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.verticle.VerticleManager",
+          "description": "replaced the entire body with null",
+          "line": "223",
+          "method": "createDeployment",
+          "mutator": "bradley.SCREENING_NULL",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.streams.impl.InboundBuffer",
+          "description": "replaced the entire body with null",
+          "line": "334",
+          "method": "pause",
+          "mutator": "bradley.SCREENING_NULL",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.Arguments",
+          "description": "removed the entire body of the method",
+          "line": "43",
+          "method": "requireInRange",
+          "mutator": "bradley.SCREENING_VOID",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.TaskQueue",
+          "description": "removed the entire body of the method",
+          "line": "62",
+          "method": "run",
+          "mutator": "bradley.SCREENING_VOID",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.VertxThread",
+          "description": "removed the entire body of the method",
+          "line": "45",
+          "method": "executeStart",
+          "mutator": "bradley.SCREENING_VOID",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.SharedResourceHolder",
+          "description": "swapped the last two arguments of io/vertx/core/impl/SharedResourceHolder$1.<init>",
+          "line": "48",
+          "method": "createSharedResource",
+          "mutator": "bradley.SWAP_PARAMS",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.deployment.DefaultDeploymentManager",
+          "description": "swapped the last two arguments of java/util/Map.put",
+          "line": "129",
+          "method": "deploy",
+          "mutator": "bradley.SWAP_PARAMS",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        }
+      ],
+      "flips": 72,
+      "flips_killed_survived": 18,
+      "flips_on_duplicate_identity_keys": 15,
+      "flips_other": 0,
+      "flips_timed_out_related": 54,
+      "identical_identity_sets": true,
+      "mutators": {
+        "bradley.CLOCK_EPOCH": {
+          "flip_rate": 0.16666666666666666,
+          "flips": 1,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 1,
+          "n": 6,
+          "stable": 5,
+          "transitions": {
+            "SURVIVED->TIMED_OUT": 1
+          }
+        },
+        "bradley.FIELD_WRITES": {
+          "flip_rate": 0.05013927576601671,
+          "flips": 18,
+          "flips_killed_survived": 4,
+          "flips_other": 0,
+          "flips_timed_out_related": 14,
+          "n": 359,
+          "stable": 341,
+          "transitions": {
+            "KILLED->SURVIVED": 2,
+            "KILLED->TIMED_OUT": 3,
+            "SURVIVED->KILLED": 2,
+            "SURVIVED->TIMED_OUT": 2,
+            "TIMED_OUT->KILLED": 7,
+            "TIMED_OUT->SURVIVED": 2
+          }
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "flip_rate": 0.05952380952380952,
+          "flips": 20,
+          "flips_killed_survived": 8,
+          "flips_other": 0,
+          "flips_timed_out_related": 12,
+          "n": 336,
+          "stable": 316,
+          "transitions": {
+            "KILLED->SURVIVED": 2,
+            "KILLED->TIMED_OUT": 4,
+            "SURVIVED->KILLED": 6,
+            "SURVIVED->TIMED_OUT": 1,
+            "TIMED_OUT->KILLED": 6,
+            "TIMED_OUT->SURVIVED": 1
+          }
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "flip_rate": 0.026200873362445413,
+          "flips": 6,
+          "flips_killed_survived": 2,
+          "flips_other": 0,
+          "flips_timed_out_related": 4,
+          "n": 229,
+          "stable": 223,
+          "transitions": {
+            "KILLED->SURVIVED": 1,
+            "KILLED->TIMED_OUT": 1,
+            "SURVIVED->KILLED": 1,
+            "SURVIVED->TIMED_OUT": 1,
+            "TIMED_OUT->KILLED": 2
+          }
+        },
+        "bradley.REMOVE_CHAINED_CALL_STRICT": {
+          "flip_rate": 0.03070175438596491,
+          "flips": 7,
+          "flips_killed_survived": 3,
+          "flips_other": 0,
+          "flips_timed_out_related": 4,
+          "n": 228,
+          "stable": 221,
+          "transitions": {
+            "KILLED->TIMED_OUT": 2,
+            "SURVIVED->KILLED": 3,
+            "TIMED_OUT->KILLED": 2
+          }
+        },
+        "bradley.SCREENING_BOOLEAN": {
+          "flip_rate": 0.024390243902439025,
+          "flips": 2,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 2,
+          "n": 82,
+          "stable": 80,
+          "transitions": {
+            "KILLED->TIMED_OUT": 2
+          }
+        },
+        "bradley.SCREENING_EMPTY": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 53,
+          "stable": 53,
+          "transitions": {}
+        },
+        "bradley.SCREENING_NULL": {
+          "flip_rate": 0.028384279475982533,
+          "flips": 13,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 13,
+          "n": 458,
+          "stable": 445,
+          "transitions": {
+            "KILLED->TIMED_OUT": 4,
+            "SURVIVED->TIMED_OUT": 3,
+            "TIMED_OUT->KILLED": 5,
+            "TIMED_OUT->SURVIVED": 1
+          }
+        },
+        "bradley.SCREENING_VOID": {
+          "flip_rate": 0.02054794520547945,
+          "flips": 3,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 3,
+          "n": 146,
+          "stable": 143,
+          "transitions": {
+            "KILLED->TIMED_OUT": 1,
+            "SURVIVED->TIMED_OUT": 2
+          }
+        },
+        "bradley.SCREENING_ZERO": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 61,
+          "stable": 61,
+          "transitions": {}
+        },
+        "bradley.SWAP_PARAMS": {
+          "flip_rate": 0.021505376344086023,
+          "flips": 2,
+          "flips_killed_survived": 1,
+          "flips_other": 0,
+          "flips_timed_out_related": 1,
+          "n": 93,
+          "stable": 91,
+          "transitions": {
+            "SURVIVED->KILLED": 1,
+            "TIMED_OUT->KILLED": 1
+          }
+        }
+      },
+      "n": 2051,
+      "project": "vertx",
+      "repeat_duplicates": {
+        "excess": 242,
+        "keys": 104,
+        "max_multiplicity": 13
+      },
+      "repeat_elapsed_seconds": 1563.22,
+      "repeat_file": "docs/research/vetting-mutants/vertx-impl-streams-bradley-all-repeat1.jsonl.gz",
+      "repeat_status_counts": {
+        "KILLED": 993,
+        "NO_COVERAGE": 510,
+        "SURVIVED": 295,
+        "TIMED_OUT": 253
+      },
+      "repeat_threads": 4,
+      "repeat_timestamp": "2026-12-18T00:15:55+00:00",
+      "scope": "impl-streams",
+      "set": "bradley-all",
+      "tags": {
+        "baseline": null,
+        "repeat": "repeat1"
+      }
+    },
+    "vertx-impl-streams-bradley-all-repeat2": {
+      "baseline_duplicates": {
+        "excess": 242,
+        "keys": 104,
+        "max_multiplicity": 13
+      },
+      "baseline_elapsed_seconds": 1975.1,
+      "baseline_file": "docs/research/vetting-mutants/vertx-impl-streams-bradley-all.jsonl.gz",
+      "baseline_status_counts": {
+        "KILLED": 979,
+        "NO_COVERAGE": 510,
+        "SURVIVED": 309,
+        "TIMED_OUT": 253
+      },
+      "baseline_threads": 2,
+      "baseline_timestamp": "2026-12-17T22:23:02+00:00",
+      "flip_rate": 0.02242808386153096,
+      "flipped_identities": [
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.ContextImpl",
+          "description": "removed the write to threadingModel",
+          "line": "73",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.ContextImpl",
+          "description": "removed the write to executeBlockingTasks",
+          "line": "73",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.ResourceHook",
+          "description": "removed the write to owner",
+          "line": "38",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.TaskQueue",
+          "description": "removed the write to currentExecutor",
+          "line": "147",
+          "method": "execute",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.VertxBootstrapImpl",
+          "description": "removed the write to clusterManager",
+          "line": "133",
+          "method": "clusterManager",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.VertxBootstrapImpl",
+          "description": "removed the write to tracer",
+          "line": "190",
+          "method": "tracer",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed the write to topLevelTCCL",
+          "line": "1264",
+          "method": "endDispatch",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed the write to virtualThreadWorkerPool",
+          "line": "231",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.VertxThread",
+          "description": "removed the write to startTime",
+          "line": "54",
+          "method": "executeEnd",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.deployment.DefaultDeployment",
+          "description": "removed the write to options",
+          "line": "102",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.future.CompositeFutureImpl",
+          "description": "removed the write to completed",
+          "line": "159",
+          "method": "onFailure",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.parsetools.impl.RecordParserImpl",
+          "description": "removed the write to buff",
+          "line": "244",
+          "method": "handleParsing",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 1,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.streams.impl.InboundBuffer",
+          "description": "removed the write to demand",
+          "line": "335",
+          "method": "pause",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.streams.impl.InboundBuffer",
+          "description": "removed the write to demand",
+          "line": "99",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.ContextBuilderImpl",
+          "description": "removed the write to closeFuture",
+          "line": "63",
+          "method": "withCloseFuture",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.ContextImpl",
+          "description": "removed the write to threadingModel",
+          "line": "73",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.ContextImpl",
+          "description": "removed the write to executeBlockingTasks",
+          "line": "73",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed the write to maxEventLoopExecTime",
+          "line": "231",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed the write to metrics",
+          "line": "231",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.WorkerTask",
+          "description": "removed the write to metrics",
+          "line": "33",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.WorkerTask",
+          "description": "removed the write to queueMetric",
+          "line": "33",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.deployment.DefaultDeployment",
+          "description": "removed the write to options",
+          "line": "102",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.future.CompositeFutureImpl",
+          "description": "removed the write to completed",
+          "line": "159",
+          "method": "onFailure",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.parsetools.impl.RecordParserImpl",
+          "description": "removed the write to buff",
+          "line": "244",
+          "method": "handleParsing",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 1,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.streams.impl.InboundBuffer",
+          "description": "removed the write to demand",
+          "line": "335",
+          "method": "pause",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.streams.impl.InboundBuffer",
+          "description": "removed the write to demand",
+          "line": "99",
+          "method": "<init>",
+          "mutator": "bradley.FIELD_WRITES_STRICT",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.ContextBase",
+          "description": "removed the chained call",
+          "line": "123",
+          "method": "toBuilder",
+          "mutator": "bradley.REMOVE_CHAINED_CALL",
+          "occurrence": 5,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.ContextImpl",
+          "description": "removed the chained call",
+          "line": "87",
+          "method": "close",
+          "mutator": "bradley.REMOVE_CHAINED_CALL",
+          "occurrence": 1,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed the chained call",
+          "line": "782",
+          "method": "close",
+          "mutator": "bradley.REMOVE_CHAINED_CALL",
+          "occurrence": 5,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.streams.impl.PipeImpl",
+          "description": "removed the chained call",
+          "line": "123",
+          "method": "to",
+          "mutator": "bradley.REMOVE_CHAINED_CALL",
+          "occurrence": 3,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.ContextImpl",
+          "description": "removed the chained call",
+          "line": "87",
+          "method": "close",
+          "mutator": "bradley.REMOVE_CHAINED_CALL_STRICT",
+          "occurrence": 1,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed the chained call",
+          "line": "782",
+          "method": "close",
+          "mutator": "bradley.REMOVE_CHAINED_CALL_STRICT",
+          "occurrence": 3,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed the chained call",
+          "line": "782",
+          "method": "close",
+          "mutator": "bradley.REMOVE_CHAINED_CALL_STRICT",
+          "occurrence": 5,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.deployment.DefaultDeployment",
+          "description": "removed the chained call",
+          "line": "195",
+          "method": "deploy",
+          "mutator": "bradley.REMOVE_CHAINED_CALL_STRICT",
+          "occurrence": 12,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.streams.impl.PipeImpl",
+          "description": "removed the chained call",
+          "line": "123",
+          "method": "to",
+          "mutator": "bradley.REMOVE_CHAINED_CALL_STRICT",
+          "occurrence": 3,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.EventLoopExecutor",
+          "description": "replaced the entire body with false",
+          "line": "35",
+          "method": "inThread",
+          "mutator": "bradley.SCREENING_BOOLEAN",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.streams.impl.InboundBuffer",
+          "description": "replaced the entire body with false",
+          "line": "280",
+          "method": "fetch",
+          "mutator": "bradley.SCREENING_BOOLEAN",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.ContextImpl",
+          "description": "replaced the entire body with null",
+          "line": "152",
+          "method": "threadingModel",
+          "mutator": "bradley.SCREENING_NULL",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.ExecuteBlocking",
+          "description": "replaced the entire body with null",
+          "line": "26",
+          "method": "executeBlocking",
+          "mutator": "bradley.SCREENING_NULL",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.VertxBootstrapImpl",
+          "description": "replaced the entire body with null",
+          "line": "132",
+          "method": "clusterManager",
+          "mutator": "bradley.SCREENING_NULL",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.VertxBootstrapImpl",
+          "description": "replaced the entire body with null",
+          "line": "142",
+          "method": "metricsFactory",
+          "mutator": "bradley.SCREENING_NULL",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "replaced the entire body with null",
+          "line": "980",
+          "method": "deploymentManager",
+          "mutator": "bradley.SCREENING_NULL",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.deployment.DefaultDeployment",
+          "description": "replaced the entire body with null",
+          "line": "121",
+          "method": "options",
+          "mutator": "bradley.SCREENING_NULL",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.streams.impl.InboundBuffer",
+          "description": "replaced the entire body with null",
+          "line": "334",
+          "method": "pause",
+          "mutator": "bradley.SCREENING_NULL",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.VertxBootstrapImpl",
+          "description": "removed the entire body of the method",
+          "line": "392",
+          "method": "checkMetrics",
+          "mutator": "bradley.SCREENING_VOID",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.future.Mapping",
+          "description": "removed the entire body of the method",
+          "line": "35",
+          "method": "complete",
+          "mutator": "bradley.SCREENING_VOID",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        }
+      ],
+      "flips": 46,
+      "flips_killed_survived": 9,
+      "flips_on_duplicate_identity_keys": 12,
+      "flips_other": 0,
+      "flips_timed_out_related": 37,
+      "identical_identity_sets": true,
+      "mutators": {
+        "bradley.CLOCK_EPOCH": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 6,
+          "stable": 6,
+          "transitions": {}
+        },
+        "bradley.FIELD_WRITES": {
+          "flip_rate": 0.03899721448467967,
+          "flips": 14,
+          "flips_killed_survived": 2,
+          "flips_other": 0,
+          "flips_timed_out_related": 12,
+          "n": 359,
+          "stable": 345,
+          "transitions": {
+            "KILLED->SURVIVED": 2,
+            "KILLED->TIMED_OUT": 3,
+            "TIMED_OUT->KILLED": 5,
+            "TIMED_OUT->SURVIVED": 4
+          }
+        },
+        "bradley.FIELD_WRITES_STRICT": {
+          "flip_rate": 0.03571428571428571,
+          "flips": 12,
+          "flips_killed_survived": 3,
+          "flips_other": 0,
+          "flips_timed_out_related": 9,
+          "n": 336,
+          "stable": 324,
+          "transitions": {
+            "KILLED->SURVIVED": 2,
+            "KILLED->TIMED_OUT": 3,
+            "SURVIVED->KILLED": 1,
+            "TIMED_OUT->KILLED": 4,
+            "TIMED_OUT->SURVIVED": 2
+          }
+        },
+        "bradley.REMOVE_CHAINED_CALL": {
+          "flip_rate": 0.017467248908296942,
+          "flips": 4,
+          "flips_killed_survived": 1,
+          "flips_other": 0,
+          "flips_timed_out_related": 3,
+          "n": 229,
+          "stable": 225,
+          "transitions": {
+            "KILLED->SURVIVED": 1,
+            "KILLED->TIMED_OUT": 1,
+            "TIMED_OUT->KILLED": 2
+          }
+        },
+        "bradley.REMOVE_CHAINED_CALL_STRICT": {
+          "flip_rate": 0.021929824561403508,
+          "flips": 5,
+          "flips_killed_survived": 1,
+          "flips_other": 0,
+          "flips_timed_out_related": 4,
+          "n": 228,
+          "stable": 223,
+          "transitions": {
+            "KILLED->SURVIVED": 1,
+            "KILLED->TIMED_OUT": 1,
+            "TIMED_OUT->KILLED": 3
+          }
+        },
+        "bradley.SCREENING_BOOLEAN": {
+          "flip_rate": 0.024390243902439025,
+          "flips": 2,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 2,
+          "n": 82,
+          "stable": 80,
+          "transitions": {
+            "KILLED->TIMED_OUT": 2
+          }
+        },
+        "bradley.SCREENING_EMPTY": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 53,
+          "stable": 53,
+          "transitions": {}
+        },
+        "bradley.SCREENING_NULL": {
+          "flip_rate": 0.015283842794759825,
+          "flips": 7,
+          "flips_killed_survived": 1,
+          "flips_other": 0,
+          "flips_timed_out_related": 6,
+          "n": 458,
+          "stable": 451,
+          "transitions": {
+            "KILLED->SURVIVED": 1,
+            "KILLED->TIMED_OUT": 4,
+            "TIMED_OUT->KILLED": 1,
+            "TIMED_OUT->SURVIVED": 1
+          }
+        },
+        "bradley.SCREENING_VOID": {
+          "flip_rate": 0.0136986301369863,
+          "flips": 2,
+          "flips_killed_survived": 1,
+          "flips_other": 0,
+          "flips_timed_out_related": 1,
+          "n": 146,
+          "stable": 144,
+          "transitions": {
+            "SURVIVED->KILLED": 1,
+            "TIMED_OUT->KILLED": 1
+          }
+        },
+        "bradley.SCREENING_ZERO": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 61,
+          "stable": 61,
+          "transitions": {}
+        },
+        "bradley.SWAP_PARAMS": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 93,
+          "stable": 93,
+          "transitions": {}
+        }
+      },
+      "n": 2051,
+      "project": "vertx",
+      "repeat_duplicates": {
+        "excess": 242,
+        "keys": 104,
+        "max_multiplicity": 13
+      },
+      "repeat_elapsed_seconds": 2202.76,
+      "repeat_file": "docs/research/vetting-mutants/vertx-impl-streams-bradley-all-repeat2.jsonl.gz",
+      "repeat_status_counts": {
+        "KILLED": 976,
+        "NO_COVERAGE": 510,
+        "SURVIVED": 321,
+        "TIMED_OUT": 244
+      },
+      "repeat_threads": 2,
+      "repeat_timestamp": "2026-12-18T01:07:33+00:00",
+      "scope": "impl-streams",
+      "set": "bradley-all",
+      "tags": {
+        "baseline": null,
+        "repeat": "repeat2"
+      }
+    },
+    "vertx-impl-streams-pit-defaults-repeat1": {
+      "baseline_duplicates": {
+        "excess": 85,
+        "keys": 74,
+        "max_multiplicity": 4
+      },
+      "baseline_elapsed_seconds": 1727.14,
+      "baseline_file": "docs/research/vetting-mutants/vertx-impl-streams-pit-defaults.jsonl.gz",
+      "baseline_status_counts": {
+        "KILLED": 830,
+        "NO_COVERAGE": 681,
+        "SURVIVED": 364,
+        "TIMED_OUT": 218
+      },
+      "baseline_threads": 2,
+      "baseline_timestamp": "2026-12-17T22:55:57+00:00",
+      "flip_rate": 0.02866698518872432,
+      "flipped_identities": [
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.Arguments",
+          "description": "changed conditional boundary",
+          "line": "43",
+          "method": "requireInRange",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.ConditionalsBoundaryMutator",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.Arguments",
+          "description": "changed conditional boundary",
+          "line": "43",
+          "method": "requireInRange",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.ConditionalsBoundaryMutator",
+          "occurrence": 1,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "changed conditional boundary",
+          "line": "671",
+          "method": "scheduleTimeout",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.ConditionalsBoundaryMutator",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.cpu.CpuCoreSensor",
+          "description": "Replaced integer subtraction with addition",
+          "line": "93",
+          "method": "readCPUMask",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.MathMutator",
+          "occurrence": 0,
+          "repeat_status": "NO_COVERAGE"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.cpu.CpuCoreSensor",
+          "description": "Replaced integer addition with subtraction",
+          "line": "93",
+          "method": "readCPUMask",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.MathMutator",
+          "occurrence": 0,
+          "repeat_status": "NO_COVERAGE"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.ContextImpl",
+          "description": "removed conditional - replaced equality check with false",
+          "line": "203",
+          "method": "duplicate",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.ResourceHook",
+          "description": "removed conditional - replaced equality check with false",
+          "line": "47",
+          "method": "close",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.VertxBootstrapImpl",
+          "description": "removed conditional - replaced equality check with false",
+          "line": "324",
+          "method": "initProviders",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE",
+          "occurrence": 2,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.VertxBootstrapImpl",
+          "description": "removed conditional - replaced equality check with false",
+          "line": "335",
+          "method": "initMetrics",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.VertxBootstrapImpl",
+          "description": "removed conditional - replaced equality check with false",
+          "line": "365",
+          "method": "initExecutorServiceFactory",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed conditional - replaced equality check with false",
+          "line": "1155",
+          "method": "resolveCloseFuture",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed conditional - replaced equality check with false",
+          "line": "182",
+          "method": "<init>",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed conditional - replaced equality check with false",
+          "line": "188",
+          "method": "<init>",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE",
+          "occurrence": 1,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed conditional - replaced equality check with false",
+          "line": "575",
+          "method": "createContextLocals",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed conditional - replaced equality check with false",
+          "line": "598",
+          "method": "createContext",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed conditional - replaced equality check with false",
+          "line": "677",
+          "method": "scheduleTimeout",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed conditional - replaced equality check with false",
+          "line": "681",
+          "method": "scheduleTimeout",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed conditional - replaced equality check with false",
+          "line": "756",
+          "method": "close",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed conditional - replaced equality check with false",
+          "line": "775",
+          "method": "lambda$close$9",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.VertxThread",
+          "description": "removed conditional - replaced equality check with false",
+          "line": "51",
+          "method": "executeEnd",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.transports.NioTransport",
+          "description": "removed conditional - replaced equality check with false",
+          "line": "111",
+          "method": "configChildOption",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.transports.NioTransport",
+          "description": "removed conditional - replaced equality check with false",
+          "line": "42",
+          "method": "convert",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE",
+          "occurrence": 1,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.transports.NioTransport",
+          "description": "removed conditional - replaced equality check with false",
+          "line": "81",
+          "method": "channelFactory",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.transports.NioTransport",
+          "description": "removed conditional - replaced equality check with false",
+          "line": "93",
+          "method": "serverChannelFactory",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.streams.impl.MessagePassingQueue",
+          "description": "removed conditional - replaced equality check with false",
+          "line": "232",
+          "method": "drain",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.Arguments",
+          "description": "removed conditional - replaced comparison check with false",
+          "line": "43",
+          "method": "requireInRange",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_ORDER_ELSE",
+          "occurrence": 1,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.ContextBase",
+          "description": "removed conditional - replaced comparison check with false",
+          "line": "66",
+          "method": "putLocal",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_ORDER_ELSE",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.ContextBase",
+          "description": "removed call to io/vertx/core/impl/ContextBase::endDispatch",
+          "line": "86",
+          "method": "emit",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.VoidMethodCallMutator",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.ResourceHook",
+          "description": "removed call to java/util/concurrent/locks/Lock::lock",
+          "line": "43",
+          "method": "close",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.VoidMethodCallMutator",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.ResourceHook",
+          "description": "removed call to java/util/concurrent/locks/Lock::unlock",
+          "line": "53",
+          "method": "close",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.VoidMethodCallMutator",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.VertxBootstrapImpl",
+          "description": "removed call to io/vertx/core/impl/VertxBootstrapImpl::checkBeforeInstantiating",
+          "line": "238",
+          "method": "instantiateVertx",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.VoidMethodCallMutator",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.VertxBootstrapImpl",
+          "description": "removed call to io/vertx/core/impl/VertxBootstrapImpl::initMetrics",
+          "line": "307",
+          "method": "init",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.VoidMethodCallMutator",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.VertxBootstrapImpl",
+          "description": "removed call to io/vertx/core/spi/VertxServiceProvider::init",
+          "line": "329",
+          "method": "initProviders",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.VoidMethodCallMutator",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed call to io/vertx/core/internal/threadchecker/BlockedThreadChecker::registerThread",
+          "line": "1109",
+          "method": "lambda$createThreadFactory$0",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.VoidMethodCallMutator",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed call to io/vertx/core/impl/VertxThread::executeStart",
+          "line": "1198",
+          "method": "beginDispatch",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.VoidMethodCallMutator",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "removed call to io/vertx/core/spi/file/FileResolver::close",
+          "line": "926",
+          "method": "lambda$deleteCacheDirAndShutdown$0",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.VoidMethodCallMutator",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.future.FutureBase",
+          "description": "removed call to io/vertx/core/internal/ContextInternal::endDispatch",
+          "line": "98",
+          "method": "emitResult",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.VoidMethodCallMutator",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.verticle.VerticleManager",
+          "description": "removed call to io/vertx/core/spi/VerticleFactory::init",
+          "line": "56",
+          "method": "init",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.VoidMethodCallMutator",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.SysProps",
+          "description": "replaced boolean return with true for io/vertx/core/impl/SysProps::getBoolean",
+          "line": "148",
+          "method": "getBoolean",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.BooleanTrueReturnValsMutator",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.future.FutureImpl",
+          "description": "replaced boolean return with true for io/vertx/core/impl/future/FutureImpl::tryComplete",
+          "line": "143",
+          "method": "tryComplete",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.BooleanTrueReturnValsMutator",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.ShadowContext",
+          "description": "replaced return value with \"\" for io/vertx/core/impl/ShadowContext::deploymentID",
+          "line": "88",
+          "method": "deploymentID",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.EmptyObjectReturnValsMutator",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "replaced return value with \"\" for io/vertx/core/impl/VertxImpl::lambda$deployVerticle$1",
+          "line": "819",
+          "method": "lambda$deployVerticle$1",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.EmptyObjectReturnValsMutator",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.ContextBase",
+          "description": "replaced return value with null for io/vertx/core/impl/ContextBase::toBuilder",
+          "line": "123",
+          "method": "toBuilder",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.NullReturnValsMutator",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.ContextImpl",
+          "description": "replaced return value with null for io/vertx/core/impl/ContextImpl::executeBlocking",
+          "line": "128",
+          "method": "executeBlocking",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.NullReturnValsMutator",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.ExecuteBlocking",
+          "description": "replaced return value with null for io/vertx/core/impl/ExecuteBlocking::executeBlocking",
+          "line": "65",
+          "method": "executeBlocking",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.NullReturnValsMutator",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.ShadowContext",
+          "description": "replaced return value with null for io/vertx/core/impl/ShadowContext::workerPool",
+          "line": "114",
+          "method": "workerPool",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.NullReturnValsMutator",
+          "occurrence": 0,
+          "repeat_status": "SURVIVED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.ShadowContext",
+          "description": "replaced return value with null for io/vertx/core/impl/ShadowContext::tracer",
+          "line": "119",
+          "method": "tracer",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.NullReturnValsMutator",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.ShadowContext",
+          "description": "replaced return value with null for io/vertx/core/impl/ShadowContext::eventLoop",
+          "line": "73",
+          "method": "eventLoop",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.NullReturnValsMutator",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.VertxBootstrapImpl",
+          "description": "replaced return value with null for io/vertx/core/impl/VertxBootstrapImpl::transport",
+          "line": "124",
+          "method": "transport",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.NullReturnValsMutator",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "SURVIVED",
+          "class": "io.vertx.core.impl.VertxBootstrapImpl",
+          "description": "replaced return value with null for io/vertx/core/impl/VertxBootstrapImpl::options",
+          "line": "83",
+          "method": "options",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.NullReturnValsMutator",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "replaced return value with null for io/vertx/core/impl/VertxImpl::httpServerBuilder",
+          "line": "387",
+          "method": "httpServerBuilder",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.NullReturnValsMutator",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "replaced return value with null for io/vertx/core/impl/VertxImpl::internalWorkerPool",
+          "line": "448",
+          "method": "internalWorkerPool",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.NullReturnValsMutator",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "replaced return value with null for io/vertx/core/impl/VertxImpl::getOrCreateContext",
+          "line": "477",
+          "method": "getOrCreateContext",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.NullReturnValsMutator",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.VertxImpl",
+          "description": "replaced return value with null for io/vertx/core/impl/VertxImpl::deploymentManager",
+          "line": "980",
+          "method": "deploymentManager",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.NullReturnValsMutator",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.deployment.DefaultDeployment",
+          "description": "replaced return value with null for io/vertx/core/impl/deployment/DefaultDeployment::options",
+          "line": "121",
+          "method": "options",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.NullReturnValsMutator",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.transports.NioTransport",
+          "description": "replaced return value with null for io/vertx/core/impl/transports/NioTransport::datagramChannelFactory",
+          "line": "76",
+          "method": "datagramChannelFactory",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.NullReturnValsMutator",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "KILLED",
+          "class": "io.vertx.core.impl.transports.TransportInternal",
+          "description": "replaced return value with null for io/vertx/core/impl/transports/TransportInternal::implementation",
+          "line": "51",
+          "method": "implementation",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.NullReturnValsMutator",
+          "occurrence": 0,
+          "repeat_status": "TIMED_OUT"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.verticle.VerticleManager",
+          "description": "replaced return value with null for io/vertx/core/impl/verticle/VerticleManager::lambda$deployVerticle$0",
+          "line": "174",
+          "method": "lambda$deployVerticle$0",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.NullReturnValsMutator",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.verticle.VerticleManager",
+          "description": "replaced return value with null for io/vertx/core/impl/verticle/VerticleManager::lambda$createDeployment$1",
+          "line": "214",
+          "method": "lambda$createDeployment$1",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.NullReturnValsMutator",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        },
+        {
+          "baseline_status": "TIMED_OUT",
+          "class": "io.vertx.core.impl.verticle.VerticleManager",
+          "description": "replaced return value with null for io/vertx/core/impl/verticle/VerticleManager::createDeployment",
+          "line": "223",
+          "method": "createDeployment",
+          "mutator": "org.pitest.mutationtest.engine.gregor.mutators.returns.NullReturnValsMutator",
+          "occurrence": 0,
+          "repeat_status": "KILLED"
+        }
+      ],
+      "flips": 60,
+      "flips_killed_survived": 35,
+      "flips_on_duplicate_identity_keys": 6,
+      "flips_other": 2,
+      "flips_timed_out_related": 23,
+      "identical_identity_sets": true,
+      "mutators": {
+        "org.pitest.mutationtest.engine.gregor.mutators.ConditionalsBoundaryMutator": {
+          "flip_rate": 0.031578947368421054,
+          "flips": 3,
+          "flips_killed_survived": 2,
+          "flips_other": 0,
+          "flips_timed_out_related": 1,
+          "n": 95,
+          "stable": 92,
+          "transitions": {
+            "SURVIVED->KILLED": 2,
+            "TIMED_OUT->KILLED": 1
+          }
+        },
+        "org.pitest.mutationtest.engine.gregor.mutators.IncrementsMutator": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 2,
+          "stable": 2,
+          "transitions": {}
+        },
+        "org.pitest.mutationtest.engine.gregor.mutators.InvertNegsMutator": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 2,
+          "stable": 2,
+          "transitions": {}
+        },
+        "org.pitest.mutationtest.engine.gregor.mutators.MathMutator": {
+          "flip_rate": 0.018691588785046728,
+          "flips": 2,
+          "flips_killed_survived": 0,
+          "flips_other": 2,
+          "flips_timed_out_related": 0,
+          "n": 107,
+          "stable": 105,
+          "transitions": {
+            "SURVIVED->NO_COVERAGE": 2
+          }
+        },
+        "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE": {
+          "flip_rate": 0.034722222222222224,
+          "flips": 20,
+          "flips_killed_survived": 17,
+          "flips_other": 0,
+          "flips_timed_out_related": 3,
+          "n": 576,
+          "stable": 556,
+          "transitions": {
+            "KILLED->SURVIVED": 3,
+            "KILLED->TIMED_OUT": 1,
+            "SURVIVED->KILLED": 14,
+            "TIMED_OUT->KILLED": 1,
+            "TIMED_OUT->SURVIVED": 1
+          }
+        },
+        "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_ORDER_ELSE": {
+          "flip_rate": 0.021052631578947368,
+          "flips": 2,
+          "flips_killed_survived": 1,
+          "flips_other": 0,
+          "flips_timed_out_related": 1,
+          "n": 95,
+          "stable": 93,
+          "transitions": {
+            "SURVIVED->KILLED": 1,
+            "TIMED_OUT->KILLED": 1
+          }
+        },
+        "org.pitest.mutationtest.engine.gregor.mutators.VoidMethodCallMutator": {
+          "flip_rate": 0.027227722772277228,
+          "flips": 11,
+          "flips_killed_survived": 10,
+          "flips_other": 0,
+          "flips_timed_out_related": 1,
+          "n": 404,
+          "stable": 393,
+          "transitions": {
+            "KILLED->SURVIVED": 3,
+            "SURVIVED->KILLED": 7,
+            "SURVIVED->TIMED_OUT": 1
+          }
+        },
+        "org.pitest.mutationtest.engine.gregor.mutators.returns.BooleanFalseReturnValsMutator": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 60,
+          "stable": 60,
+          "transitions": {}
+        },
+        "org.pitest.mutationtest.engine.gregor.mutators.returns.BooleanTrueReturnValsMutator": {
+          "flip_rate": 0.02564102564102564,
+          "flips": 2,
+          "flips_killed_survived": 2,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 78,
+          "stable": 76,
+          "transitions": {
+            "SURVIVED->KILLED": 2
+          }
+        },
+        "org.pitest.mutationtest.engine.gregor.mutators.returns.EmptyObjectReturnValsMutator": {
+          "flip_rate": 0.024691358024691357,
+          "flips": 2,
+          "flips_killed_survived": 1,
+          "flips_other": 0,
+          "flips_timed_out_related": 1,
+          "n": 81,
+          "stable": 79,
+          "transitions": {
+            "KILLED->SURVIVED": 1,
+            "TIMED_OUT->KILLED": 1
+          }
+        },
+        "org.pitest.mutationtest.engine.gregor.mutators.returns.NullReturnValsMutator": {
+          "flip_rate": 0.033962264150943396,
+          "flips": 18,
+          "flips_killed_survived": 2,
+          "flips_other": 0,
+          "flips_timed_out_related": 16,
+          "n": 530,
+          "stable": 512,
+          "transitions": {
+            "KILLED->TIMED_OUT": 3,
+            "SURVIVED->KILLED": 2,
+            "SURVIVED->TIMED_OUT": 1,
+            "TIMED_OUT->KILLED": 11,
+            "TIMED_OUT->SURVIVED": 1
+          }
+        },
+        "org.pitest.mutationtest.engine.gregor.mutators.returns.PrimitiveReturnsMutator": {
+          "flip_rate": 0.0,
+          "flips": 0,
+          "flips_killed_survived": 0,
+          "flips_other": 0,
+          "flips_timed_out_related": 0,
+          "n": 63,
+          "stable": 63,
+          "transitions": {}
+        }
+      },
+      "n": 2093,
+      "project": "vertx",
+      "repeat_duplicates": {
+        "excess": 85,
+        "keys": 74,
+        "max_multiplicity": 4
+      },
+      "repeat_elapsed_seconds": 1202.51,
+      "repeat_file": "docs/research/vetting-mutants/vertx-impl-streams-pit-defaults-repeat1.jsonl.gz",
+      "repeat_status_counts": {
+        "KILLED": 862,
+        "NO_COVERAGE": 683,
+        "SURVIVED": 341,
+        "TIMED_OUT": 207
+      },
+      "repeat_threads": 4,
+      "repeat_timestamp": "2026-12-18T00:41:58+00:00",
+      "scope": "impl-streams",
+      "set": "pit-defaults",
+      "tags": {
+        "baseline": null,
+        "repeat": "repeat1"
+      }
+    }
+  },
+  "description": "Control: status flips between each untagged baseline run and its repeat1 re-run. Joined on the six-field mutant identity with duplicate identities disambiguated by canonical record text (vet_score.key_records); occurrence is part of the key. Transition buckets: killed_survived = KILLED<->SURVIVED; timed_out_related = any flip with TIMED_OUT on either side; other = all remaining status pairs.",
+  "notes": [
+    "The card asked for repeat1 at --threads 4; commons-math3's baseline was threads 4 so repeat1 matches it. vertx's baseline ran at threads 2 (from the earlier run card), so its repeat1 changes thread count too; vertx bradley-all repeat2 was added at threads 2 to hold threads equal to the baseline. Repeat2 still flips 46/2051 (2.24%: 9 KILLED<->SURVIVED, 37 TIMED_OUT-related), so the vertx instability is intrinsic to the timeout-prone scope and not only a thread-count effect; repeat1 (2->4 threads) flips 72/2051 (3.51%).",
+    "Flip rates are over the six-field mutant identity joined with vet_score.key_records (occurrence disambiguated by canonical record text). flips_on_duplicate_identity_keys counts those flips whose identity key has more than one record; pairing within a duplicate key is arbitrary because PIT's indexes/blocks are not persisted, so that count is an upper bound on flip inflation from collisions.",
+    "TIMED_OUT-related = any status change with TIMED_OUT on either side; killed_survived = KILLED<->SURVIVED; other = all remaining transitions (only vertx pit-defaults repeat1: 2 SURVIVED->NO_COVERAGE on MathMutator CpuCoreSensor:93, a coverage-attribution difference)."
+  ],
+  "pooled_by_set_mutator": {
+    "bradley-all/repeat1/bradley.ADD_LAST_VARARG": {
+      "flip_rate": 0.0,
+      "flips": 0,
+      "flips_killed_survived": 0,
+      "flips_other": 0,
+      "flips_timed_out_related": 0,
+      "n": 21
+    },
+    "bradley-all/repeat1/bradley.CLOCK_EPOCH": {
+      "flip_rate": 0.16666666666666666,
+      "flips": 1,
+      "flips_killed_survived": 0,
+      "flips_other": 0,
+      "flips_timed_out_related": 1,
+      "n": 6
+    },
+    "bradley-all/repeat1/bradley.FIELD_WRITES": {
+      "flip_rate": 0.021660649819494584,
+      "flips": 18,
+      "flips_killed_survived": 4,
+      "flips_other": 0,
+      "flips_timed_out_related": 14,
+      "n": 831
+    },
+    "bradley-all/repeat1/bradley.FIELD_WRITES_STRICT": {
+      "flip_rate": 0.02457002457002457,
+      "flips": 20,
+      "flips_killed_survived": 8,
+      "flips_other": 0,
+      "flips_timed_out_related": 12,
+      "n": 814
+    },
+    "bradley-all/repeat1/bradley.LOCALE_TURKISH": {
+      "flip_rate": 0.0,
+      "flips": 0,
+      "flips_killed_survived": 0,
+      "flips_other": 0,
+      "flips_timed_out_related": 0,
+      "n": 6
+    },
+    "bradley-all/repeat1/bradley.REMOVE_CHAINED_CALL": {
+      "flip_rate": 0.00974025974025974,
+      "flips": 6,
+      "flips_killed_survived": 2,
+      "flips_other": 0,
+      "flips_timed_out_related": 4,
+      "n": 616
+    },
+    "bradley-all/repeat1/bradley.REMOVE_CHAINED_CALL_STRICT": {
+      "flip_rate": 0.012589928057553957,
+      "flips": 7,
+      "flips_killed_survived": 3,
+      "flips_other": 0,
+      "flips_timed_out_related": 4,
+      "n": 556
+    },
+    "bradley-all/repeat1/bradley.REMOVE_LAST_VARARG": {
+      "flip_rate": 0.0,
+      "flips": 0,
+      "flips_killed_survived": 0,
+      "flips_other": 0,
+      "flips_timed_out_related": 0,
+      "n": 21
+    },
+    "bradley-all/repeat1/bradley.SCREENING_BOOLEAN": {
+      "flip_rate": 0.011764705882352941,
+      "flips": 2,
+      "flips_killed_survived": 0,
+      "flips_other": 0,
+      "flips_timed_out_related": 2,
+      "n": 170
+    },
+    "bradley-all/repeat1/bradley.SCREENING_EMPTY": {
+      "flip_rate": 0.0,
+      "flips": 0,
+      "flips_killed_survived": 0,
+      "flips_other": 0,
+      "flips_timed_out_related": 0,
+      "n": 64
+    },
+    "bradley-all/repeat1/bradley.SCREENING_NULL": {
+      "flip_rate": 0.014161220043572984,
+      "flips": 13,
+      "flips_killed_survived": 0,
+      "flips_other": 0,
+      "flips_timed_out_related": 13,
+      "n": 918
+    },
+    "bradley-all/repeat1/bradley.SCREENING_VOID": {
+      "flip_rate": 0.013157894736842105,
+      "flips": 3,
+      "flips_killed_survived": 0,
+      "flips_other": 0,
+      "flips_timed_out_related": 3,
+      "n": 228
+    },
+    "bradley-all/repeat1/bradley.SCREENING_ZERO": {
+      "flip_rate": 0.0,
+      "flips": 0,
+      "flips_killed_survived": 0,
+      "flips_other": 0,
+      "flips_timed_out_related": 0,
+      "n": 640
+    },
+    "bradley-all/repeat1/bradley.SWAP_PARAMS": {
+      "flip_rate": 0.0055658627087198514,
+      "flips": 3,
+      "flips_killed_survived": 2,
+      "flips_other": 0,
+      "flips_timed_out_related": 1,
+      "n": 539
+    },
+    "bradley-all/repeat2/bradley.CLOCK_EPOCH": {
+      "flip_rate": 0.0,
+      "flips": 0,
+      "flips_killed_survived": 0,
+      "flips_other": 0,
+      "flips_timed_out_related": 0,
+      "n": 6
+    },
+    "bradley-all/repeat2/bradley.FIELD_WRITES": {
+      "flip_rate": 0.03899721448467967,
+      "flips": 14,
+      "flips_killed_survived": 2,
+      "flips_other": 0,
+      "flips_timed_out_related": 12,
+      "n": 359
+    },
+    "bradley-all/repeat2/bradley.FIELD_WRITES_STRICT": {
+      "flip_rate": 0.03571428571428571,
+      "flips": 12,
+      "flips_killed_survived": 3,
+      "flips_other": 0,
+      "flips_timed_out_related": 9,
+      "n": 336
+    },
+    "bradley-all/repeat2/bradley.REMOVE_CHAINED_CALL": {
+      "flip_rate": 0.017467248908296942,
+      "flips": 4,
+      "flips_killed_survived": 1,
+      "flips_other": 0,
+      "flips_timed_out_related": 3,
+      "n": 229
+    },
+    "bradley-all/repeat2/bradley.REMOVE_CHAINED_CALL_STRICT": {
+      "flip_rate": 0.021929824561403508,
+      "flips": 5,
+      "flips_killed_survived": 1,
+      "flips_other": 0,
+      "flips_timed_out_related": 4,
+      "n": 228
+    },
+    "bradley-all/repeat2/bradley.SCREENING_BOOLEAN": {
+      "flip_rate": 0.024390243902439025,
+      "flips": 2,
+      "flips_killed_survived": 0,
+      "flips_other": 0,
+      "flips_timed_out_related": 2,
+      "n": 82
+    },
+    "bradley-all/repeat2/bradley.SCREENING_EMPTY": {
+      "flip_rate": 0.0,
+      "flips": 0,
+      "flips_killed_survived": 0,
+      "flips_other": 0,
+      "flips_timed_out_related": 0,
+      "n": 53
+    },
+    "bradley-all/repeat2/bradley.SCREENING_NULL": {
+      "flip_rate": 0.015283842794759825,
+      "flips": 7,
+      "flips_killed_survived": 1,
+      "flips_other": 0,
+      "flips_timed_out_related": 6,
+      "n": 458
+    },
+    "bradley-all/repeat2/bradley.SCREENING_VOID": {
+      "flip_rate": 0.0136986301369863,
+      "flips": 2,
+      "flips_killed_survived": 1,
+      "flips_other": 0,
+      "flips_timed_out_related": 1,
+      "n": 146
+    },
+    "bradley-all/repeat2/bradley.SCREENING_ZERO": {
+      "flip_rate": 0.0,
+      "flips": 0,
+      "flips_killed_survived": 0,
+      "flips_other": 0,
+      "flips_timed_out_related": 0,
+      "n": 61
+    },
+    "bradley-all/repeat2/bradley.SWAP_PARAMS": {
+      "flip_rate": 0.0,
+      "flips": 0,
+      "flips_killed_survived": 0,
+      "flips_other": 0,
+      "flips_timed_out_related": 0,
+      "n": 93
+    },
+    "pit-defaults/repeat1/org.pitest.mutationtest.engine.gregor.mutators.ConditionalsBoundaryMutator": {
+      "flip_rate": 0.0033585222502099076,
+      "flips": 4,
+      "flips_killed_survived": 3,
+      "flips_other": 0,
+      "flips_timed_out_related": 1,
+      "n": 1191
+    },
+    "pit-defaults/repeat1/org.pitest.mutationtest.engine.gregor.mutators.IncrementsMutator": {
+      "flip_rate": 0.0,
+      "flips": 0,
+      "flips_killed_survived": 0,
+      "flips_other": 0,
+      "flips_timed_out_related": 0,
+      "n": 40
+    },
+    "pit-defaults/repeat1/org.pitest.mutationtest.engine.gregor.mutators.InvertNegsMutator": {
+      "flip_rate": 0.0,
+      "flips": 0,
+      "flips_killed_survived": 0,
+      "flips_other": 0,
+      "flips_timed_out_related": 0,
+      "n": 117
+    },
+    "pit-defaults/repeat1/org.pitest.mutationtest.engine.gregor.mutators.MathMutator": {
+      "flip_rate": 0.0006508298080052066,
+      "flips": 2,
+      "flips_killed_survived": 0,
+      "flips_other": 2,
+      "flips_timed_out_related": 0,
+      "n": 3073
+    },
+    "pit-defaults/repeat1/org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_EQUAL_ELSE": {
+      "flip_rate": 0.016680567139282735,
+      "flips": 20,
+      "flips_killed_survived": 17,
+      "flips_other": 0,
+      "flips_timed_out_related": 3,
+      "n": 1199
+    },
+    "pit-defaults/repeat1/org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_ORDER_ELSE": {
+      "flip_rate": 0.0016792611251049538,
+      "flips": 2,
+      "flips_killed_survived": 1,
+      "flips_other": 0,
+      "flips_timed_out_related": 1,
+      "n": 1191
+    },
+    "pit-defaults/repeat1/org.pitest.mutationtest.engine.gregor.mutators.VoidMethodCallMutator": {
+      "flip_rate": 0.014824797843665768,
+      "flips": 11,
+      "flips_killed_survived": 10,
+      "flips_other": 0,
+      "flips_timed_out_related": 1,
+      "n": 742
+    },
+    "pit-defaults/repeat1/org.pitest.mutationtest.engine.gregor.mutators.returns.BooleanFalseReturnValsMutator": {
+      "flip_rate": 0.0,
+      "flips": 0,
+      "flips_killed_survived": 0,
+      "flips_other": 0,
+      "flips_timed_out_related": 0,
+      "n": 122
+    },
+    "pit-defaults/repeat1/org.pitest.mutationtest.engine.gregor.mutators.returns.BooleanTrueReturnValsMutator": {
+      "flip_rate": 0.015037593984962405,
+      "flips": 2,
+      "flips_killed_survived": 2,
+      "flips_other": 0,
+      "flips_timed_out_related": 0,
+      "n": 133
+    },
+    "pit-defaults/repeat1/org.pitest.mutationtest.engine.gregor.mutators.returns.EmptyObjectReturnValsMutator": {
+      "flip_rate": 0.02127659574468085,
+      "flips": 2,
+      "flips_killed_survived": 1,
+      "flips_other": 0,
+      "flips_timed_out_related": 1,
+      "n": 94
+    },
+    "pit-defaults/repeat1/org.pitest.mutationtest.engine.gregor.mutators.returns.NullReturnValsMutator": {
+      "flip_rate": 0.016791044776119403,
+      "flips": 18,
+      "flips_killed_survived": 2,
+      "flips_other": 0,
+      "flips_timed_out_related": 16,
+      "n": 1072
+    },
+    "pit-defaults/repeat1/org.pitest.mutationtest.engine.gregor.mutators.returns.PrimitiveReturnsMutator": {
+      "flip_rate": 0.0,
+      "flips": 0,
+      "flips_killed_survived": 0,
+      "flips_other": 0,
+      "flips_timed_out_related": 0,
+      "n": 748
+    }
+  },
+  "schema": 1,
+  "summary": {
+    "bradley-all/repeat1": {
+      "flip_rate": 0.013443830570902393,
+      "flips": 73,
+      "flips_killed_survived": 19,
+      "flips_other": 0,
+      "flips_timed_out_related": 54,
+      "n": 5430,
+      "scopes": [
+        "commons-math3/numeric-core",
+        "vertx/impl-streams"
+      ],
+      "threads": {
+        "commons-math3/numeric-core": "4->4",
+        "vertx/impl-streams": "2->4"
+      }
+    },
+    "bradley-all/repeat2": {
+      "flip_rate": 0.02242808386153096,
+      "flips": 46,
+      "flips_killed_survived": 9,
+      "flips_other": 0,
+      "flips_timed_out_related": 37,
+      "n": 2051,
+      "scopes": [
+        "vertx/impl-streams"
+      ],
+      "threads": {
+        "vertx/impl-streams": "2->2"
+      }
+    },
+    "pit-defaults/repeat1": {
+      "flip_rate": 0.006274429129808681,
+      "flips": 61,
+      "flips_killed_survived": 36,
+      "flips_other": 2,
+      "flips_timed_out_related": 23,
+      "n": 9722,
+      "scopes": [
+        "commons-math3/numeric-core",
+        "vertx/impl-streams"
+      ],
+      "threads": {
+        "commons-math3/numeric-core": "4->4",
+        "vertx/impl-streams": "2->4"
+      }
+    }
+  }
+}
