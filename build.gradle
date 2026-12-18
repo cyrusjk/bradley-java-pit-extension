@@ -81,7 +81,7 @@ dependencies {
     testImplementation 'com.typesafe.akka:akka-stream_2.13:2.6.20'
 
     // Error Prone runs as a javac plugin; NullAway rides on it as an extra check.
-    errorprone 'com.google.errorprone:error_prone_core:2.53.0'
+    errorprone 'com.google.errorprone:error_prone_core:2.54.0'
     errorprone 'com.uber.nullaway:nullaway:0.14.4'
 
     // @Nullable for NullAway — compile-time only, not on the plugin's runtime classpath.
