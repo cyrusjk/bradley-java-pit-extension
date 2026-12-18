@@ -587,7 +587,12 @@ def do_sample(pool, existing_rows, seed):
         for sid in existing:
             if sid not in ids:
                 raise IntegrityError(f"sample row {sid} no longer matches a survivor of {gkey}")
-        if existing:
+        # An unclassified pilot sample is redrawn to the start-40 rule once the pool grows;
+        # classified rows freeze the group.
+        if existing and not any(r.get("label") for r in existing.values()):
+            out = {sid: row for sid, row in out.items() if sid not in existing}
+            existing = {}
+        elif existing:
             print(f"vet_score: keep existing sample for {gkey[0]} / {gkey[1]} "
                   f"({len(existing)} of {len(pool_rows)} survivors)")
             continue
@@ -829,9 +834,10 @@ def method_span(lines, line_no, method_name, class_name):
                         break
             if end is not None:
                 break
-        if started and end is not None:
+        # A same-named overload earlier in the file must not win: the span has to contain the
+        # mutated line.
+        if started and end is not None and i <= idx <= end:
             return (i, end)
-        return None
     return None
 
 
@@ -1267,6 +1273,9 @@ def selftest():
     assert method_span(source, 5, "foo", "com.x.X") == (1, 6)
     assert method_span(source, 5, "lambda$foo$0", "com.x.X") is None
     assert method_span(source, 8, "bar", "com.x.X") == (7, 7)
+    overloaded = ["class X {", "  int f(int a) {", "    return a;", "  }",
+                  "  int f(int a, int b) {", "    return a + b;", "  }", "}"]
+    assert method_span(overloaded, 6, "f", "com.x.X") == (4, 6)
 
 
 # ---------------------------------------------------------------- main
