@@ -5,7 +5,13 @@ updates:
     directory: /
     schedule:
       interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Dublin
     open-pull-requests-limit: 5
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "build(deps)"
     ignore:
       # Major bumps are deliberate decisions (JUnit 6, Akka 2.8 is BSL, PIT/ASM pins):
       # dependabot proposes minor/patch updates only.
@@ -13,8 +19,15 @@ updates:
         update-types: ['version-update:semver-major']
       - dependency-name: 'com.typesafe.akka:akka-stream_2.13'
     groups:
-      gradle:
+      # Toolchain bumps are isolated: a new Error Prone diagnostic under -Werror is a build break,
+      # so it must not ride in the same PR as library churn.
+      gradle-junit:
+        patterns: ['org.junit:*', 'org.junit.jupiter:*', 'org.junit.platform:*']
+      gradle-errorprone:
+        patterns: ['com.google.errorprone:*', 'com.uber.nullaway:*', 'net.ltgt.errorprone*']
+      gradle-other:
         patterns: ['*']
+        exclude-patterns: ['org.junit*', 'com.google.errorprone*', 'com.uber.nullaway*', 'net.ltgt.errorprone*']
 
   - package-ecosystem: github-actions
     directory: /
@@ -22,5 +35,9 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
-      actions:
+      actions-other:
         patterns: ['*']
+        update-types: ['minor', 'patch']
+      actions-major:
+        patterns: ['*']
+        update-types: ['major']
