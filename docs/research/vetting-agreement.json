@@ -1,0 +1,64 @@
+{
+ "agreement_gate": "kappa >= 0.6 per mutator-vetting.md section 5 double-coding",
+ "confusion": {
+  "ENV_CONDITIONED": {
+   "ENV_CONDITIONED": 4,
+   "EQUIVALENT": 0,
+   "REAL_GAP": 2
+  },
+  "EQUIVALENT": {
+   "ENV_CONDITIONED": 0,
+   "EQUIVALENT": 17,
+   "REAL_GAP": 2
+  },
+  "REAL_GAP": {
+   "ENV_CONDITIONED": 0,
+   "EQUIVALENT": 3,
+   "REAL_GAP": 76
+  }
+ },
+ "disagreement_ids": [
+  "VS-cfd337fee6a5",
+  "VS-238226d35de7",
+  "VS-f5da41743a14",
+  "VS-e721458dbd4e",
+  "VS-e78e1c8cba96",
+  "VS-a7fe5c62f168",
+  "VS-57a3f0e16636"
+ ],
+ "expected_agreement": 0.6217,
+ "kappa": 0.8221,
+ "labels": [
+  "REAL_GAP",
+  "EQUIVALENT",
+  "ENV_CONDITIONED"
+ ],
+ "n": 104,
+ "overall_agreement": 0.9327,
+ "passes_gate": true,
+ "per_label": {
+  "ENV_CONDITIONED": {
+   "agree_both": 4,
+   "kappa_binary": 0.7903,
+   "n_first": 6,
+   "n_second": 4,
+   "tp_second_false_first": 0
+  },
+  "EQUIVALENT": {
+   "agree_both": 17,
+   "kappa_binary": 0.8422,
+   "n_first": 19,
+   "n_second": 20,
+   "tp_second_false_first": 3
+  },
+  "REAL_GAP": {
+   "agree_both": 76,
+   "kappa_binary": 0.8131,
+   "n_first": 79,
+   "n_second": 80,
+   "tp_second_false_first": 4
+  }
+ },
+ "sampling": "10% proportional stratified sample over (set, mutator) groups: largest-remainder allocation of round(0.10*1041)=104, minimum 1 per group; within group order is sha256(\"<seed>:<sample_id>\"); drawn independently of the VET 8 sampling seed 20261216 and covering both Bradley and PIT DEFAULTS groups",
+ "seed": 20261218
+}
