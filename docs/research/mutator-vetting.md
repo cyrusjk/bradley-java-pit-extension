@@ -721,3 +721,19 @@ Not exercised on real code, and why:
 ### 14.10 Scope hazards and run notes
 
 Timeout rates and runtime per scope are recorded in `vetting-runs/`; the scorecard per-scope tables carry `timeout`, `viability`, `kill`, `survivor_load`, `reach`, `site_novelty` per cell. Notable: `vertx` `bradley-all` timeout 0.123 and `mutiny` 0.052 exceed the 2% timeout gate at scope level (`spring-framework` 0.027); `netty` has 81 RUN_ERROR + 7 MEMORY_ERROR records in `bradley-all` and 49 RUN_ERROR + 11 MEMORY_ERROR in `pit-defaults` from deterministic minion SIGSEGV crash episodes on Unsafe/direct-buffer code (VET 5n), with `SWAP_PARAMS` netty viability 0.962; `guava` has 4 NON_VIABLE and a `FinalizableReferenceQueue` class-initialiser hazard; `jts` has one `MEMORY_ERROR` in `pit-defaults` only. Per-mutator timeout gate failures: `SCREENING_VOID` 0.021 and `SWAP_MAP` 0.167 (small N), PIT `IncrementsMutator` 0.032 and `VoidMethodCallMutator` 0.020. Repeats and alone runs moved statuses mainly through `TIMED_OUT` (see §14.8). These are documented, not re-run away; findings are in `vetting-findings.md`.
+
+### 14.11 Cleanup (2026-12-18)
+
+**Validation before deletion** (on the committed results; no cache needed):
+
+- `python3 scripts/vet_score.py --no-write` — exit 0 (9.0 s), printing all scope, pooled and classification tables.
+- A scratch check gzip-parsed all 49 `docs/research/vetting-mutants/*.jsonl.gz` (49/49 parsed, 0 errors) and ran `vet_score.verify_counts` against the matching `docs/research/vetting-runs/*.json` for the 34 paired runs (total and status distribution equal for all 34; 0 mismatches). The remaining 15 JSONLs are the per-mutator-alone/diagnostic runs cited by `vetting-composition.json`; they have no run summary JSON (recorded as a finding) and were parse-checked only.
+- Every `sample_id` in `vetting-classifications.jsonl` (1,477 rows) and `vetting-classifications-double.jsonl` (104 rows) resolved in `docs/research/vetting-sample.jsonl`: 0 unresolved in both.
+- Recomputing `vet_score.score(...)` from the committed JSONLs, run summaries, registry and classifications produced a dictionary identical to the committed `docs/research/vetting-results.json` (`results identical to recomputation: True`).
+
+**Deleted.**
+
+- `$BRADLEY_VET_HOME` (`~/.cache/bradley-vet`) in full: `src/` 1.5G checkouts, `runs/` 185M, `context/` 6.8M, `context-preVET8/` 3.1M, per-project `classes/`/`tests/`/`cp.txt` build outputs, build/run logs and probe outputs (2.1G total). Per §3 nothing is retained in the cache; results under `docs/research/` untouched.
+- Host `/tmp` leftovers from this tranche: 18,537 empty `/tmp/vertx-cache-*` directories from the vertx runs (~74 MB) and 6 scratch files (`vet9a_score.txt`, `vet9b_score.out`, `vet9b_score2.out`, `vet_cls_a`, `vet_src_a`, `vet_tables.md`). Older `/tmp/bradley*` files predate the tranche and were left.
+
+**Disk.** `df -h /` before: 460G size, 198G used, 239G available (46%). After: 460G size, 196G used, 241G available (45%). `du -sh ~/.cache/bradley-vet` before: 2.1G; after: path absent (`$BRADLEY_VET_HOME` contains no corpus checkout).
