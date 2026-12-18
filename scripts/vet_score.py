@@ -37,6 +37,7 @@ REGISTRY = pathlib.Path(__file__).resolve().parent / "vet-corpus.json"
 SAMPLE = RESEARCH / "vetting-sample.jsonl"
 CLASSIFICATIONS = RESEARCH / "vetting-classifications.jsonl"
 RESULTS = RESEARCH / "vetting-results.json"
+SCORECARD = RESEARCH / "vetting-scorecard.md"
 
 IDENTITY_FIELDS = ("mutatedClass", "mutatedMethod", "methodDescription", "lineNumber",
                    "mutator", "description")
@@ -51,9 +52,17 @@ SAMPLE_START = 40
 SAMPLE_STEP = 30
 Z95 = 1.959963984540054
 MIN_RATE_N = 20
+# Frozen by the 2026-12-18 Threshold calibration amendment in mutator-vetting.md.
+# p_keep is the PIT DEFAULTS weakest-mutator precision (0.800); p_accept is the
+# acceptance floor (0.60); p_drop is the drop boundary (0.40); cause_share is the
+# TUNE dominant-cause share (0.40).
 THRESHOLDS = {"soundness_pooled": 0.99, "soundness_scope": 0.98, "scope_n": 200,
               "timeout": 0.02, "stability": 0.02, "evidence_n": 100, "evidence_scopes": 3,
-              "novelty": 0.50, "precision_boundary": 0.60}
+              "novelty": 0.50, "precision_boundary": 0.60, "precision_keep": 0.80,
+              "precision_drop": 0.40, "cause_share": 0.40}
+
+# Precision points a verdict-relevant CI must clear; used by sampling/expansion.
+VERDICT_PRECISION_BOUNDS = (0.40, 0.60, 0.80)
 
 
 class IntegrityError(Exception):
@@ -396,6 +405,74 @@ def compute_gates(set_name, pooled, cells, stab):
     return gates
 
 
+def dominant_cause(cls):
+    """The largest equivalence cause at/above the TUNE share, with its Wilson CI."""
+    best = None
+    for cause, info in (cls.get("cause_shares") or {}).items():
+        if info["share"] is None or info["share"] < THRESHOLDS["cause_share"]:
+            continue
+        if best is None or info["share"] > best[1]["share"]:
+            best = (cause, info)
+    return best
+
+
+def verdict_for(set_name, pooled, gates, grade, cls):
+    """Apply the §4 verdict table with the frozen 2026-12-18 calibrated thresholds."""
+    failed = [g for g, info in gates.items() if info["status"] == "FAIL"]
+    base = {"evidence_grade": grade["grade"], "failed_gates": failed,
+            "provisional": grade["grade"] != "E3"}
+    if gates["evidence"]["status"] == "FAIL":
+        return {**base, "verdict": "INSUFFICIENT",
+                "detail": "evidence gate FAIL: " + gates["evidence"]["detail"] +
+                          (f"; gate failures recorded: {', '.join(failed)}" if failed else "")}
+    rework_gates = [g for g in ("soundness", "timeout", "stability") if gates[g]["status"] == "FAIL"]
+    if rework_gates:
+        detail = "; ".join(f"{g}: {gates[g]['detail']}" for g in rework_gates)
+        return {**base, "verdict": "REWORK", "detail": detail}
+    if gates["novelty"]["status"] == "FAIL":
+        return {**base, "verdict": "REDUNDANT / DROP",
+                "detail": "novelty gate FAIL: " + gates["novelty"]["detail"]}
+    if cls is None:
+        return {**base, "verdict": "INSUFFICIENT",
+                "detail": "no classification sample for survivors"}
+    p = cls["precision"]
+    ci = cls["wilson_95"]
+    dom = dominant_cause(cls)
+    if p < THRESHOLDS["precision_boundary"]:
+        if dom is not None:
+            cause, info = dom
+            lo, hi = info["wilson_95"]
+            firm = lo > THRESHOLDS["cause_share"]
+            return {**base, "verdict": "TUNE",
+                    "dominant_cause": cause,
+                    "detail": f"precision {fmt(p)} < {THRESHOLDS['precision_boundary']}; "
+                              f"cause {cause} {info['count']}/{info['of_non_real']} "
+                              f"= {fmt(info['share'])} (CI {fmt(lo)}-{fmt(hi)})"
+                              + ("" if firm else " [share CI straddles boundary]")}
+        return {**base, "verdict": "REDUNDANT / DROP",
+                "detail": f"precision {fmt(p)} < {THRESHOLDS['precision_boundary']} "
+                          "with no dominant tunable equivalence cause"}
+    if p >= THRESHOLDS["precision_keep"] and len(cls.get("real_gap_scopes", [])) >= 2:
+        note = "" if ci[0] > THRESHOLDS["precision_boundary"] else \
+            f" [precision CI {fmt(ci[0])}-{fmt(ci[1])} straddles " \
+            f"{THRESHOLDS['precision_boundary']}]"
+        return {**base, "verdict": "KEEP",
+                "detail": f"gates pass; precision {fmt(p)} (CI {fmt(ci[0])}-{fmt(ci[1])}) "
+                          f">= {THRESHOLDS['precision_keep']}; real gaps in "
+                          f"{len(cls.get('real_gap_scopes', []))} scopes; novelty gate "
+                          f"{gates['novelty']['status']}" + note}
+    reasons = []
+    d = pooled.get("reach")
+    if (d is not None and d < 1.0) or pooled.get("scopes", 0) < THRESHOLDS["evidence_scopes"]:
+        reasons.append(f"reach narrow (d={fmt(d)}, scopes={pooled.get('scopes')})")
+    if p < THRESHOLDS["precision_keep"]:
+        reasons.append(f"precision {fmt(p)} (CI {fmt(ci[0])}-{fmt(ci[1])}) below KEEP floor "
+                       f"{THRESHOLDS['precision_keep']}")
+    if len(cls.get("real_gap_scopes", [])) < 2:
+        reasons.append(f"real gaps observed in {len(cls.get('real_gap_scopes', []))} scope(s)")
+    return {**base, "verdict": "CONDITIONAL", "detail": "; ".join(reasons)}
+
+
 def evidence_grade(pooled, cells, stab, cls_info, pit_available):
     scopes = len(cells)
     projects = len({c["project"] for c in cells})
@@ -605,7 +682,37 @@ def do_sample(pool, existing_rows, seed):
     return list(out.values())
 
 
-def do_expand(pool, existing_rows, seed):
+def straddles(ci, bound):
+    return ci is not None and ci[0] < bound < ci[1]
+
+
+def mutator_needs_expansion(cls):
+    """Verdict-relevant CI straddle: a threshold crossing that can flip the §4 verdict.
+
+    p < 0.60: the 0.60 acceptance boundary (TUNE/DROP vs CONDITIONAL/KEEP), the 0.40
+    drop boundary, and any equivalence cause share's 0.40 boundary. 0.60 <= p < 0.80:
+    the 0.80 KEEP floor (KEEP vs CONDITIONAL). p >= 0.80: the verdict is already KEEP
+    on the point estimate, so a CI crossing 0.80 only changes the provisional tag.
+    """
+    if cls is None or cls.get("wilson_95") is None or cls.get("precision") is None:
+        return False
+    p = cls["precision"]
+    ci = cls["wilson_95"]
+    if p <= THRESHOLDS["precision_boundary"]:
+        if straddles(ci, THRESHOLDS["precision_boundary"]) or \
+                straddles(ci, THRESHOLDS["precision_drop"]):
+            return True
+        for info in (cls.get("cause_shares") or {}).values():
+            if info["share"] is not None and 0 < info["share"] < 1 and \
+                    straddles(info["wilson_95"], THRESHOLDS["cause_share"]):
+                return True
+        return False
+    if p < THRESHOLDS["precision_keep"]:
+        return straddles(ci, THRESHOLDS["precision_keep"])
+    return False
+
+
+def do_expand(pool, existing_rows, seed, eligible=None):
     groups = group_pool(pool)
     existing_by_group = collections.defaultdict(dict)
     for row in existing_rows:
@@ -614,6 +721,8 @@ def do_expand(pool, existing_rows, seed):
     for gkey in sorted(set(existing_by_group) - set(groups)):
         raise IntegrityError(f"sample rows exist for {gkey} but no survivors are in the data")
     for gkey, items in sorted(groups.items()):
+        if eligible is not None and gkey not in eligible:
+            continue
         pool_rows = [make_sample_row(item, seed) for item in items]
         ids = {r["sample_id"] for r in pool_rows}
         existing = existing_by_group.get(gkey, {})
@@ -650,18 +759,17 @@ def sampling_summary(pool, sample_rows, classifications, seed):
             reason = "all survivors sampled (pool exhausted)"
         else:
             cs = (classifications or {}).get(label)
-            boundary = THRESHOLDS["precision_boundary"]
-            if cs and cs["wilson_95"] is not None and (
-                    cs["wilson_95"][0] > boundary or cs["wilson_95"][1] < boundary):
-                reason = f"precision CI clears {boundary} at n={cs['classified']}"
-            elif cs:
-                reason = f"precision CI straddles {boundary}; expansion available"
-            elif sampled <= SAMPLE_START:
-                reason = f"start sample ({SAMPLE_START})"
+            if cs and cs["wilson_95"] is not None:
+                if mutator_needs_expansion(cs):
+                    reason = (f"verdict-relevant CI straddles a threshold at "
+                              f"n={cs['classified']}; expansion available")
+                else:
+                    reason = f"verdict-relevant CIs clear thresholds at n={cs['classified']}"
             else:
-                reason = f"expanded to {sampled} in +{SAMPLE_STEP} steps"
+                reason = f"start sample ({SAMPLE_START})"
         result["mutators"][label] = {
             "pool_survivors": pool_n, "sample_size": sampled, "stopping_reason": reason,
+            "expansion_step_seed": seed,
         }
     return result
 
@@ -738,9 +846,11 @@ def compute_classifications(sample_rows, baselines, pit_locations, pooled):
         label = f"{set_name}/{mutator}"
         locs = pit_locations.get((items[0][3]["project"], items[0][3]["scope"]))
         novel_real = 0
+        real_scopes = set()
         for label_name, _cause, _cons, srow in items:
             if label_name != "REAL_GAP":
                 continue
+            real_scopes.add(f"{srow['project']}/{srow['scope']}")
             if locs is None:
                 continue
             loc = (str(srow["class"]), str(srow["method"]), norm_line(srow["line"]))
@@ -748,8 +858,22 @@ def compute_classifications(sample_rows, baselines, pit_locations, pooled):
                 novel_real += 1
         pooled_row = pooled.get((set_name, mutator))
         ksloc = pooled_row["ksloc"] if pooled_row else None
+        non_real = stats["classified"] - stats["real_gaps"]
+        stats["real_gap_scopes"] = sorted(real_scopes)
+        stats["cause_shares"] = {}
+        for cause, count in sorted(stats["causes"].items()):
+            stats["cause_shares"][cause] = {
+                "count": count, "of_non_real": non_real,
+                "share": count / non_real if non_real else None,
+                "wilson_95": list(wilson(count, non_real)) if non_real else None,
+            }
         stats["unique_real_gap_survivors"] = novel_real
-        stats["unique_yield"] = (novel_real / ksloc) if ksloc else None
+        # Sample estimate: share of survivors that are REAL_GAP at a site with no PIT mutant
+        # times the survivor load (survivors per kSLOC).
+        stats["unique_yield"] = (
+            (novel_real / stats["classified"]) * pooled_row["survivor_load"]
+            if pooled_row and stats["classified"]
+            and pooled_row["survivor_load"] is not None else None)
         stats["actionable_yield"] = (
             stats["precision"] * pooled_row["survivor_load"]
             if pooled_row and stats["precision"] is not None
@@ -945,7 +1069,7 @@ def print_pooled_table(set_name, pooled_rows, classifications):
     print(f"\n### {set_name} — pooled\n")
     header = ("| Mutator | Scopes | N | KILLED | SURVIVED | NO_COVERAGE | TIMED_OUT | OTHER | "
               "viability | timeout | kill | survivor_load | reach | site_novelty | "
-              "failed gates | evidence |")
+              "failed gates | evidence | verdict |")
     if classifications:
         header = header[:-1] + " precision (95% CI) | sample n |"
     print(header)
@@ -966,7 +1090,7 @@ def print_pooled_table(set_name, pooled_rows, classifications):
                f"{fmt(cell['kill_rate']) if rates else '-'} | "
                f"{fmt(cell['survivor_load'])} | {fmt(cell['reach'])} | "
                f"{fmt(cell['site_novelty']) if rates else '-'} | {gate_txt} | "
-               f"{grade['grade']} |")
+               f"{grade['grade']} | {cell['verdict']['verdict']} |")
         if classifications:
             cs = cell.get("classification")
             if cs:
@@ -1006,6 +1130,31 @@ def print_classification_table(results):
               f"{labels.get('UNCLASSIFIABLE', 0)} | {fmt(cs['precision'])} | "
               f"{fmt(lo)}–{fmt(hi)} | {fmt(cs.get('actionable_yield'))} | "
               f"{fmt(cs['unique_yield'])} | {causes} |")
+
+
+def print_verdicts_table(results):
+    print("\n### Verdicts\n")
+    print("| Set/Mutator | verdict | evidence | failed gates | detail |")
+    print("|---|---|---|---|---|")
+    for cell in results["pooled"]:
+        v = cell.get("verdict")
+        if not v:
+            continue
+        failed = ", ".join(v.get("failed_gates", [])) or "-"
+        detail = str(v.get("detail", "")).replace("|", "\\|")
+        prov = " (provisional)" if v.get("provisional") else ""
+        print(f"| {cell['set']}/{cell['mutator']} | {v['verdict']}{prov} | "
+              f"{v['evidence_grade']} | {failed} | {detail} |")
+
+
+def render_tables(results):
+    import contextlib
+    import io
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        print_tables(results)
+        print_verdicts_table(results)
+    return buf.getvalue()
 
 
 # ---------------------------------------------------------------- scoring pipeline
@@ -1060,6 +1209,8 @@ def score(entries, baselines, repeats, sample_rows):
         cell["gates"] = compute_gates(set_name, cell, cells, stab)
         cell["evidence_grade"] = evidence_grade(cell, cells, stab,
                                                 cell.get("classification"), pit_available)
+        cell["verdict"] = verdict_for(set_name, cell, cell["gates"],
+                                      cell["evidence_grade"], cell.get("classification"))
         pooled_out.append(cell)
 
     cells_out = []
@@ -1267,6 +1418,40 @@ def selftest():
     assert stats["consequences"] == {"high": 24}
     assert abs(stats["wilson_95"][0] - 0.4460) < 2e-3
 
+    # verdicts and expansion eligibility
+    assert straddles((0.446, 0.737), 0.60) and not straddles((0.912, 1.0), 0.80)
+    cls = {"precision": 0.5, "wilson_95": (0.446, 0.737),
+           "cause_shares": {"default-value-write": {"share": 0.5, "wilson_95": (0.3, 0.7)}},
+           "real_gap_scopes": ["p/s"]}
+    assert mutator_needs_expansion(cls)
+    assert not mutator_needs_expansion({"precision": 0.85, "wilson_95": (0.7, 0.95),
+                                        "cause_shares": {}, "real_gap_scopes": ["p/s"]})
+    cell_keep = {"reach": 2.0, "scopes": 5}
+    gates_pass = {"evidence": {"status": "PASS", "detail": "ok"},
+                  "soundness": {"status": "PASS", "detail": "ok"},
+                  "timeout": {"status": "PASS", "detail": "ok"},
+                  "stability": {"status": "PASS", "detail": "ok"},
+                  "novelty": {"status": "PASS", "detail": "ok"}}
+    grade = {"grade": "E3", "reason": "ok"}
+    keep_cls = {"precision": 0.9, "wilson_95": (0.80, 0.95), "cause_shares": {},
+                "real_gap_scopes": ["p/a", "p/b"]}
+    assert verdict_for("bradley-all", cell_keep, gates_pass, grade, keep_cls)["verdict"] == "KEEP"
+    drop_cls = {"precision": 0.5, "wilson_95": (0.4, 0.6), "cause_shares": {},
+                "real_gap_scopes": ["p/a", "p/b"]}
+    assert verdict_for("bradley-all", cell_keep, gates_pass, grade, drop_cls)["verdict"] == \
+        "REDUNDANT / DROP"
+    tune_cls = {"precision": 0.5, "wilson_95": (0.4, 0.6),
+                "cause_shares": {"commutative-args": {"count": 18, "of_non_real": 20,
+                                                      "share": 0.9,
+                                                      "wilson_95": (0.70, 0.99)}},
+                "real_gap_scopes": ["p/a", "p/b"]}
+    assert verdict_for("bradley-all", cell_keep, gates_pass, grade, tune_cls)["verdict"] == "TUNE"
+    gates_ew = dict(gates_pass, evidence={"status": "FAIL", "detail": "N<100"})
+    assert verdict_for("bradley-all", cell_keep, gates_ew, {"grade": "E0", "reason": "x"},
+                       drop_cls)["verdict"] == "INSUFFICIENT"
+    gates_rw = dict(gates_pass, timeout={"status": "FAIL", "detail": "t>0.02"})
+    assert verdict_for("bradley-all", cell_keep, gates_rw, grade, keep_cls)["verdict"] == "REWORK"
+
     # method extraction
     source = ["class X {", "  void foo() {", "    int a = 1;", "    if (a > 0) {",
               "      a++;", "    }", "  }", "  void bar() {}", "}"]
@@ -1313,8 +1498,19 @@ def main(argv):
                                     ).expanduser()
                 return write_context_files(home, entries, existing, baselines)
             pool = build_pool(baselines)
-            rows = (do_sample(pool, existing, args.seed) if args.sample
-                    else do_expand(pool, existing, args.seed))
+            if args.sample:
+                rows = do_sample(pool, existing, args.seed)
+            else:
+                results = score(entries, baselines, repeats, existing)
+                classes = results.get("classifications") or {}
+                eligible = set()
+                for label, cs in classes.items():
+                    set_name, mutator = label.split("/", 1)
+                    if mutator_needs_expansion(cs):
+                        eligible.add((set_name, mutator))
+                print("vet_score: expand eligible: " +
+                      (", ".join(f"{s}/{m}" for s, m in sorted(eligible)) or "(none)"))
+                rows = do_expand(pool, existing, args.seed, eligible)
             write_sample_rows(rows)
             print(f"vet_score: wrote {len(rows)} rows to {SAMPLE}")
             return 0
@@ -1322,14 +1518,20 @@ def main(argv):
         for row in sample_rows:
             resolve_sample_record(baselines, row)
         results = score(entries, baselines, repeats, sample_rows)
+        text = render_tables(results)
         if not args.no_write:
             tmp = RESULTS.with_suffix(".json.tmp")
             tmp.write_text(json.dumps(results, indent=2, sort_keys=True) + "\n",
                            encoding="utf-8")
             tmp.replace(RESULTS)
-        print_tables(results)
+            header = ("# Mutator vetting scorecard\n\nGenerated by `scripts/vet_score.py`; "
+                      "thresholds frozen in the 2026-12-18 `Threshold calibration` amendment "
+                      "of `mutator-vetting.md`.\n")
+            SCORECARD.write_text(header + text, encoding="utf-8")
+        print(text)
         if not args.no_write:
             print(f"\nvet_score: wrote {RESULTS}")
+            print(f"vet_score: wrote {SCORECARD}")
         return 0
     except IntegrityError as exc:
         sys.exit(f"vet_score: integrity error: {exc}")

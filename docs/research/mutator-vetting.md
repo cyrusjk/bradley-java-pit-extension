@@ -405,3 +405,79 @@ consolidates it.
    as listed — documenting applicability at zero reach is itself a result — while the
    remaining reserve and the scale tranche are trigger-only (evidence gap, coverage hole,
    unresolved boundary, contradiction, reversal).
+
+## Amendment 1 — Threshold calibration (2026-12-18, VET 10)
+
+Calibrated once before verdicts were emitted, on the pilot scope and the PIT DEFAULTS
+per-mutator distribution; frozen from here. No value is tuned on the Bradley results.
+
+**Inputs.**
+- Pilot scope: `commons-math3/numeric-core` (38.405 kSLOC): Bradley reach 0.38–15.08
+  mutants/kSLOC, survivor load 0.08–4.61, N ≥ 100 for six mutators
+  (`FIELD_WRITES` 472, `FIELD_WRITES_STRICT` 478, `REMOVE_CHAINED_CALL` 387,
+  `SCREENING_NULL` 460, `SCREENING_ZERO` 579, `SWAP_PARAMS` 446);
+  `pit-defaults` `MathMutator` reach 77.23, survivor load 7.94; pilot timeout rates reach
+  0.10 (`PrimitiveReturnsMutator`).
+- PIT DEFAULTS per-mutator precision across the 14 pinned scopes (12 mutators, classification
+  sample n = 453): min 0.800, Q1 0.925, median 0.975, Q3 1.000, max 1.000; yield range
+  0.046–7.289, Q1 0.622, median 1.286, Q3 2.211.
+
+**Chosen values (frozen).**
+
+| Parameter | Provisional | Frozen | Basis |
+|---|---|---|---|
+| soundness | v ≥ 0.99 pooled; no scope < 0.98 (N ≥ 200) | unchanged | pilot viability ~1.0; no reason to move |
+| timeout | t ≤ 0.02 | unchanged | pilot reaches 0.10 on sparse PIT cells; keep the flag |
+| stability | f ≤ 0.02 | unchanged | repeat data only |
+| evidence | N ≥ 100 and ≥ 3 scopes | unchanged | pilot has N ≥ 100 on six Bradley mutators |
+| novelty | u ≥ 0.50, or y_u > 0 | unchanged | pilot measure reachable |
+| acceptance floor `p_acc` | 0.40 (DROP) / 0.60 (KEEP) | 0.40 / 0.60 | PIT weakest precision is 0.80; 0.40 stays half of it |
+| KEEP precision floor | max(0.60, PIT median) = 0.975 | **0.800** (PIT DEFAULTS minimum) | "at least as good as the mutators users already tolerate": the weakest stock mutator's precision, not the median, which no Bradley mutator reaches |
+| TUNE cause share | ≥ 40% of non-real survivors | unchanged | no PIT counterpart |
+| reach narrow | d < 1 / kSLOC or < 3 scopes | unchanged | pilot spans 0.38–15.08 |
+| E3 CI boundary | "clears the verdict boundary" | **0.60** (acceptance floor) | the CI must clear usefulness acceptance, not the KEEP floor |
+
+**Verdict-table completion.** The provisional table left states with no verdict and one
+contradiction; the scoring implements these resolutions:
+1. Evidence gate is evaluated before the rate and quality gates: an evidence FAIL is
+   INSUFFICIENT (gate failures recorded in the row), never REWORK/DROP.
+2. REWORK: soundness, timeout or stability fails (with evidence passing).
+3. REDUNDANT / DROP: novelty gate fails, or precision < 0.60 with no equivalence cause
+   ≥ 40% of non-real survivors (extended from the provisional p < 0.40).
+4. TUNE: precision < 0.60 and a named cause ≥ 40% of non-real survivors (share CI quoted;
+   firm when its lower bound > 0.40).
+5. KEEP: gates pass; p ≥ 0.800; REAL_GAP observed in ≥ 2 scopes; novelty gate passes
+   (`u ≥ 0.50`, or `u < 0.50` with `y_u > 0` — the KEEP row's `u ≥ 0.50` is the gate).
+6. CONDITIONAL: gates pass and either reach is narrow (d < 1 / kSLOC or < 3 scopes) or
+   0.60 ≤ p < 0.800 without a dominant tunable cause.
+All comparisons use the precision point estimate; the CI and provisional flag are quoted
+beside every verdict. Under the provisional literal (KEEP floor 0.975) only
+`SCREENING_EMPTY` (p = 1.000) would be KEEP among Bradley mutators; under the frozen 0.800
+floor five are (see §13).
+
+**Metric corrections applied in the same pass.** `unique_yield` is now
+`(novel REAL_GAP sampled / classified) × survivor_load` (was `novel REAL_GAP sampled / kSLOC`,
+understating it by `survivor_load / n`); `--expand` only extends mutators whose
+verdict-relevant CI crosses a decision boundary; cause shares are over non-real survivors.
+
+## 13. Results (2026-12-18) — see also `vetting-scorecard.md`
+
+`scripts/vet_score.py` emits `docs/research/vetting-results.json` (368 scope × mutator cells,
+40 pooled mutator rows with gates, evidence grade and verdict) and `docs/research/vetting-scorecard.md`
+(per-scope and pooled tables, classification table, verdict table, sampling table).
+
+- Verdicts: KEEP 14 (5 Bradley: `REMOVE_CHAINED_CALL`, `REMOVE_CHAINED_CALL_STRICT`,
+  `SCREENING_EMPTY`, `SCREENING_NULL`, `SCREENING_ZERO`; 9 PIT baselines); CONDITIONAL 2
+  (`REMOVE_LAST_VARARG` p 0.771 CI 0.714–0.820 below 0.800; `SCREENING_BOOLEAN` p 0.650
+  CI 0.553–0.736); TUNE 1 (`ADD_LAST_VARARG`, p 0.100, `unobservable-state` 96.3% of non-real
+  survivors); REWORK 7 (`FIELD_WRITES`, `FIELD_WRITES_STRICT`, `SCREENING_VOID`, `SWAP_PARAMS`
+  plus PIT `IncrementsMutator`, `VoidMethodCallMutator`, `EmptyObjectReturnValsMutator`);
+  INSUFFICIENT 16 (all remaining Bradley mutators: N < 100, except E0 stream limit/skip).
+- Evidence grades: E3 19, E2 16, E0 5.
+- Survivor classification: 1,477 sample rows classified (all drawn rows), 1,041 pre-existing
+  + 436 added in VET 10; expansion steps with seed 20261216: `FIELD_WRITES`,
+  `FIELD_WRITES_STRICT`, `SCREENING_BOOLEAN`, `SWAP_PARAMS` to 70 then 100 (stopping reason:
+  verdict-relevant CIs clear thresholds at n=100), `REMOVE_LAST_VARARG` 40 → 70 → 100 → 130 →
+  160 → 190 → 220 → 236 (pool exhausted; CI 0.714–0.820 still straddles 0.800).
+- `REMOVE_CHAINED_CALL`/`STRICT` pass KEEP with `u` 0.264/0.270 because `y_u` is positive
+  (2.24/2.27 real-gap survivors per kSLOC at non-PIT sites); `SCREENING_*` likewise.
