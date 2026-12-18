@@ -485,7 +485,7 @@ public final class ReportWriter {
     @SuppressWarnings("PMD.AvoidCatchingGenericException") // the contract's failure behaviour is the catch
     private static Map<MutantKey, List<String>> historyWindows(@Nullable Path historyPath) {
         if (null == historyPath || !Files.exists(historyPath)) {
-            return Map.of();
+            return new LinkedHashMap<>();
         }
         try {
             HistoryStore store = HistoryStore.load(historyPath);
@@ -503,7 +503,7 @@ public final class ReportWriter {
             return windows;
         } catch (RuntimeException e) {
             // The bars are best effort: a log that cannot be read renders no bars, no failure.
-            return Map.of();
+            return new LinkedHashMap<>();
         }
     }
 

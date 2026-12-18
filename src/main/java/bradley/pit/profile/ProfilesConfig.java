@@ -229,7 +229,7 @@ public final class ProfilesConfig {
      */
     public List<String> profileNamesIn(@Nullable Collection<String> configuredMutators) {
         if (null == configuredMutators) {
-            return List.of();
+            return new ArrayList<>();
         }
         List<String> selected = new ArrayList<>();
         for (String name : configuredMutators) {

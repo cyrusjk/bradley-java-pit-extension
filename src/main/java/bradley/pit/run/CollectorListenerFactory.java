@@ -437,7 +437,7 @@ public final class CollectorListenerFactory implements MutationResultListenerFac
      */
     static Set<String> expandUniverse(@Nullable Collection<String> configuredMutators) {
         if (null == configuredMutators) {
-            return Set.of();
+            return new HashSet<>();
         }
         Set<String> universe = new HashSet<>();
         for (String name : configuredMutators) {
