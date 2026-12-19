@@ -35,7 +35,7 @@ public final class DomainPackageReader {
     public Set<String> read(String packageName) {
         byte[] bytes = classBytes.apply(packageName + ".package-info");
         if (null == bytes) {
-            return Set.of();
+            return new LinkedHashSet<>();
         }
         ScannedClass scanned = SCANNER.scan(bytes);
         Set<String> names = new LinkedHashSet<>();
