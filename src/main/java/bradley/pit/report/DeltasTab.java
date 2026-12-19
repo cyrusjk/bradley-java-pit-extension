@@ -316,7 +316,7 @@ final class DeltasTab {
                         .put(className, new int[] {covered, total});
             }
         } catch (IOException | RuntimeException e) {
-            return Map.of();
+            return new TreeMap<>();
         }
         return series;
     }
